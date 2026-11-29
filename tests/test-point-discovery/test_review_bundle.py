@@ -103,3 +103,9 @@ class ReviewBundleTest(unittest.TestCase):
         result = self.cli("verify", self.out)
         self.assertEqual(result.returncode, 1)
         self.assertIn("登记", result.stderr)
+
+    def test_human_writing_examples_show_conditions_with_direct_expected_children(self):
+        guide = (SCRIPT.parents[1] / "references/writing-review.md").read_text(encoding="utf-8")
+        self.assertNotIn("一行“条件或动作 → 可观察结果”", guide)
+        self.assertIn("  - 无匹配记录\n    - 显示“暂无数据”", guide)
+        self.assertIn("  - 短信\n    - 最多10字，超过10字拒绝保存", guide)

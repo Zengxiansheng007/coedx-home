@@ -45,6 +45,7 @@
 | Check | Command or Method | Result | Evidence |
 | --- | --- | --- | --- |
 | TDD | python -m unittest discover -s tests/test-point-discovery -p test_review_bundle.py | 初次缺入口失败，开发后 4 项通过 | 首稿、带出处的修订、旧版保护、来源缺失或改变、混版及大纲范围 |
+| 集成复核 | 同一命令，增加阶段 6 指引与示例检查 | 旧单行指引复现失败；修改后 5 项通过 | 两个示例均以两空格嵌套列表表示条件及其直接预期，数量和超限处理同属一项预期 |
 | 全目录回归 | python -m unittest discover -s tests/test-point-discovery | 36 项通过 | 含大纲、修订及双读者公开入口 |
 | 结构与记录 | validate_create_skill.py skills/test-point-discovery --require-change-records | P0=0，P1=0，P2=1 | 既有中文 description 的触发措辞提示 |
 | 公开材料 | 检查新增脚本、参考、测试中的账号路径及凭据模式 | 未命中 | 仅使用合成输入 |
