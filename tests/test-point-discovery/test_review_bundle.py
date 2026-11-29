@@ -103,4 +103,3 @@ class ReviewBundleTest(unittest.TestCase):
         result = self.cli("verify", self.out)
         self.assertEqual(result.returncode, 1)
         self.assertIn("登记", result.stderr)
-
