@@ -8,6 +8,7 @@
 | Scope | scripts-and-validation / downstream-and-handoff |
 | Source | #208、父规格 #203 |
 | Baseline | b16caef |
+| Implementation commit | `4644550` |
 | Author | Codex |
 | Related Records | CR-20261130-205、CR-20261130-206 |
 
@@ -48,6 +49,8 @@
 | 回归 | 同批运行项目位置及三个 product_case_maps 测试文件 | 16 passed | 含刷新、跨产品、既有模块复用和两份安装包的链接逻辑一致性 |
 
 两份 Skill 已运行 create-skill --require-change-records。测试点包 P0/P1 均为零，保留既有描述 P2。用例包三个既有负例仍命中 secret-pattern，与 #205 的基线一致，整包校验退出码为 1。另有 4 个测试点发布入口单元测试通过。
+
+本运行时在 #203 主线基线 0c683f8 运行 create-skill 的 --require-change-records 检查时有三项 P0。索引和分类补齐后只余基线已有的 skill-md-missing。当前目录是编译与发布依赖，详情见运行时 README。
 
 ## Safety And Privacy
 
