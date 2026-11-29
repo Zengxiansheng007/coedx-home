@@ -49,3 +49,9 @@
 - Before：阶段入口依靠人工读取现有流程。
 - Why / Impact：#194 要求按任务和模块核对用户原意与拟写范围。
 - Validation / Detail record：[开发验证与边界](../entries/2026/2026-11/CR-20261128-194-module-outline-check.md)。
+
+### CR-20261130-206 - 具体评审合入产品模块
+
+- Section changed / Before：原先产品目标与待评版本分别校验。
+- After / Why：阶段 7 核对用户针对实际展示范围的决定，按 #206 合入独立通过条目。
+- Impact / Validation / Detail record：[合入流程与回归记录](../entries/2026/2026-11/CR-20261130-206-product-points.md)。

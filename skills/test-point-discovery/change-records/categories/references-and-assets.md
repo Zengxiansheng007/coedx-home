@@ -224,3 +224,9 @@ CR004/005当前validated只登记上述原冻结的独立技术结论，整体�
 - Impact：当前模块编写、修订与交接。
 - Validation：局部新稿的 9 个输入分支可回查 18 个执行条目。
 - Detail record：[CR-20261128-198](../entries/2026/2026-11/CR-20261128-198-outline-writing.md)。
+
+### CR-20261130-206 - 具体评审合入产品模块
+
+- Section changed / Before：原先产品目标与待评版本分别校验。
+- After / Why：阶段 7 核对用户针对实际展示范围的决定，按 #206 合入独立通过条目。
+- Impact / Validation / Detail record：[合入流程与回归记录](../entries/2026/2026-11/CR-20261130-206-product-points.md)。
