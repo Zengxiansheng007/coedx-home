@@ -1,0 +1,170 @@
+"""Publish or verify a versioned, two-reader test-point review directory."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import sys
+import tempfile
+
+from check_outline import digest, evaluate, paths, read_json
+
+
+HUMAN = "人工稿.md"
+AGENT = "Agent入口.md"
+PACKET = "review.json"
+NOTES = {"existing_ids": "已有编号", "samples": "样本", "methods": "取证", "review_notes": "评审记录"}
+
+
+def line(value, field):
+    if not isinstance(value, str) or not value.strip() or len(value.splitlines()) != 1 or value != value.strip():
+        raise ValueError(f"{field} 需要单行非空文本")
+    return value
+
+
+def fingerprint(data):
+    return digest(json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode())
+
+
+def check_sources(rules):
+    errors = []
+    hashes = {}
+    for rule in rules:
+        if not rule["sources"]:
+            errors.append(f'{rule["id"]} 缺少依据')
+        for source in rule["sources"]:
+            path = Path(source["path"])
+            if path not in hashes:
+                try:
+                    with path.open("rb") as stream:
+                        hasher = hashlib.sha256()
+                        for chunk in iter(lambda: stream.read(65536), b""):
+                            hasher.update(chunk)
+                    hashes[path] = hasher.hexdigest()
+                except OSError as exc:
+                    hashes[path] = str(exc)
+            if hashes[path] != source["sha256"]:
+                errors.append(f'{rule["id"]}（{source["locator"]}）来源缺失或版本不符：{path}')
+    if errors:
+        raise ValueError("\n".join(errors))
+
+
+def prepare(request_file):
+    request = read_json(request_file)
+    gate_file = request_file.parent / request["outline_request"]
+    gate = {}
+    evaluate(read_json(gate_file), gate_file.parent, gate)
+    owner = {k: line(request["owner"][k], k) for k in ("group", "product", "system", "category", "module")}
+    if owner["module"] != gate["module"]:
+        raise ValueError("归属模块与已确认的大纲不符")
+    rules = []
+    ids = set()
+    for raw in request["rules"]:
+        rule = {k: line(raw[k], k) for k in ("id", "title", "condition", "expected")}
+        if rule["id"] in ids:
+            raise ValueError("重复规则编号：" + rule["id"])
+        ids.add(rule["id"])
+        paths([raw["path"]], "规则缺少业务路径")
+        rule["path"] = [line(item, "path") for item in raw["path"]]
+        if raw.get("unknown"):
+            rule["unknown"] = line(raw["unknown"], "unknown")
+        for key in NOTES:
+            items = raw.get(key, [])
+            if not isinstance(items, list):
+                raise ValueError(f'{rule["id"]} {key} 需要列表')
+            rule[key] = [line(item, key) for item in items]
+        rule["sources"] = []
+        for ref in raw.get("sources", []):
+            source = {k: line(ref[k], f'{rule["id"]} {k}') for k in ("locator", "sha256", "path")}
+            source["path"] = str((request_file.parent / source["path"]).resolve())
+            rule["sources"].append(source)
+        rules.append(rule)
+    covered = {tuple(r["path"]) for r in rules}
+    if not covered or covered != {tuple(branch) for branch in gate["scope"]}:
+        raise ValueError("规则业务路径与本轮大纲校验范围不一致")
+    check_sources(rules)
+    payload = dict(owner=owner, task=gate["task"], module=gate["module"], scope=gate["scope"],
+                   outline_version=gate["version"], outline_decision=gate["decision_sha256"], rules=rules)
+    return dict(payload, version=fingerprint(payload))
+
+
+def views(packet):
+    heading = f'{packet["module"]} · 待评审'
+    version = f'版本 `{packet["version"]}`'
+    human = ["# " + heading, "", version, ""]
+    agent = ["# " + heading + " · Agent 入口", "", version, "",
+             "[人工稿](人工稿.md) · [同版规则及完整归属](review.json)", "", "## 本轮待评范围", ""]
+    previous = []
+    by_path = {}
+    for rule in packet["rules"]:
+        by_path.setdefault(tuple(rule["path"]), []).append(rule)
+    for branch in packet["scope"]:
+        agent.append("- " + " / ".join(branch))
+        for depth, name in enumerate(branch):
+            if previous[:depth + 1] != branch[:depth + 1]:
+                human.append("  " * depth + "- " + name)
+        previous = branch
+        indent = "  " * len(branch)
+        for rule in by_path[tuple(branch)]:
+            human.extend([indent + "- " + rule["condition"], indent + "  - " + rule["expected"]])
+            if "unknown" in rule:
+                human.append(indent + "  - 待确认：" + rule["unknown"])
+    for rule in packet["rules"]:
+        agent.extend(["", "## " + " / ".join([*rule["path"], rule["title"]]), "",
+                      f'- 规则 {rule["id"]} · {rule["condition"]} → {rule["expected"]}'])
+        if "unknown" in rule:
+            agent.append("- 待确认：" + rule["unknown"])
+        for source in rule["sources"]:
+            agent.append(f'- 依据 [{source["locator"]}](<{Path(source["path"]).as_uri()}>) · SHA-256 `{source["sha256"]}`')
+        for key, name in NOTES.items():
+            if rule[key]:
+                agent.append(f'- {name}：' + "、".join(rule[key]))
+    return {HUMAN: "\n".join(human) + "\n", AGENT: "\n".join(agent) + "\n"}
+
+
+def build(input_file, output):
+    packet = prepare(input_file)
+    if output.exists():
+        raise ValueError("该版交付目录已存在；修订请使用新目录")
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+        staged = Path(tmp) / "bundle"
+        staged.mkdir()
+        files = views(packet)
+        files[PACKET] = json.dumps(packet, ensure_ascii=False, indent=2) + "\n"
+        for name, contents in files.items():
+            (staged / name).write_bytes(contents.encode())
+        staged.rename(output)
+    return packet
+
+
+def verify(directory):
+    packet = read_json(directory / PACKET)
+    version = packet["version"]
+    if fingerprint({k: v for k, v in packet.items() if k != "version"}) != version:
+        raise ValueError("交付数据与展示版本不符，请重新核对本轮范围：" + str(packet["scope"]))
+    for name, contents in views(packet).items():
+        if (directory / name).read_bytes() != contents.encode():
+            raise ValueError(f'{name} 与 {version} 不一致；受影响范围：{packet["scope"]}')
+    check_sources(packet["rules"])
+    return packet
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    commands = parser.add_subparsers(dest="action", required=True)
+    writer = commands.add_parser("build")
+    writer.add_argument("input", type=Path)
+    writer.add_argument("directory", type=Path)
+    commands.add_parser("verify").add_argument("directory", type=Path)
+    args = parser.parse_args()
+    try:
+        packet = build(args.input, args.directory) if args.action == "build" else verify(args.directory)
+    except (OSError, ValueError, TypeError, KeyError) as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
+    print(json.dumps({"version": packet["version"], "scope": packet["scope"]}, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
