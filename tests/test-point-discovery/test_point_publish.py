@@ -258,3 +258,33 @@ class PointPublicationTest(unittest.TestCase):
         self.assertEqual(json.loads(result.stdout)["statuses"], {"limit": "returned", "returns": "pending"})
         self.assertEqual(module.read_bytes(), formal)
         self.assertEqual(self.nav.read_bytes(), nav)
+
+    def test_delivery_entry_locates_original_scope_and_live_version_record(self):
+        self.prepare_review()
+        entry = self.out / "Agent入口.md"
+        original = entry.read_bytes()
+        self.assertEqual(self.publish().returncode, 0)
+        current = entry.read_text(encoding="utf-8")
+        self.assertIn("[首次待评快照](首次待评快照.md)", current)
+        self.assertEqual((self.out / "首次待评快照.md").read_bytes(), original)
+        ledger = self.nav.parent.parent / ".point-publication.json"
+        self.assertIn(ledger.resolve().as_uri(), current)
+        self.assertIn(self.review["version"], current)
+        module = json.loads(ledger.read_bytes())["modules"]["借阅"]
+        version = self.review["version"]
+        self.assertEqual(module["reviews"][version]["statuses"], {"limit":"approved", "returns":"returned"})
+        self.assertEqual(set(module["rules"]), {"limit"})
+        self.assertEqual(self.cli("verify", self.out).returncode, 0)
+
+    def test_conflicting_snapshot_blocks_publication_and_keeps_entry_unchanged(self):
+        self.prepare_review()
+        original = (self.out / "Agent入口.md").read_bytes()
+        snapshot = self.out / "首次待评快照.md"
+        snapshot.write_text("其他用途", encoding="utf-8")
+        result = self.publish()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.nav.exists())
+        self.assertFalse((self.nav.parent.parent / ".point-publication.json").exists())
+        self.assertFalse((self.out / "评审记录位置.json").exists())
+        self.assertEqual(snapshot.read_text(encoding="utf-8"), "其他用途")
+        self.assertEqual((self.out / "Agent入口.md").read_bytes(), original)

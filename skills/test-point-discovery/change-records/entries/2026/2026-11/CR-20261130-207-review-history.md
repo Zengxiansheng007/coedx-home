@@ -36,6 +36,8 @@
 
 按版本保存评审状态、决定文本、双读者目录与原答复位置。带缺口的历史依据按编号报告。已获准版本的规则被明确退回时保留原模块文件和入口。另一个版本的退回决定只影响该版范围。
 
+合入成功后，同一 Agent 入口链接产品实际记录和本版快照。新增导航与正式文件在同一写入操作中更新，快照冲突会在写入前阻断。两个包同步识别已发布的空模块，保留原先可以打开的导航。
+
 ## Impact Analysis
 
 延续既有项目内的归属、规则锚点与测试点目录。首次交付和完整双读者目录核验继续检查全部规则来源。
@@ -44,8 +46,9 @@
 
 | Check | Command or Method | Result | Evidence |
 | --- | --- | --- | --- |
-| TDD | python -m unittest discover -s tests/test-point-discovery -p test_point_publish.py | 九项通过 | 修复前实际复现重放覆盖、缺口未标范围、无关资料阻断、同版退回后仍可见 |
-| 目录回归 | python -m unittest discover -s tests/test-point-discovery | 46 项通过 | 含跨版本退回保留原有效稿、新分支沿用原路径 |
+| TDD | python -m unittest discover -s tests/test-point-discovery -p test_point_publish.py | 十一项通过 | 修复前实际复现重放覆盖、缺口未标范围、无关资料阻断、同版退回后仍可见 |
+| 目录回归 | python -m unittest discover -s tests/test-point-discovery | 48 项通过 | 含跨版本退回保留原有效稿、新分支沿用原路径 |
+| 跨包 | pytest -q skills/ui-test/tests/test_dual_module_links.py | 3 项通过 | 两种发布顺序及最后一项撤回后的模块链接 |
 | 包检查 | validate_create_skill.py skills/test-point-discovery --require-change-records | 既有中文触发词 P2，P0/P1 为零 | 入口及变更记录检查 |
 
 ## Safety And Privacy

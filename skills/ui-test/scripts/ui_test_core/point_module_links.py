@@ -14,7 +14,7 @@ def linked_line(node, modules):
     ids, labels = node["ids"], node["labels"]
     candidates = []
     for name, module in modules.items():
-        if not module["rules"] or name.casefold() not in {ids[-1].casefold(), labels[-1].casefold()}:
+        if not (module["rules"] or module.get("published")) or name.casefold() not in {ids[-1].casefold(), labels[-1].casefold()}:
             continue
         owner = module["owner"]
         match = (list(ids[:2]) == [owner["group"], owner["product"]]
@@ -55,7 +55,7 @@ def read_modules(product):
     state = checked(product / ".point-publication.json")
     modules = json.loads(state.read_bytes())["modules"] if state.is_file() else {}
     for name, module in modules.items():
-        if module["rules"] and (Path(name).name != name or not checked(
+        if (module["rules"] or module.get("published")) and (Path(name).name != name or not checked(
                 product / "test-points" / "模块" / (name + ".md")).is_file()):
             raise ValueError("正式模块文件无法核对：" + name)
     return modules

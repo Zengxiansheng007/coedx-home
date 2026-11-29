@@ -1,6 +1,6 @@
 """Show a concrete review and publish its approved rules to one product."""
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import hashlib
 import json
 import os
@@ -11,7 +11,7 @@ import tempfile
 from check_outline import check_citation, read_json
 from point_module_links import bind_nodes, linked_line, read_modules
 from product_target import _part, add_location_arguments, record_target, resolve_target
-from review_bundle import fingerprint, verify
+from review_bundle import AGENT, ORIGINAL_AGENT, PRODUCT_RECORDS, fingerprint, publication_entry, verify, views
 
 
 def show(packet, ids):
@@ -219,6 +219,10 @@ def case_link_changes(product, modules):
 def apply(args):
     location = resolve_target(args.project_root, args.group, args.product, "points", args.target)
     decision = read_json(args.decision)
+    if not isinstance(decision, dict) or not isinstance(decision.get("items", []), list):
+        raise ValueError("缺少具体条目的评审记录")
+    if not all(isinstance(item, dict) for item in decision.get("items", [])):
+        raise ValueError("请逐项核对评审决定")
     approved = [item["id"] for item in decision.get("items", []) if item.get("status") == "approved"]
     packet = verify(args.bundle, source_ids=approved)
     if (args.group, args.product) != (packet["owner"]["group"], packet["owner"]["product"]):
@@ -229,8 +233,24 @@ def apply(args):
         scope = decision.get("shown", [r["id"] for r in packet["rules"]])
         raise ValueError(f"具体评审依据待核实（{scope}）：{error}") from error
     product = Path(location["product_dir"])
-    with exclusive(product):
+    bundle = args.bundle.resolve()
+    bundle_lock = exclusive(bundle) if bundle != product else nullcontext()
+    with exclusive(product), bundle_lock:
+        # Another product may have attached its own local record while this review was read.
+        if verify(bundle, source_ids=approved)["version"] != packet["version"]:
+            raise ValueError("评审期间具体稿发生变化，请重新核对版本")
         writes, statuses = changes(location, packet, decision, statuses, args.decision, args.bundle)
+        binding = safe_file(bundle / PRODUCT_RECORDS)
+        ledgers = read_json(binding) if binding.is_file() else []
+        ledger = str(product / ".point-publication.json")
+        if ledger not in ledgers:
+            ledgers.append(ledger)
+        original = views(packet)[AGENT]
+        snapshot = safe_file(bundle / ORIGINAL_AGENT)
+        if snapshot.exists() and snapshot.read_bytes() != original.encode():
+            raise ValueError("首次待评快照路径已被其他内容占用")
+        writes.update({snapshot: original.encode(), binding: json_bytes(ledgers),
+                       safe_file(bundle / AGENT): publication_entry(original, packet, ledgers).encode()})
         record_target(location)
         originals = {}
         try:
