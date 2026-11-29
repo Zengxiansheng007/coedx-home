@@ -43,6 +43,17 @@ def test_product_module_links_work_in_both_publication_orders(tmp_path, case_fir
             url = re.search(r"\[借阅\]\(([^)]+)\)", body)
             assert url and (total.parent / unquote(url[1])).resolve() == formal.resolve()
         assert (branch / "views/human.md").as_uri() in body and (branch / "active.json").read_bytes() == original
+        points.reply = "原版登记退回"
+        points.review["items"] = [dict(id="limit", status="returned", basis=points.reply)]
+        points.record_evidence()
+        for action in [publish, cases]:
+            result = action()
+            assert result.returncode == 0, result.stderr
+        assert "第四本" not in formal.read_text(encoding="utf-8")
+        for total in totals:
+            body = total.read_text(encoding="utf-8")
+            url = re.search(r"\[借阅\]\(([^)]+)\)", body)
+            assert url and (total.parent / unquote(url[1])).resolve() == formal.resolve()
         snapshot = {p:p.read_bytes() for p in [*totals, formal]}
         data["display_registry"]["modules"]["menu"] = "其他业务"
         manifest.write_text(json.dumps(data), encoding="utf-8")

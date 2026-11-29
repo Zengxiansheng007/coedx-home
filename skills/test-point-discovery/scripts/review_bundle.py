@@ -12,6 +12,8 @@ from check_outline import digest, evaluate, paths, read_json
 HUMAN = "人工稿.md"
 AGENT = "Agent入口.md"
 PACKET = "review.json"
+ORIGINAL_AGENT = "首次待评快照.md"
+PRODUCT_RECORDS = "评审记录位置.json"
 NOTES = {"existing_ids": "已有编号", "samples": "样本", "methods": "取证", "review_notes": "评审记录"}
 
 
@@ -137,15 +139,38 @@ def build(input_file, output):
     return packet
 
 
-def verify(directory):
+def publication_entry(original, packet, ledgers):
+    owner = packet["owner"]
+    lines = [original.rstrip(), "", "## 后续评审与当前生效范围", "",
+             "[首次待评快照](首次待评快照.md)", "",
+             f'按完整归属核对模块 {owner["module"]}。打开下列产品记录，在 modules 下找到该模块。',
+             f'本版具体决定与条目状态见 reviews → {packet["version"]} → decisions / statuses。',
+             '当前生效范围见 rules；每个规则的 version 记录其实际获准版本。', ""]
+    if not isinstance(ledgers, list) or not ledgers or any(not isinstance(item, str) for item in ledgers):
+        raise ValueError("产品记录位置格式不符")
+    for item in ledgers:
+        path = Path(item)
+        if not path.is_absolute() or path.name != ".point-publication.json":
+            raise ValueError("请核对产品评审记录位置")
+        lines.append(f'- [产品评审记录](<{path.as_uri()}>) · {path.parent}')
+    return "\n".join(lines) + "\n"
+
+
+def verify(directory, source_ids=None):
     packet = read_json(directory / PACKET)
     version = packet["version"]
     if fingerprint({k: v for k, v in packet.items() if k != "version"}) != version:
         raise ValueError("交付数据与展示版本不符，请重新核对本轮范围：" + str(packet["scope"]))
-    for name, contents in views(packet).items():
+    expected = views(packet)
+    bindings = directory / PRODUCT_RECORDS
+    if bindings.exists():
+        ledgers = read_json(bindings)
+        expected[ORIGINAL_AGENT] = expected[AGENT]
+        expected[AGENT] = publication_entry(expected[AGENT], packet, ledgers)
+    for name, contents in expected.items():
         if (directory / name).read_bytes() != contents.encode():
             raise ValueError(f'{name} 与 {version} 不一致；受影响范围：{packet["scope"]}')
-    check_sources(packet["rules"])
+    check_sources([r for r in packet["rules"] if source_ids is None or r["id"] in source_ids])
     return packet
 
 

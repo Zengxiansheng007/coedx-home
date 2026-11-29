@@ -1,6 +1,6 @@
 """Show a concrete review and publish its approved rules to one product."""
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import hashlib
 import json
 import os
@@ -11,7 +11,7 @@ import tempfile
 from check_outline import check_citation, read_json
 from point_module_links import bind_nodes, linked_line, read_modules
 from product_target import _part, add_location_arguments, record_target, resolve_target
-from review_bundle import fingerprint, verify
+from review_bundle import AGENT, ORIGINAL_AGENT, PRODUCT_RECORDS, fingerprint, publication_entry, verify, views
 
 
 def show(packet, ids):
@@ -28,8 +28,7 @@ def show(packet, ids):
     return "\n".join(lines)
 
 
-def review(packet, filename):
-    decision = read_json(filename)
+def review(packet, decision, filename):
     if decision.get("version") != packet["version"]:
         raise ValueError("评审决定版本与本次具体稿不符")
     if show(packet, decision["shown"]) not in decision["display"]["quote"]:
@@ -128,7 +127,7 @@ def json_bytes(data):
     return (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode()
 
 
-def changes(location, packet, decision, statuses, decision_path):
+def changes(location, packet, decision, statuses, decision_path, bundle):
     product = Path(location["product_dir"])
     state_file = safe_file(product / ".point-publication.json")
     state = read_json(state_file) if state_file.exists() else {"modules": {}}
@@ -140,10 +139,11 @@ def changes(location, packet, decision, statuses, decision_path):
     existing = state["modules"].get(occupied)
     if existing and existing["owner"] != owner:
         raise ValueError("模块文件归属冲突：" + str(existing["owner"]) + " / " + str(owner))
-    if formal_file.exists() and (not existing or not existing["rules"]):
+    published = bool(existing and (existing.get("published") or existing["rules"]))
+    if formal_file.exists() and not published:
         raise ValueError("既有模块文件的归属未知，请先核实：" + str(formal_file))
     module = state["modules"].setdefault(name, {"owner": owner, "rules": {}, "reviews": {}})
-    old_formal, old_block = render_module(module) if module["rules"] else ("", "")
+    old_formal, old_block = render_module(module) if published else ("", "")
     if old_formal and (not formal_file.is_file() or formal_file.read_text(encoding="utf-8") != old_formal):
         raise ValueError("正式模块稿与既有绑定不符：" + str(formal_file))
     nav = nav_file.read_text(encoding="utf-8-sig") if nav_file.exists() else "# 总测试点\n"
@@ -152,13 +152,32 @@ def changes(location, packet, decision, statuses, decision_path):
     rules = {r["id"]: r for r in packet["rules"]}
     record = module["reviews"].setdefault(packet["version"], {
         "statuses": {key: "pending" for key in rules}, "decisions": {}})
-    record["decisions"][fingerprint(decision)] = {"path":str(decision_path.resolve()), "decision":decision}
-    record["statuses"].update(statuses)
+    decision_id = fingerprint(decision)
+    if decision_id in record["decisions"]:
+        return {}, record["statuses"]
+    items = {item["id"]: item for item in decision["items"]}
     for key, status in statuses.items():
-        if status == "approved":
-            module["rules"][key] = dict(rules[key], version=packet["version"])
+        current = module["rules"].get(key)
+        if status != "approved":
+            if current and current["version"] == packet["version"]:
+                module.setdefault("withdrawn_versions", {})[key] = packet["version"]
+                del module["rules"][key]
+            continue
+        current_version = current["version"] if current else module.get("withdrawn_versions", {}).get(key)
+        if current_version and current_version != packet["version"]:
+            if record["statuses"][key] == "approved":
+                # This rule was already published from this version and later superseded.
+                continue
+            if items[key].get("replaces_version") != current_version:
+                raise ValueError(f'{key} 最近生效版本为 {current_version}，请核实本次修订的替换依据')
+        module["rules"][key] = dict(rules[key], version=packet["version"])
+        module.get("withdrawn_versions", {}).pop(key, None)
+    record["decisions"][decision_id] = {
+        "path": str(decision_path.resolve()), "bundle": str(bundle.resolve()), "decision": decision}
+    record["statuses"].update(statuses)
     writes = {}
-    if module["rules"]:
+    if published or module["rules"]:
+        module["published"] = True
         formal, block = render_module(module)
         nav = nav.replace(old_block, block, 1) if old_block else nav.rstrip("\n") + "\n\n" + block + "\n"
         writes.update({formal_file: formal.encode(), nav_file: nav.encode()})
@@ -199,13 +218,39 @@ def case_link_changes(product, modules):
 
 def apply(args):
     location = resolve_target(args.project_root, args.group, args.product, "points", args.target)
-    packet = verify(args.bundle)
+    decision = read_json(args.decision)
+    if not isinstance(decision, dict) or not isinstance(decision.get("items", []), list):
+        raise ValueError("缺少具体条目的评审记录")
+    if not all(isinstance(item, dict) for item in decision.get("items", [])):
+        raise ValueError("请逐项核对评审决定")
+    approved = [item["id"] for item in decision.get("items", []) if item.get("status") == "approved"]
+    packet = verify(args.bundle, source_ids=approved)
     if (args.group, args.product) != (packet["owner"]["group"], packet["owner"]["product"]):
         raise ValueError("具体稿与实际目标产品归属不符")
-    decision, statuses = review(packet, args.decision)
+    try:
+        decision, statuses = review(packet, decision, args.decision)
+    except (OSError, KeyError, TypeError, ValueError) as error:
+        scope = decision.get("shown", [r["id"] for r in packet["rules"]])
+        raise ValueError(f"具体评审依据待核实（{scope}）：{error}") from error
     product = Path(location["product_dir"])
-    with exclusive(product):
-        writes, statuses = changes(location, packet, decision, statuses, args.decision)
+    bundle = args.bundle.resolve()
+    bundle_lock = exclusive(bundle) if bundle != product else nullcontext()
+    with exclusive(product), bundle_lock:
+        # Another product may have attached its own local record while this review was read.
+        if verify(bundle, source_ids=approved)["version"] != packet["version"]:
+            raise ValueError("评审期间具体稿发生变化，请重新核对版本")
+        writes, statuses = changes(location, packet, decision, statuses, args.decision, args.bundle)
+        binding = safe_file(bundle / PRODUCT_RECORDS)
+        ledgers = read_json(binding) if binding.is_file() else []
+        ledger = str(product / ".point-publication.json")
+        if ledger not in ledgers:
+            ledgers.append(ledger)
+        original = views(packet)[AGENT]
+        snapshot = safe_file(bundle / ORIGINAL_AGENT)
+        if snapshot.exists() and snapshot.read_bytes() != original.encode():
+            raise ValueError("首次待评快照路径已被其他内容占用")
+        writes.update({snapshot: original.encode(), binding: json_bytes(ledgers),
+                       safe_file(bundle / AGENT): publication_entry(original, packet, ledgers).encode()})
         record_target(location)
         originals = {}
         try:
@@ -237,7 +282,7 @@ def main():
     args = parser.parse_args()
     try:
         if args.command == "show":
-            packet = verify(args.bundle)
+            packet = verify(args.bundle, source_ids=args.ids)
             print(show(packet, args.ids or [r["id"] for r in packet["rules"]]))
         else:
             print(json.dumps(apply(args), ensure_ascii=False))

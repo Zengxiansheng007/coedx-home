@@ -133,3 +133,158 @@ class PointPublicationTest(unittest.TestCase):
         self.record_evidence()
         self.assertNotEqual(self.publish().returncode, 0)
         self.assertFalse(self.nav.exists())
+
+    def test_replaying_old_approval_after_revision_preserves_current_version(self):
+        self.prepare_review()
+        self.assertEqual(self.publish().returncode, 0)
+        old_version = self.review["version"]
+        evidence = {p: (self.root / p).read_bytes() for p in ["review-decision.json", "conversation.json"]}
+        self.out = self.root / "v2"
+        self.rule["expected"] = "可借三本，第四本提示请先还书"
+        self.assertEqual(self.build().returncode, 0)
+        self.review["version"] = json.loads((self.out / "review.json").read_text(encoding="utf-8"))["version"]
+        self.shown = self.run_publish("show", self.out).stdout.strip()
+        self.record_evidence()
+        unbound = self.publish()
+        self.assertNotEqual(unbound.returncode, 0)
+        self.assertIn("limit", unbound.stderr)
+        self.review["items"][0]["replaces_version"] = old_version
+        self.record_evidence()
+        self.assertEqual(self.publish().returncode, 0)
+        module = self.nav.parent / "模块/借阅.md"
+        state = self.nav.parent.parent / ".point-publication.json"
+        snapshot = {p: p.read_bytes() for p in (module, state, self.nav)}
+        self.out = self.root / "v1"
+        for path, content in evidence.items():
+            (self.root / path).write_bytes(content)
+        self.assertEqual(self.publish().returncode, 0)
+        self.assertEqual(module.read_bytes(), snapshot[module])
+        self.assertEqual(self.nav.read_bytes(), snapshot[self.nav])
+        self.assertEqual(state.read_bytes(), snapshot[state])
+        # A different decision on the old version can approve another shown branch.
+        self.review["version"] = old_version
+        self.reply = "登记和归还分别可以独立通过"
+        self.review["items"] = [dict(id=k, status="approved", independent=True, basis=self.reply)
+                                for k in ["limit", "returns"]]
+        self.shown = self.run_publish("show", self.out).stdout.strip()
+        self.record_evidence()
+        result = self.publish()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        text = module.read_text(encoding="utf-8")
+        self.assertIn("第四本提示请先还书", text)
+        self.assertIn("已归还", text)
+        self.assertIn("借阅数量上限", self.nav.read_text(encoding="utf-8"))
+        self.assertEqual(list(module.parent.iterdir()), [module])
+
+    def test_historical_evidence_gap_names_affected_scope_and_preserves_other_approval(self):
+        self.prepare_review()
+        self.review["shown"] = ["limit"]
+        self.review["items"] = self.review["items"][:1]
+        self.shown = self.run_publish("show", self.out, "--id", "limit").stdout.strip()
+        self.record_evidence()
+        (self.root / "conversation.json").unlink()
+        failed = self.publish()
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertIn("limit", failed.stderr)
+        self.assertFalse(self.nav.exists())
+        self.record_evidence()
+        self.assertEqual(self.publish().returncode, 0)
+        old = self.nav.read_bytes()
+        # Missing evidence for the unapproved branch has no effect on existing formal links.
+        self.review["shown"] = ["returns"]
+        self.review["items"] = [dict(id="returns", status="approved", independent=True, basis="归还可以通过")]
+        self.shown = self.run_publish("show", self.out, "--id", "returns").stdout.strip()
+        self.record_evidence()
+        failed = self.publish()
+        self.assertNotEqual(failed.returncode, 0)
+        self.assertIn("returns", failed.stderr)
+        self.assertEqual(self.nav.read_bytes(), old)
+
+    def test_verified_history_can_resume_with_an_unrelated_missing_source(self):
+        self.prepare_review()
+        separate = self.root / "return-rule.md"
+        separate.write_text("归还后状态为已归还", encoding="utf-8")
+        self.request["rules"][1]["sources"] = [dict(
+            path=separate.name, locator="归还", sha256=hashlib.sha256(separate.read_bytes()).hexdigest())]
+        self.out = self.root / "historical"
+        self.assertEqual(self.build().returncode, 0)
+        self.review["version"] = json.loads((self.out / "review.json").read_text(encoding="utf-8"))["version"]
+        self.review["shown"] = ["limit"]
+        self.review["items"] = self.review["items"][:1]
+        self.shown = self.run_publish("show", self.out, "--id", "limit").stdout.strip()
+        self.record_evidence()
+        separate.unlink()
+        result = self.publish()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["statuses"], {"limit": "approved", "returns": "pending"})
+        missing = self.run_publish("show", self.out, "--id", "returns")
+        self.assertNotEqual(missing.returncode, 0)
+        self.assertIn("returns", missing.stderr)
+
+    def test_later_return_on_same_version_is_preserved_when_old_decision_replays(self):
+        self.prepare_review()
+        self.assertEqual(self.publish().returncode, 0)
+        original = {p: (self.root / p).read_bytes() for p in ["review-decision.json", "conversation.json"]}
+        self.reply = "登记和归还都退回修改"
+        self.review["items"] = [dict(id=k, status="returned", basis=self.reply) for k in self.review["shown"]]
+        self.record_evidence()
+        self.assertEqual(self.publish().returncode, 0)
+        self.assertNotIn("借阅数量上限", self.nav.read_text(encoding="utf-8"))
+        self.assertNotIn("第四本", (self.nav.parent / "模块/借阅.md").read_text(encoding="utf-8"))
+        for path, content in original.items():
+            (self.root / path).write_bytes(content)
+        replay = self.publish()
+        self.assertEqual(replay.returncode, 0, replay.stderr)
+        self.assertEqual(json.loads(replay.stdout)["statuses"]["limit"], "returned")
+        self.assertNotIn("借阅数量上限", self.nav.read_text(encoding="utf-8"))
+
+    def test_returning_new_revision_preserves_previous_approved_expectation(self):
+        self.prepare_review()
+        self.assertEqual(self.publish().returncode, 0)
+        module = self.nav.parent / "模块/借阅.md"
+        formal = module.read_bytes()
+        nav = self.nav.read_bytes()
+        self.out = self.root / "v2"
+        self.rule["expected"] = "第四本提示请先还书"
+        self.assertEqual(self.build().returncode, 0)
+        self.review["version"] = json.loads((self.out / "review.json").read_text(encoding="utf-8"))["version"]
+        self.review["shown"] = ["limit"]
+        self.shown = self.run_publish("show", self.out, "--id", "limit").stdout.strip()
+        self.reply = "新版提示退回核对"
+        self.review["items"] = [dict(id="limit", status="returned", basis=self.reply)]
+        self.record_evidence()
+        result = self.publish()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["statuses"], {"limit": "returned", "returns": "pending"})
+        self.assertEqual(module.read_bytes(), formal)
+        self.assertEqual(self.nav.read_bytes(), nav)
+
+    def test_delivery_entry_locates_original_scope_and_live_version_record(self):
+        self.prepare_review()
+        entry = self.out / "Agent入口.md"
+        original = entry.read_bytes()
+        self.assertEqual(self.publish().returncode, 0)
+        current = entry.read_text(encoding="utf-8")
+        self.assertIn("[首次待评快照](首次待评快照.md)", current)
+        self.assertEqual((self.out / "首次待评快照.md").read_bytes(), original)
+        ledger = self.nav.parent.parent / ".point-publication.json"
+        self.assertIn(ledger.resolve().as_uri(), current)
+        self.assertIn(self.review["version"], current)
+        module = json.loads(ledger.read_bytes())["modules"]["借阅"]
+        version = self.review["version"]
+        self.assertEqual(module["reviews"][version]["statuses"], {"limit":"approved", "returns":"returned"})
+        self.assertEqual(set(module["rules"]), {"limit"})
+        self.assertEqual(self.cli("verify", self.out).returncode, 0)
+
+    def test_conflicting_snapshot_blocks_publication_and_keeps_entry_unchanged(self):
+        self.prepare_review()
+        original = (self.out / "Agent入口.md").read_bytes()
+        snapshot = self.out / "首次待评快照.md"
+        snapshot.write_text("其他用途", encoding="utf-8")
+        result = self.publish()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.nav.exists())
+        self.assertFalse((self.nav.parent.parent / ".point-publication.json").exists())
+        self.assertFalse((self.out / "评审记录位置.json").exists())
+        self.assertEqual(snapshot.read_text(encoding="utf-8"), "其他用途")
+        self.assertEqual((self.out / "Agent入口.md").read_bytes(), original)
