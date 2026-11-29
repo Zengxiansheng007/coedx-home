@@ -137,7 +137,7 @@ def build(input_file, output):
     return packet
 
 
-def verify(directory):
+def verify(directory, source_ids=None):
     packet = read_json(directory / PACKET)
     version = packet["version"]
     if fingerprint({k: v for k, v in packet.items() if k != "version"}) != version:
@@ -145,7 +145,7 @@ def verify(directory):
     for name, contents in views(packet).items():
         if (directory / name).read_bytes() != contents.encode():
             raise ValueError(f'{name} 与 {version} 不一致；受影响范围：{packet["scope"]}')
-    check_sources(packet["rules"])
+    check_sources([r for r in packet["rules"] if source_ids is None or r["id"] in source_ids])
     return packet
 
 

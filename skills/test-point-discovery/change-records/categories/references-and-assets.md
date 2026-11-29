@@ -8,6 +8,7 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-11-30 | CR-20261130-207 | 历史评审 | fixed | 从具体待评范围接续历史决定 | validated |
 | 2026-11-30 | CR-20261130-204 | 双读者出稿与回读 | changed | 首次待评及修订同步交付人和 Agent 两个入口 | validated |
 | 2026-11-28 | CR-20261128-200 | 清空后恢复 | fixed | 说明清空后沿用该决定重新展示第一叶 | validated |
 | 2026-11-28 | CR-20261128-197 | 已采用范围的修订 | changed | 记录新旧范围、差异展示、用户答复及局部写删请求 | validated |
@@ -230,3 +231,9 @@ CR004/005当前validated只登记上述原冻结的独立技术结论，整体�
 - Section changed / Before：原先产品目标与待评版本分别校验。
 - After / Why：阶段 7 核对用户针对实际展示范围的决定，按 #206 合入独立通过条目。
 - Impact / Validation / Detail record：[合入流程与回归记录](../entries/2026/2026-11/CR-20261130-206-product-points.md)。
+
+### CR-20261130-207 - 从具体待评范围接续历史决定
+
+- Section changed / Before：阶段 7 的历史决定重放曾覆盖已更新的同编号规则。
+- After / Why：按具体版本及范围处理重复批准、替换预期及后续分支。
+- Impact / Validation / Detail record：[命令回归与结果](../entries/2026/2026-11/CR-20261130-207-review-history.md)。
