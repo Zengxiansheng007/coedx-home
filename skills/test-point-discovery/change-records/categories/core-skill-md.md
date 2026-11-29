@@ -217,3 +217,13 @@ CR004/005当前validated只登记上述原冻结的独立技术结论，整体�
 - Impact：当前模块编写、修订与交接。
 - Validation：局部新稿的 9 个输入分支可回查 18 个执行条目。
 - Detail record：[CR-20261128-198](../entries/2026/2026-11/CR-20261128-198-outline-writing.md)。
+
+### CR-20261130-205 — 校验测试点总图位置
+
+- Section changed：core-skill-md。
+- Before：产品总图缺少两个入口共用的位置核验契约。
+- After：按所选项目根、项目组和产品核验目标并回读归属。
+- Why：#205 的 AC-020、AC-021。
+- Impact：指定产品的总图导航与生成入口。
+- Validation：脱敏 CLI 和生效发布回归。
+- Detail record：[CR-20261130-205](../entries/2026/2026-11/CR-20261130-205-product-target.md)。

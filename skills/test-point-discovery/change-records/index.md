@@ -53,3 +53,5 @@ CR004/005当前validated只登记上述原冻结的独立技术结论，整体�
 CR004、CR005及CR006当前为validated，整体为validated-candidate。父规格12项及#98六项在限定SIMULATION技术范围通过。
 
 验证摘要为7b2已完成技术结果，历史pending/失败及d07记录沿用原身份。完整证据、版本/hash、条件裁定和未验边界见[CR006当前技术详情](entries/2026/2026-11/CR-20261110-006-shared-feedback-definition.md#current-technical-status-at-7b2a44b5)。
+
+- [CR-20261130-205](entries/2026/2026-11/CR-20261130-205-product-target.md) 校验测试点总图位置。

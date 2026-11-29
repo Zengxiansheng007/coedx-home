@@ -299,3 +299,13 @@ Track source semantics and technical handoff changes in this category.
 ## CR-20261128-184
 
 按同版编号读取完整单例及反馈交接。当轮排除的记录保留于候选，人工稿与 Agent 索引都只交付有效范围。[详细记录](../entries/2026/2026-11/CR-20261128-184-reader-views.md)
+
+### CR-20261130-205 — 校验产品位置并生成总功能测试用例
+
+- Section changed：downstream-and-handoff。
+- Before：产品总图缺少两个入口共用的位置核验契约。
+- After：按所选项目根、项目组和产品核验目标并回读归属。
+- Why：#205 的 AC-020、AC-021。
+- Impact：指定产品的总图导航与生成入口。
+- Validation：脱敏 CLI 和生效发布回归。
+- Detail record：[CR-20261130-205](../entries/2026/2026-11/CR-20261130-205-product-target.md)。
