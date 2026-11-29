@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<style>
+:root{font:15px/1.55 system-ui,sans-serif;color:#19293c;background:#f4f7fb}
+*{box-sizing:border-box}body{margin:0}main{max-width:1720px;margin:auto;padding:clamp(12px,2vw,32px)}
+header,nav,section{background:white;border:1px solid #dbe5ef;border-radius:10px;padding:16px;margin-block-end:16px}
+h1,h2,h3,p{margin:0 0 8px}h1{font-size:1.65rem}h2{font-size:1.3rem}h3{font-size:1.08rem}
+nav ul{display:flex;flex-wrap:wrap;gap:8px 24px;margin:0;padding-inline-start:20px}a{color:#15578b}
+.table-wrap{overflow:auto}table{border-collapse:collapse;table-layout:fixed;width:100%}
+thead th:nth-child(1){width:9%}thead th:nth-child(2){width:21%}thead th:nth-child(3){width:18%}
+thead th:nth-child(4){width:52%}th,td{vertical-align:top;text-align:left;padding:10px;border:1px solid #dbe5ef;overflow-wrap:anywhere}
+thead th{background:#eef4fa}th[scope=row]{font-family:monospace}td p:last-child{margin-bottom:0}
+pre{background:#f1f5fa;padding:8px;margin:4px 0 8px;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 Consolas,monospace}
+details{margin:5px 0}summary{cursor:pointer;color:#15578b}.run{color:#43566b}
+.pictures{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(165px,100%),1fr));gap:8px;margin:8px 0}
+.pictures button{appearance:none;border:1px solid #cbd9e8;border-radius:6px;background:#f8fafc;padding:6px;color:inherit;cursor:zoom-in;text-align:left}
+.pictures img{display:block;width:100%;height:clamp(100px,18vw,220px);object-fit:contain}
+.status{display:inline-block;font-weight:700;margin-bottom:8px}.status-passed{color:#17643b}.status-failed{color:#a32029}
+.status-pending_evidence,.status-pending_confirmation{color:#854d11}
+dialog{max-width:96vw;max-height:96vh;border:0;border-radius:10px;padding:12px;background:white}
+dialog::backdrop{background:#132132bf}dialog img{display:block;max-width:90vw;max-height:83vh;object-fit:contain}dialog button{margin-bottom:6px}
+@media(max-width:760px){
+  table,tbody,tr,th,td{display:block;width:100%}thead{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  tbody tr{margin-bottom:12px;border:1px solid #dbe5ef;border-radius:6px}th,td{border:0;border-bottom:1px solid #e9eff5}
+  td::before{content:attr(data-label);display:block;font-weight:700;margin-bottom:4px}.pictures img{height:150px}
+}
+</style>
+</head>
+<body><main>
+<header><h1>${title}</h1><p>${context}</p><p>${tally}</p></header>
+<nav aria-label="分类目录"><h2>分类目录</h2><ul>${directory}</ul></nav>
+${sections}
+</main>
+<dialog id="preview" aria-label="执行截图"><form method="dialog"><button>关闭</button></form><img alt=""></dialog>
+<script>
+const preview = document.getElementById('preview');
+const largeImage = preview.querySelector('img');
+document.addEventListener('click', event => {
+  const button = event.target.closest('button[data-screenshot]');
+  if (!button) return;
+  const image = button.querySelector('img');
+  largeImage.src = image.src;
+  largeImage.alt = image.alt;
+  preview.showModal();
+});
+preview.addEventListener('close', () => largeImage.removeAttribute('src'));
+</script>
+</body>
+</html>

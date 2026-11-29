@@ -1,0 +1,4 @@
+interface:
+  display_name: "JSBridge 测试报告"
+  short_description: "生成固定格式的 JSBridge 离线总报告和问题报告"
+  default_prompt: "使用 $jsbridge-test-report 从指定 JSBridge 执行证据生成总报告和失败及待确认报告。"
