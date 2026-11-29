@@ -9,6 +9,7 @@ import re
 import tempfile
 
 from .path_utils import canonical_display_path, io_path
+from .point_module_links import bind_nodes, read_modules
 from .case_contracts import validate_document
 from .compiler_v2 import _display_postcondition
 from .file_lock import exclusive_file_lock
@@ -229,6 +230,12 @@ def _module_fingerprint(owner, filename, group, display, business_groups, depend
     return _digest(material.encode('utf-8'))
 
 
+def _point_node(owner, display, line, plain):
+    labels = [*owner[:2], display.get("systems", {}).get(owner[2], owner[2]),
+              *(display.get("modules", {}).get(key, key) for key in owner[3:])]
+    return dict(ids=list(owner), labels=labels, line=line, plain=plain)
+
+
 def _maps(cases, output, navigation, display, business_groups, dependency_details, prior,
           total_file, product_scope):
     by_module = {}
@@ -241,6 +248,7 @@ def _maps(cases, output, navigation, display, business_groups, dependency_detail
         by_module.setdefault(_module(case, navigation), []).append(case)
     total = [f'# {product_scope[1]}总功能测试用例' if product_scope else f'# {root_label}总用例']
     content, module_records = {}, {}
+    point_nodes = []
     previous = ()
     identities = {case.case_id for case in cases}
     if dependency_details.keys() - identities:
@@ -277,6 +285,8 @@ def _maps(cases, output, navigation, display, business_groups, dependency_detail
             path = tuple(directory) + headings
             if first:
                 previous = _tree_line(total, path[:owner_depth], previous)
+                if product_scope:
+                    point_nodes.append(_point_node(owner, display, len(total) - 1, total[-1]))
                 total.append(_list(f'[打开{label}完整用例图]({target.as_uri()})', owner_depth))
                 first = False
             previous = _tree_line(total, path, previous)
@@ -306,6 +316,9 @@ def _maps(cases, output, navigation, display, business_groups, dependency_detail
     case_records = [{'case_id': case.case_id, 'branch_id': case.case_ir['branch_id'],
                      'build_fingerprint': case.build} for case in cases]
     index = {'cases': case_records, 'modules': module_records}
+    if product_scope:
+        bind_nodes(total, point_nodes, read_modules(output.parent))
+        index['point_nodes'] = point_nodes
     content[total_file] = ('\n'.join(total) + '\n').encode('utf-8')
     return content, index
 
@@ -385,6 +398,8 @@ def export_active_maps(active_branches, output_directory, *, navigation, display
                 raise AggregateError(f'E_MAP_PRODUCT_SCOPE:{case.case_id}:{actual} != {product_scope}')
     output.parent.mkdir(parents=True, exist_ok=True)
     lock = output.parent / ('.' + output.name + '.case-maps.lock')
+    if product_scope:
+        lock = output.parent / '.points.lock'
     with exclusive_file_lock(lock):
         prior = _index(output, total_file)
         try:
