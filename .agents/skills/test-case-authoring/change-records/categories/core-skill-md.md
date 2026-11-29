@@ -371,3 +371,13 @@ final-inspection.json under the local task evidence root, outside this repositor
 ## CR-20261128-184
 
 两种读者与常规交付入口。双读者稿逐例显示自动生成的编号，取证条件按是否影响判定保留。[详细记录](../entries/2026/2026-11/CR-20261128-184-reader-views.md)
+
+### CR-20261130-205 — 校验产品位置并生成总功能测试用例
+
+- Section changed：core-skill-md。
+- Before：产品总图缺少两个入口共用的位置核验契约。
+- After：按所选项目根、项目组和产品核验目标并回读归属。
+- Why：#205 的 AC-020、AC-021。
+- Impact：指定产品的总图导航与生成入口。
+- Validation：脱敏 CLI 和生效发布回归。
+- Detail record：[CR-20261130-205](../entries/2026/2026-11/CR-20261130-205-product-target.md)。

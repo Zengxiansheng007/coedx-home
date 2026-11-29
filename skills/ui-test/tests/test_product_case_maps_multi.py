@@ -13,13 +13,15 @@ from tests.fixtures_v2 import make_test_data_document, page_module_registry, sou
 from tests.test_product_case_maps import read_links
 
 
-def release_sample(root, case_id, modules, system=None, title=None):
+def release_sample(root, case_id, modules, system=None, title=None, product=None):
     index = root / case_id
     index.mkdir(parents=True, exist_ok=True)
     source = source_case_v2()
     data = make_test_data_document()
     source.update(case_id=case_id, display_name=title or case_id)
     source['scope']['module_path'] = modules
+    if product:
+        source['scope']['product'] = product
     if system is not None:
         source['scope']['system'] = system
     data['case_id'] = case_id
