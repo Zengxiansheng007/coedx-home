@@ -134,3 +134,17 @@ Track source semantics and technical handoff changes in this category.
 - Impact：canonical与镜像；无全局安装、真实业务执行、旧trial修改或发布。
 - Validation：RED-01/02/03/04保留；targeted-02共25项通过；93项通过后补整例省略偏移修复，最终受影响25项通过；175文件同字节、87 Python语法通过，三继承扫描无新增；见detail与外部证据。
 - Detail record：[CR-20261117-115](../entries/2026/2026-11/CR-20261117-115-typed-feedback-source-roles.md)。
+
+### CR-20261130-208 - 产品模块链接
+
+| Date | Change ID | Section | Change Type | Summary | Status |
+| --- | --- | --- | --- | --- | --- |
+| 2026-11-30 | CR-20261130-208 | 产品总图 | changed | 两份产品总图的模块节点按完整归属进入同一正式分图 | validated |
+
+- Section changed: 产品位置、模块归属、链接回读。
+- Before: 模块未提供进入正式测试点的入口。
+- After: 双图按完整归属链接同一文件。
+- Why: 从两类导航核实正式业务规则。
+- Impact: 生效用例和既有详情继续可读。
+- Validation: 双顺序、公有入口、冲突保护及既有发布回归。
+- Detail record: [CR-20261130-208](../entries/2026/2026-11/CR-20261130-208-module-links.md)
