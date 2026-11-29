@@ -4,6 +4,7 @@
 
 | Date | Change ID | Summary | Status |
 | --- | --- | --- | --- |
+| 2026-11-30 | [CR-20261130-206](entries/2026/2026-11/CR-20261130-206-product-points.md) | 按本版具体评审将独立通过范围合入产品模块和导航 | validated |
 | 2026-11-30 | [CR-20261130-204](entries/2026/2026-11/CR-20261130-204-review-bundle.md) | 首次待评、修订的人工稿与 Agent 入口按同版生成和核验 | validated |
 | 2026-11-28 | [CR-20261128-200](entries/2026/2026-11/CR-20261128-200-reopen-retired-outline.md) | 已确认清空的模块重新展示并确认第一叶 | validated |
 | 2026-11-28 | [CR-20261128-197](entries/2026/2026-11/CR-20261128-197-outline-revisions.md) | 增删展示差异，分别绑定拟写与待删范围，沿用未变叶的有效决定 | validated |

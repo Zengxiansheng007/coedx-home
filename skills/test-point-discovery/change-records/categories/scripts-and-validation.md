@@ -234,3 +234,9 @@ CR004/005当前validated只登记上述原冻结的独立技术结论，整体�
 - Impact：指定产品的总图导航与生成入口。
 - Validation：脱敏 CLI 和生效发布回归。
 - Detail record：[CR-20261130-205](../entries/2026/2026-11/CR-20261130-205-product-target.md)。
+
+### CR-20261130-206 - 具体评审合入产品模块
+
+- Section changed / Before：原先产品目标与待评版本分别校验。
+- After / Why：阶段 7 核对用户针对实际展示范围的决定，按 #206 合入独立通过条目。
+- Impact / Validation / Detail record：[合入流程与回归记录](../entries/2026/2026-11/CR-20261130-206-product-points.md)。
