@@ -1,5 +1,7 @@
 # Change records
 
+- [CR-20261130-208](entries/2026/2026-11/CR-20261130-208-module-links.md) 两份产品总图的模块节点按完整归属进入同一正式分图。validated。
+
 - [CR-20261119-145](entries/2026/2026-11/CR-20261119-145-native-feedback.md) 记录原生 XMind 同版回传、旧稿定位与续作，applied candidate。
 
 - [CR-20261119-143](entries/2026/2026-11/CR-20261119-143-incremental-review.md) 记录公告四例增量出稿及单步 Markdown 回传，applied candidate。

@@ -9,6 +9,7 @@ import sys
 import tempfile
 
 from check_outline import check_citation, read_json
+from point_module_links import bind_nodes, linked_line, read_modules
 from product_target import _part, add_location_arguments, record_target, resolve_target
 from review_bundle import fingerprint, verify
 
@@ -135,7 +136,8 @@ def changes(location, packet, decision, statuses, decision_path):
     name = _part(owner["module"], "模块名")
     nav_file = Path(location["target"])
     formal_file = safe_file(nav_file.parent / "模块" / (name + ".md"))
-    existing = state["modules"].get(name)
+    occupied = next((key for key in state["modules"] if key.casefold() == name.casefold()), name)
+    existing = state["modules"].get(occupied)
     if existing and existing["owner"] != owner:
         raise ValueError("模块文件归属冲突：" + str(existing["owner"]) + " / " + str(owner))
     if formal_file.exists() and (not existing or not existing["rules"]):
@@ -160,8 +162,39 @@ def changes(location, packet, decision, statuses, decision_path):
         formal, block = render_module(module)
         nav = nav.replace(old_block, block, 1) if old_block else nav.rstrip("\n") + "\n\n" + block + "\n"
         writes.update({formal_file: formal.encode(), nav_file: nav.encode()})
+        writes.update(case_link_changes(product, state["modules"]))
     writes[state_file] = json_bytes(state)
     return writes, record["statuses"]
+
+
+def case_link_changes(product, modules):
+    total = safe_file(product / "test-case" / "总功能测试用例.md")
+    if not total.exists():
+        return {}
+    before = total.read_bytes()
+    digest = hashlib.sha256(before).hexdigest()
+    directory = total.parent / ".case-map-index"
+    index_file = safe_file(directory / (digest + ".json"))
+    if not index_file.is_file():
+        raise ValueError("请先从用例入口刷新已有总图，核对模块归属。")
+    index = json.loads(index_file.read_bytes())
+    if index.get("total_sha256") != digest or "point_nodes" not in index:
+        raise ValueError("请先从用例入口刷新已有总图，核对同版模块归属。")
+    lines = before.decode("utf-8").splitlines()
+    previous = read_modules(product)
+    for node in index["point_nodes"]:
+        row = node["line"]
+        if (type(row) is not int or not 0 <= row < len(lines)
+                or lines[row] != linked_line(node, previous)):
+            raise ValueError("既有用例总图的模块节点与归属索引不符，请核实。")
+    bind_nodes(lines, index["point_nodes"], modules)
+    after = ("\n".join(lines) + "\n").encode()
+    if after == before:
+        return {}
+    digest = hashlib.sha256(after).hexdigest()
+    index["total_sha256"] = digest
+    sidecar = safe_file(directory / (digest + ".json"))
+    return {sidecar: (json.dumps(index, ensure_ascii=False, sort_keys=True) + "\n").encode(), total: after}
 
 
 def apply(args):

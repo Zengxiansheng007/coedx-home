@@ -381,3 +381,17 @@ final-inspection.json under the local task evidence root, outside this repositor
 - Impact：指定产品的总图导航与生成入口。
 - Validation：脱敏 CLI 和生效发布回归。
 - Detail record：[CR-20261130-205](../entries/2026/2026-11/CR-20261130-205-product-target.md)。
+
+### CR-20261130-208 - 产品模块链接
+
+| Date | Change ID | Section | Change Type | Summary | Status |
+| --- | --- | --- | --- | --- | --- |
+| 2026-11-30 | CR-20261130-208 | 产品总图 | changed | 两份产品总图的模块节点按完整归属进入同一正式分图 | validated |
+
+- Section changed: 产品位置、模块归属、链接回读。
+- Before: 模块未提供进入正式测试点的入口。
+- After: 双图按完整归属链接同一文件。
+- Why: 从两类导航核实正式业务规则。
+- Impact: 生效用例和既有详情继续可读。
+- Validation: 双顺序、公有入口、冲突保护及既有发布回归。
+- Detail record: [CR-20261130-208](../entries/2026/2026-11/CR-20261130-208-module-links.md)
