@@ -39,7 +39,9 @@ publish_points.py、review_bundle.py、review_verdict.py、point_transaction.py�
 
 通过公共 CLI 复核错判、借用依据、否定及节选、整支批复、复制历史、硬中止与冲突文件；回读正式分图、总图、双读者入口与记录。
 
-执行 python -m unittest discover -s tests/test-point-discovery，通过 52 项。执行 pytest -q skills/ui-test/tests/test_dual_module_links.py skills/ui-test/tests/test_project_map_entry.py，通过 7 项。包检查使用 validate_create_skill.py --require-change-records。测试点包 P0/P1 为零，保留既有触发词 P2。ui-test 运行时目录既有缺少独立 SKILL.md 的 P0，作为运行时由调用入口集成验证。
+追加公开入口回归允许逐字依据保留原句的实际终止标点，继续拒绝添加原文没有的句号、疑问、否定及跨句条件。
+
+执行 python -m unittest discover -s tests/test-point-discovery，通过 53 项。执行 pytest -q skills/ui-test/tests/test_dual_module_links.py skills/ui-test/tests/test_project_map_entry.py，通过 7 项。包检查使用 validate_create_skill.py --require-change-records。测试点包 P0/P1 为零，保留既有触发词 P2。ui-test 运行时目录既有缺少独立 SKILL.md 的 P0，作为运行时由调用入口集成验证。
 
 ## Safety And Privacy
 

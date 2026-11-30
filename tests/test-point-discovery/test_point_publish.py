@@ -413,3 +413,22 @@ runpy.run_path(sys.argv[0], run_name="__main__")
         self.review["items"] = [dict(id="a1", status="approved", independent=True, basis=self.reply)]
         self.record_evidence()
         self.assertNotEqual(self.publish().returncode, 0)
+
+    def test_verbatim_basis_with_period_preserves_the_full_decision(self):
+        self.prepare_review()
+        self.review["shown"] = ["limit"]
+        self.shown = self.run_publish("show", self.out, "--id", "limit").stdout.strip()
+        self.review["items"] = [dict(id="limit", status="returned", basis="登记退回修改。")]
+        self.reply = "登记退回修改。"
+        self.record_evidence()
+        result = self.publish()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["statuses"]["limit"], "returned")
+        for reply, basis in [("登记退回修改", "登记退回修改。"), ("登记通过？", "登记通过"),
+                             ("登记不通过。", "通过。"), ("登记通过。如果补齐材料。", "登记通过。")]:
+            with self.subTest(reply=reply):
+                self.reply = reply
+                self.review["items"] = [dict(id="limit", status="returned" if "退回" in reply else "approved",
+                                             basis=basis, independent=True)]
+                self.record_evidence()
+                self.assertNotEqual(self.publish().returncode, 0)
