@@ -70,10 +70,16 @@ def check_verdicts(packet, decision):
     reply = decision["reply"]["quote"]
     # Each decision must consume an entire clause. Additional language that
     # changes its effect requires clarification, even beyond the cited basis.
-    segments = re.split(r"[。；;\n]|[，,](?!另行评审)|、(?=(?:只|仅)?(?:通过|退回|暂缓|合入))", reply)
+    separator = r"([。；;\n]|[.!！](?=\s|$)|[，,](?!另行评审)|、(?=(?:只|仅)?(?:通过|退回|暂缓|合入)))"
+    segments = iter(re.split(separator, reply))
     results = {}
     only_approved = None
-    for clause in map(str.strip, segments):
+    for raw_clause in segments:
+        ending_mark = next(segments, "")
+        clause = raw_clause.strip()
+        bases = {clause}
+        if ending_mark in ("。", ".", "！", "!"):
+            bases.add(raw_clause.lstrip() + ending_mark)
         if not clause or re.fullmatch(r"(?:隔离验收主持)?(?:答复|回复)（仅模拟本轮评审）", clause):
             continue
         for status, ending in VERDICTS.items():
@@ -104,12 +110,13 @@ def check_verdicts(packet, decision):
                 raise ValueError("评审范围含未核实的修饰或条件：" + clause)
             if key in results:
                 raise ValueError("同一条目有多次或矛盾的结论：" + key)
-            results[key] = (status, clause)
+            results[key] = (status, bases)
     if only_approved is not None and any(status == "approved" and key not in only_approved
                                          for key, (status, _) in results.items()):
         raise ValueError("多项判定与限定的通过范围矛盾")
     for item in decision["items"]:
-        if results.get(item["id"]) != (item["status"], item["basis"]):
+        status, bases = results.get(item["id"], (None, ()))
+        if item["status"] != status or item["basis"] not in bases:
             raise ValueError("条目、判定与实际答复的完整分句不符：" + item["id"])
 
 
