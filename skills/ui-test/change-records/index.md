@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+- [CR-20261130-210 用例总图写入前检查共享锁下的中断发布](entries/2026/2026-11/CR-20261130-210-publication-recovery.md)
+
 - [CR-20261130-207 撤回后保留模块入口](entries/2026/2026-11/CR-20261130-207-withdrawn-points.md)
 - [CR-20261130-208 - 产品模块链接](entries/2026/2026-11/CR-20261130-208-module-links.md)
 - [CR-20261130-205 从核验的生效发布生成指定产品总图](entries/2026/2026-11/CR-20261130-205-product-target.md)

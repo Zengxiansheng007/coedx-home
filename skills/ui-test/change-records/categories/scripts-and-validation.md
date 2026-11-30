@@ -27,3 +27,7 @@
 - Section changed / Before：用例导航只绑定非空正式模块。
 - After / Why：已发布模块内容被撤回后，保留其已核实的归属与文件链接。
 - Impact / Validation / Detail record：[两种发布顺序的回归](../entries/2026/2026-11/CR-20261130-207-withdrawn-points.md)。
+
+### CR-20261130-210
+
+用例总图写入前检查共享锁下的中断发布。进程中止后用例公共入口拒写，原发布恢复后同一用例入口写入成功。两种发布顺序及项目根回归继续通过。[变更详情](../entries/2026/2026-11/CR-20261130-210-publication-recovery.md)

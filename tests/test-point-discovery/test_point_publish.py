@@ -233,9 +233,25 @@ class PointPublicationTest(unittest.TestCase):
         self.assertNotIn("第四本", (self.nav.parent / "模块/借阅.md").read_text(encoding="utf-8"))
         for path, content in original.items():
             (self.root / path).write_bytes(content)
+        backup = self.root / "backup.json"
+        backup.write_bytes(original["conversation.json"])
+        decision = json.loads(original["review-decision.json"])
+        for role in ("display", "reply"):
+            decision[role]["path"] = backup.name
+        decision["items"].reverse()
+        self.dump("review-decision.json", decision)
         replay = self.publish()
         self.assertEqual(replay.returncode, 0, replay.stderr)
         self.assertEqual(json.loads(replay.stdout)["statuses"]["limit"], "returned")
+        ledger = self.nav.parent.parent / ".point-publication.json"
+        legacy = json.loads(ledger.read_bytes())
+        decisions = legacy["modules"]["借阅"]["reviews"][decision["version"]]["decisions"]
+        for record in decisions.values():
+            record.pop("message_id")
+        ledger.write_text(json.dumps(legacy, ensure_ascii=False), encoding="utf-8")
+        legacy_replay = self.publish()
+        self.assertEqual(legacy_replay.returncode, 0, legacy_replay.stderr)
+        self.assertEqual(json.loads(legacy_replay.stdout)["statuses"]["limit"], "returned")
         self.assertNotIn("借阅数量上限", self.nav.read_text(encoding="utf-8"))
 
     def test_returning_new_revision_preserves_previous_approved_expectation(self):
@@ -288,3 +304,112 @@ class PointPublicationTest(unittest.TestCase):
         self.assertFalse((self.out / "评审记录位置.json").exists())
         self.assertEqual(snapshot.read_text(encoding="utf-8"), "其他用途")
         self.assertEqual((self.out / "Agent入口.md").read_bytes(), original)
+
+    def test_wrong_verdict_wrong_scope_and_negative_context_cannot_publish(self):
+        self.prepare_review()
+        item = self.review["items"][1]
+        item.update(status="approved", independent=True)
+        for reply, basis in [(self.reply, "归还退回修改"), (self.reply, "登记可以独立通过"),
+                             ("登记可以独立通过，归还不能独立通过。", "独立通过"),
+                             ("登记可以独立通过，归还独立通过，但前面的批准暂不生效。", "归还独立通过")]:
+            with self.subTest(reply=reply, basis=basis):
+                self.reply, item["basis"] = reply, basis
+                self.record_evidence()
+                self.assertNotEqual(self.publish().returncode, 0)
+                self.assertFalse(self.nav.exists())
+
+    def test_hard_process_exit_then_same_public_command_recovers_files(self):
+        self.prepare_review()
+        script = fixtures.SCRIPT.with_name("publish_points.py")
+        # Terminate the process immediately after the agent-location file has
+        # switched but before the agent entry switches. No Python cleanup runs.
+        driver = """
+import os, runpy, sys
+from pathlib import Path
+real = os.replace
+def interrupt(source, target):
+    real(source, target)
+    if Path(target).name == "评审记录位置.json":
+        os._exit(71)
+os.replace = interrupt
+sys.argv = sys.argv[1:]
+sys.path.insert(0, str(Path(sys.argv[0]).parent))
+runpy.run_path(sys.argv[0], run_name="__main__")
+"""
+        interrupted = subprocess.run([sys.executable, "-X", "utf8", "-c", driver,
+                                      str(script), "apply", str(self.out),
+                                      str(self.root / "review-decision.json"),
+                                      "--project-root", str(self.root), "--group", "演练", "--product", "甲"])
+        self.assertEqual(interrupted.returncode, 71)
+        incomplete = self.cli("verify", self.out)
+        self.assertNotEqual(incomplete.returncode, 0)
+        self.assertIn("重试原发布命令", incomplete.stderr)
+        repo = fixtures.SCRIPT.parents[3]
+        self.dump("cases.json", dict(active_branches=[], navigation=[]))
+        case_command = [sys.executable, "-X", "utf8",
+                        str(repo / "skill-packages/test-case-authoring/scripts/product_case_map.py"),
+                        "--project-root", str(self.root), "--group", "演练", "--product", "甲",
+                        "--ui-test", str(repo / "skills/ui-test"), "--input", str(self.root / "cases.json")]
+        case_result = subprocess.run(case_command, capture_output=True, encoding="utf-8")
+        self.assertNotEqual(case_result.returncode, 0)
+        self.assertIn("上次测试点发布中断", case_result.stderr)
+        self.assertFalse((self.nav.parent.parent / "test-case/总功能测试用例.md").exists())
+        # A later edit to one of the guarded files must survive retry.
+        before = self.nav.read_bytes()
+        self.nav.write_bytes(b"edited concurrently")
+        self.assertNotEqual(self.publish().returncode, 0)
+        self.assertEqual(self.nav.read_bytes(), b"edited concurrently")
+        self.nav.write_bytes(before)
+        result = self.publish()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        case_result = subprocess.run(case_command, capture_output=True, encoding="utf-8")
+        self.assertEqual(case_result.returncode, 0, case_result.stderr)
+        self.assertEqual(self.cli("verify", self.out).returncode, 0)
+        self.assertIn("借阅数量上限", self.nav.read_text(encoding="utf-8"))
+        self.assertEqual(json.loads(result.stdout)["statuses"]["returns"], "returned")
+
+    def test_reply_excerpt_cannot_omit_a_qualification(self):
+        self.prepare_review()
+        self.reply += "但前述内容还需负责人批准。"
+        self.record_evidence()
+        self.review["reply"]["quote"] = self.reply.split("。")[0]
+        self.dump("review-decision.json", self.review)
+        self.assertNotEqual(self.publish().returncode, 0)
+        self.assertFalse(self.nav.exists())
+
+    def test_named_whole_branch_can_be_approved_in_both_word_orders(self):
+        self.prepare_review()
+        self.request["rules"] = [
+            dict(self.rule, id=key, path=[branch, leaf], title=branch + "确认")
+            for key, branch, leaf in (("a1", "柜台登记", "普通"), ("a2", "柜台登记", "加急"),
+                                      ("b1", "线上归还", "普通"), ("b2", "线上归还", "加急"))]
+        self.gate["scope"] = self.gate["outline"]["branches"] = [r["path"] for r in self.request["rules"]]
+        outline = json.loads((self.root / "decision.json").read_bytes())
+        outline["outline"] = self.gate["outline"]
+        quote = "采用借阅大纲：柜台登记及线上归还，各分普通和加急"
+        source = self.root / "范围.txt"
+        source.write_text("用户回复“" + quote + "”", encoding="utf-8")
+        citation = dict(path=source.name, quote=quote, sha256=hashlib.sha256(source.read_bytes()).hexdigest())
+        outline["evidence"] = [dict(basis=citation, reply=citation)]
+        self.dump("decision.json", outline)
+        self.dump("gate.json", self.gate)
+        self.out = self.root / "more"
+        build = self.build()
+        self.assertEqual(build.returncode, 0, build.stderr)
+        self.review["version"] = json.loads((self.out / "review.json").read_bytes())["version"]
+        self.review["shown"] = ["a1", "a2", "b1", "b2"]
+        self.shown = self.run_publish("show", self.out).stdout.strip()
+        for yes, no, punctuation in [("柜台通过", "线上退回", "，"), ("只通过柜台", "退回线上", "、")]:
+            self.reply = yes + punctuation + no
+            self.review["items"] = [dict(id=key, status="approved" if key.startswith("a") else "returned",
+                                         independent=True, basis=yes if key.startswith("a") else no)
+                                    for key in self.review["shown"]]
+            self.record_evidence()
+            result = self.publish()
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(json.loads(result.stdout)["statuses"],
+                             dict(a1="approved", a2="approved", b1="returned", b2="returned"))
+        self.reply = "普通通过"
+        self.review["items"] = [dict(id="a1", status="approved", independent=True, basis=self.reply)]
+        self.record_evidence()
+        self.assertNotEqual(self.publish().returncode, 0)

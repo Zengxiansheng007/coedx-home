@@ -6,12 +6,14 @@ import json
 import os
 from pathlib import Path
 import sys
-import tempfile
+from point_transaction import Publication
 
-from check_outline import check_citation, read_json
-from point_module_links import bind_nodes, linked_line, read_modules
-from product_target import _part, add_location_arguments, record_target, resolve_target
-from review_bundle import AGENT, ORIGINAL_AGENT, PRODUCT_RECORDS, fingerprint, publication_entry, verify, views
+from check_outline import check_citation, read_json, transcript_messages
+from review_verdict import check_verdicts
+from point_module_links import bind_nodes, linked_line, read_modules, checked as safe_file
+from product_target import _part, add_location_arguments, resolve_target
+from review_bundle import (AGENT, HUMAN, ORIGINAL_AGENT, PRODUCT_RECORDS, check_sources, fingerprint,
+                           publication_entry, verify, views)
 
 
 def show(packet, ids):
@@ -37,19 +39,33 @@ def review(packet, decision, filename):
     reply_file, reply_at = check_citation(decision["reply"], filename.parent, "user")
     if shown_file != reply_file or shown_at is None or reply_at is None or shown_at >= reply_at:
         raise ValueError("请定位同一会话中先展示、后回复的实际消息")
+    history = [(number, role, content.strip()) for number, role, content in transcript_messages(
+        reply_file.read_text(encoding="utf-8-sig"), reply_file.suffix.lower(), 1)
+               if role in ("assistant", "user")]
+    messages = {number: content for number, _, content in history}
+    if (messages[reply_at] != decision["reply"]["quote"].strip()
+            or messages[shown_at] != show(packet, decision["shown"])
+            or any(shown_at < number < reply_at for number in messages)):
+        raise ValueError("需要本次完整展示及直接对应的完整用户回复")
+    check_verdicts(packet, decision)
     statuses = {}
     for item in decision["items"]:
         key, status = item["id"], item["status"]
         if key in statuses or key not in decision["shown"] or status not in ("approved", "returned", "pending"):
             raise ValueError("评审状态重复、无效或越出实际展示范围：" + str(key))
-        if not item.get("basis") or item["basis"] not in decision["reply"]["quote"]:
-            raise ValueError("请为该项定位原答复中的决定依据：" + key)
         if status == "approved" and item.get("independent") is not True:
             raise ValueError("尚未确认可以独立合入：" + key)
         statuses[key] = status
     if not statuses:
         raise ValueError("缺少具体评审范围")
-    return decision, statuses
+    # Re-exported transcripts can have different file names, wrapper records
+    # or unrelated prefixes. Distinguish an actual repeated exchange from a
+    # backup by counting matching adjacent turns in the role-bearing history.
+    exchange = (("assistant", messages[shown_at]), ("user", messages[reply_at]))
+    turns = [(role, content) for number, role, content in history if number <= reply_at]
+    occurrence = sum(pair == exchange for pair in zip(turns, turns[1:]))
+    message_id = fingerprint([packet["version"], exchange, occurrence])
+    return message_id, statuses
 
 
 def stable(value):
@@ -92,16 +108,13 @@ def render_module(module):
     return "\n".join(formal) + "\n", block
 
 
-def safe_file(path):
-    if path.resolve() != path or (path.exists() and not path.is_file()):
-        raise ValueError("目标被重定向或不是文件：" + str(path))
-    return path
-
-
 @contextmanager
 def exclusive(product):
     product.mkdir(parents=True, exist_ok=True)
     with safe_file(product / ".points.lock").open("a+b") as stream:
+        if stream.tell() == 0:
+            stream.write(b"0")
+            stream.flush()
         stream.seek(0)
         if os.name == "nt":
             import msvcrt
@@ -112,22 +125,11 @@ def exclusive(product):
         yield
 
 
-def replace(path, contents):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
-        tmp = Path(stream.name)
-    try:
-        tmp.write_bytes(contents)
-        os.replace(tmp, path)
-    finally:
-        tmp.unlink(missing_ok=True)
-
-
 def json_bytes(data):
     return (json.dumps(data, ensure_ascii=False, indent=2) + "\n").encode()
 
 
-def changes(location, packet, decision, statuses, decision_path, bundle):
+def changes(location, packet, decision, statuses, decision_path, bundle, message_id):
     product = Path(location["product_dir"])
     state_file = safe_file(product / ".point-publication.json")
     state = read_json(state_file) if state_file.exists() else {"modules": {}}
@@ -152,8 +154,19 @@ def changes(location, packet, decision, statuses, decision_path, bundle):
     rules = {r["id"]: r for r in packet["rules"]}
     record = module["reviews"].setdefault(packet["version"], {
         "statuses": {key: "pending" for key in rules}, "decisions": {}})
-    decision_id = fingerprint(decision)
-    if decision_id in record["decisions"]:
+    # Older ledgers stored the hash of the decision envelope. Bind their
+    # concrete display and reply conservatively when the old transcript moved.
+    covered = set()
+    for previous in record["decisions"].values():
+        prior = previous["decision"]
+        same_message = previous.get("message_id") == message_id
+        if "message_id" not in previous:
+            same_message = all(prior[k]["quote"] == decision[k]["quote"] for k in ("display", "reply"))
+        if same_message:
+            covered.update(item["id"] for item in prior["items"])
+    statuses = {key: status for key, status in statuses.items() if key not in covered}
+    decision_id = fingerprint([message_id, sorted(statuses)])
+    if not statuses:
         return {}, record["statuses"]
     items = {item["id"]: item for item in decision["items"]}
     for key, status in statuses.items():
@@ -173,7 +186,7 @@ def changes(location, packet, decision, statuses, decision_path, bundle):
         module["rules"][key] = dict(rules[key], version=packet["version"])
         module.get("withdrawn_versions", {}).pop(key, None)
     record["decisions"][decision_id] = {
-        "path": str(decision_path.resolve()), "bundle": str(bundle.resolve()), "decision": decision}
+        "message_id": message_id, "path": str(decision_path.resolve()), "bundle": str(bundle.resolve()), "decision": decision}
     record["statuses"].update(statuses)
     writes = {}
     if published or module["rules"]:
@@ -224,22 +237,31 @@ def apply(args):
     if not all(isinstance(item, dict) for item in decision.get("items", [])):
         raise ValueError("请逐项核对评审决定")
     approved = [item["id"] for item in decision.get("items", []) if item.get("status") == "approved"]
-    packet = verify(args.bundle, source_ids=approved)
+    product = Path(location["product_dir"])
+    bundle = args.bundle.resolve()
+    packet = read_json(bundle / "review.json")
+    if fingerprint({k: v for k, v in packet.items() if k != "version"}) != packet["version"]:
+        raise ValueError("交付数据与展示版本不符")
     if (args.group, args.product) != (packet["owner"]["group"], packet["owner"]["product"]):
         raise ValueError("具体稿与实际目标产品归属不符")
     try:
-        decision, statuses = review(packet, decision, args.decision)
+        message_id, statuses = review(packet, decision, args.decision)
     except (OSError, KeyError, TypeError, ValueError) as error:
         scope = decision.get("shown", [r["id"] for r in packet["rules"]])
         raise ValueError(f"具体评审依据待核实（{scope}）：{error}") from error
-    product = Path(location["product_dir"])
-    bundle = args.bundle.resolve()
     bundle_lock = exclusive(bundle) if bundle != product else nullcontext()
     with exclusive(product), bundle_lock:
-        # Another product may have attached its own local record while this review was read.
-        if verify(bundle, source_ids=approved)["version"] != packet["version"]:
-            raise ValueError("评审期间具体稿发生变化，请重新核对版本")
-        writes, statuses = changes(location, packet, decision, statuses, args.decision, args.bundle)
+        if (read_json(bundle / "review.json") != packet
+                or (bundle / HUMAN).read_bytes() != views(packet)[HUMAN].encode()):
+            raise ValueError("评审期间具体稿发生变化，请重新核对")
+        check_sources([r for r in packet["rules"] if r["id"] in approved])
+        scope_id = fingerprint([message_id, sorted((i["id"], i["status"], i.get("replaces_version"))
+                                                   for i in decision["items"])])
+        publication = Publication(location, bundle, _part(packet["owner"]["module"], "模块名"),
+                                  packet["version"], scope_id)
+        publication.recover()
+        verify(bundle, source_ids=approved)
+        writes, statuses = changes(location, packet, decision, statuses, args.decision, args.bundle, message_id)
         binding = safe_file(bundle / PRODUCT_RECORDS)
         ledgers = read_json(binding) if binding.is_file() else []
         ledger = str(product / ".point-publication.json")
@@ -251,21 +273,9 @@ def apply(args):
             raise ValueError("首次待评快照路径已被其他内容占用")
         writes.update({snapshot: original.encode(), binding: json_bytes(ledgers),
                        safe_file(bundle / AGENT): publication_entry(original, packet, ledgers).encode()})
-        record_target(location)
-        originals = {}
-        try:
-            for path, data in writes.items():
-                previous = path.read_bytes() if path.exists() else None
-                if data != previous:
-                    replace(path, data)
-                    originals[path] = previous
-        except OSError:
-            for path, data in reversed(originals.items()):
-                if data is None:
-                    path.unlink()
-                else:
-                    replace(path, data)
-            raise
+        if not Path(location["record"]).exists():
+            writes[Path(location["record"])] = json_bytes(location)
+        publication.commit(writes)
     return {"version":packet["version"], "statuses":statuses, "target":location["target"]}
 
 
