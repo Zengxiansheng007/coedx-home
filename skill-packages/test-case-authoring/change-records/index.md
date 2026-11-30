@@ -1,5 +1,7 @@
 # Change records
 
+- [CR-20261130-208](entries/2026/2026-11/CR-20261130-208-module-links.md) 两份产品总图的模块节点按完整归属进入同一正式分图。validated。
+
 - [CR-20261119-145](entries/2026/2026-11/CR-20261119-145-native-feedback.md) 记录原生 XMind 同版回传、旧稿定位与续作，applied candidate。
 
 - [CR-20261119-143](entries/2026/2026-11/CR-20261119-143-incremental-review.md) 记录公告四例增量出稿及单步 Markdown 回传，applied candidate。
@@ -337,3 +339,5 @@ Candidate-only whole-claim comparison and simple data display. Detail: [CR-20261
 - [CR-20261128-175](entries/2026/2026-11/CR-20261128-175-review-and-case-handoff.md)　同版批量评审与完整业务单例交接。
 
 - [CR-20261128-184](entries/2026/2026-11/CR-20261128-184-reader-views.md)　人工评审、单例执行与修改回传使用同版业务来源，回传核对用例身份和本轮范围。
+
+- [CR-20261130-205](entries/2026/2026-11/CR-20261130-205-product-target.md) 校验产品位置并生成总功能测试用例。

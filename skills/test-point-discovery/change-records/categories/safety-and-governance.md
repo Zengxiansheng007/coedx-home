@@ -8,6 +8,7 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-11-30 | CR-20261130-207 | 历史评审 | fixed | 旧决定不得覆盖后来有效的预期 | validated |
 | 2026-11-28 | CR-20261128-200 | 清空后恢复 | fixed | 恢复已确认的空历史仅支持比较，新增正文仍须本次答复 | validated |
 | 2026-11-28 | CR-20261128-197 | 已采用范围的修订 | changed | 在两种出稿渠道的实际修订前绑定写入与删除各自的范围 | validated |
 | 2026-11-28 | CR-20261128-196 | 复用采用决定的范围 | changed | 在聊天和文件出稿前核对原决定与后续变更，缺口回原阶段。 | validated |
@@ -49,3 +50,32 @@
 - Before：阶段入口依靠人工读取现有流程。
 - Why / Impact：#194 要求按任务和模块核对用户原意与拟写范围。
 - Validation / Detail record：[开发验证与边界](../entries/2026/2026-11/CR-20261128-194-module-outline-check.md)。
+
+### CR-20261130-206 - 具体评审合入产品模块
+
+- Section changed / Before：原先产品目标与待评版本分别校验。
+- After / Why：阶段 7 核对用户针对实际展示范围的决定，按 #206 合入独立通过条目。
+- Impact / Validation / Detail record：[合入流程与回归记录](../entries/2026/2026-11/CR-20261130-206-product-points.md)。
+
+### CR-20261130-207 - 旧决定不得覆盖后来有效的预期
+
+- Section changed / Before：阶段 7 的历史决定重放曾覆盖已更新的同编号规则。
+- After / Why：按具体版本及范围处理重复批准、替换预期及后续分支。
+- Impact / Validation / Detail record：[命令回归与结果](../entries/2026/2026-11/CR-20261130-207-review-history.md)。
+### CR-20261130-208 - 产品模块链接
+
+| Date | Change ID | Section | Change Type | Summary | Status |
+| --- | --- | --- | --- | --- | --- |
+| 2026-11-30 | CR-20261130-208 | 产品总图 | changed | 两份产品总图的模块节点按完整归属进入同一正式分图 | validated |
+
+- Section changed: 产品位置、模块归属、链接回读。
+- Before: 模块未提供进入正式测试点的入口。
+- After: 双图按完整归属链接同一文件。
+- Why: 从两类导航核实正式业务规则。
+- Impact: 生效用例和既有详情继续可读。
+- Validation: 双顺序、公有入口、冲突保护及既有发布回归。
+- Detail record: [CR-20261130-208](../entries/2026/2026-11/CR-20261130-208-module-links.md)
+
+### CR-20261130-210
+
+逐项绑定完整批复，防止历史重放，并恢复中断发布。通过公共 CLI 复核错判、借用依据、否定及节选、整支批复、复制历史、硬中止与冲突文件；回读正式分图、总图、双读者入口与记录。[变更详情](../entries/2026/2026-11/CR-20261130-210-publication-recovery.md)

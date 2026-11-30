@@ -8,6 +8,8 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-11-30 | CR-20261130-207 | 历史评审 | fixed | 按规则与版本检查并发布 | validated |
+| 2026-11-30 | CR-20261130-204 | 版本生成与核验 | changed | 首次待评及修订同步交付人和 Agent 两个入口 | validated |
 | 2026-11-28 | CR-20261128-200 | 清空后恢复 | fixed | 固定程序从原清空确认恢复空历史，覆盖重新增加、确认和续写 | validated |
 | 2026-11-28 | CR-20261128-197 | 已采用范围的修订 | changed | 同一 CLI 支持明确待删旧叶、变更复核及原叶内细化 | validated |
 | 2026-11-28 | CR-20261128-196 | 原问答范围回查 | changed | 支持原始连续行范围；测试保留追加后的有效引用并拒绝原文改写。 | validated |
@@ -28,6 +30,10 @@
 | 2026-11-09 | CR-20261109-003 | 当前模块集中生成 | fixed | 处置、来源补漏和依赖复核绑定生成 | validated |
 
 ## Detailed Records
+
+### CR-20261130-204 - 版本生成与核验
+
+原待评稿的业务规则与依据同文展示。本次由一个已校验的业务版本生成两份读者材料，原有阶段 5 及大纲决定仍是编写前提。公开命令回归覆盖首次交付、修订、范围、资料与混版；详见[变更记录](../entries/2026/2026-11/CR-20261130-204-review-bundle.md)。
 
 ### CR-20261128-200 - 清空后恢复
 
@@ -219,3 +225,42 @@ CR004/005当前validated只登记上述原冻结的独立技术结论，整体�
 - Impact：当前模块编写、修订与交接。
 - Validation：局部新稿的 9 个输入分支可回查 18 个执行条目。
 - Detail record：[CR-20261128-198](../entries/2026/2026-11/CR-20261128-198-outline-writing.md)。
+
+### CR-20261130-205 — 校验测试点总图位置
+
+- Section changed：scripts-and-validation。
+- Before：产品总图缺少两个入口共用的位置核验契约。
+- After：按所选项目根、项目组和产品核验目标并回读归属。
+- Why：#205 的 AC-020、AC-021。
+- Impact：指定产品的总图导航与生成入口。
+- Validation：脱敏 CLI 和生效发布回归。
+- Detail record：[CR-20261130-205](../entries/2026/2026-11/CR-20261130-205-product-target.md)。
+
+### CR-20261130-206 - 具体评审合入产品模块
+
+- Section changed / Before：原先产品目标与待评版本分别校验。
+- After / Why：阶段 7 核对用户针对实际展示范围的决定，按 #206 合入独立通过条目。
+- Impact / Validation / Detail record：[合入流程与回归记录](../entries/2026/2026-11/CR-20261130-206-product-points.md)。
+
+### CR-20261130-207 - 按规则与版本检查并发布
+
+- Section changed / Before：阶段 7 的历史决定重放曾覆盖已更新的同编号规则。
+- After / Why：按具体版本及范围处理重复批准、替换预期及后续分支。
+- Impact / Validation / Detail record：[命令回归与结果](../entries/2026/2026-11/CR-20261130-207-review-history.md)。
+### CR-20261130-208 - 产品模块链接
+
+| Date | Change ID | Section | Change Type | Summary | Status |
+| --- | --- | --- | --- | --- | --- |
+| 2026-11-30 | CR-20261130-208 | 产品总图 | changed | 两份产品总图的模块节点按完整归属进入同一正式分图 | validated |
+
+- Section changed: 产品位置、模块归属、链接回读。
+- Before: 模块未提供进入正式测试点的入口。
+- After: 双图按完整归属链接同一文件。
+- Why: 从两类导航核实正式业务规则。
+- Impact: 生效用例和既有详情继续可读。
+- Validation: 双顺序、公有入口、冲突保护及既有发布回归。
+- Detail record: [CR-20261130-208](../entries/2026/2026-11/CR-20261130-208-module-links.md)
+
+### CR-20261130-210
+
+逐项绑定完整批复，防止历史重放，并恢复中断发布。通过公共 CLI 复核错判、借用依据、否定及节选、整支批复、复制历史、硬中止与冲突文件；回读正式分图、总图、双读者入口与记录。[变更详情](../entries/2026/2026-11/CR-20261130-210-publication-recovery.md)

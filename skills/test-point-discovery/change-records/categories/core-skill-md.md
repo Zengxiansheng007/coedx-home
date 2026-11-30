@@ -8,6 +8,7 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-11-30 | CR-20261130-204 | 阶段 6 入口 | changed | 首次待评及修订同步交付人和 Agent 两个入口 | validated |
 | 2026-11-28 | CR-20261128-197 | 已采用范围的修订 | changed | 已采用模块的修订从正式入口重查旧决定与本次改动 | validated |
 | 2026-11-28 | CR-20261128-196 | 阶段6接续入口 | changed | SKILL 接入原问答恢复、固定程序和编写前提。 | validated |
 | 2026-11-28 | CR-20261128-195 | 大纲展示与等待 | changed | 入口在缺树、示例或范围不明时转入展示与等待 | validated |
@@ -27,6 +28,10 @@
 | 2026-11-09 | CR-20261109-003 | 当前模块集中生成 | fixed | 处置、来源补漏和依赖复核绑定生成 | validated |
 
 ## Detailed Records
+
+### CR-20261130-204 - 阶段 6 入口
+
+原待评稿的业务规则与依据同文展示。本次由一个已校验的业务版本生成两份读者材料，原有阶段 5 及大纲决定仍是编写前提。公开命令回归覆盖首次交付、修订、范围、资料与混版；详见[变更记录](../entries/2026/2026-11/CR-20261130-204-review-bundle.md)。
 
 ### CR-20261128-197 - 已采用范围的修订
 
@@ -212,3 +217,33 @@ CR004/005当前validated只登记上述原冻结的独立技术结论，整体�
 - Impact：当前模块编写、修订与交接。
 - Validation：局部新稿的 9 个输入分支可回查 18 个执行条目。
 - Detail record：[CR-20261128-198](../entries/2026/2026-11/CR-20261128-198-outline-writing.md)。
+
+### CR-20261130-205 — 校验测试点总图位置
+
+- Section changed：core-skill-md。
+- Before：产品总图缺少两个入口共用的位置核验契约。
+- After：按所选项目根、项目组和产品核验目标并回读归属。
+- Why：#205 的 AC-020、AC-021。
+- Impact：指定产品的总图导航与生成入口。
+- Validation：脱敏 CLI 和生效发布回归。
+- Detail record：[CR-20261130-205](../entries/2026/2026-11/CR-20261130-205-product-target.md)。
+
+### CR-20261130-206 - 具体评审合入产品模块
+
+- Section changed / Before：原先产品目标与待评版本分别校验。
+- After / Why：阶段 7 核对用户针对实际展示范围的决定，按 #206 合入独立通过条目。
+- Impact / Validation / Detail record：[合入流程与回归记录](../entries/2026/2026-11/CR-20261130-206-product-points.md)。
+
+### CR-20261130-208 - 产品模块链接
+
+| Date | Change ID | Section | Change Type | Summary | Status |
+| --- | --- | --- | --- | --- | --- |
+| 2026-11-30 | CR-20261130-208 | 产品总图 | changed | 两份产品总图的模块节点按完整归属进入同一正式分图 | validated |
+
+- Section changed: 产品位置、模块归属、链接回读。
+- Before: 模块未提供进入正式测试点的入口。
+- After: 双图按完整归属链接同一文件。
+- Why: 从两类导航核实正式业务规则。
+- Impact: 生效用例和既有详情继续可读。
+- Validation: 双顺序、公有入口、冲突保护及既有发布回归。
+- Detail record: [CR-20261130-208](../entries/2026/2026-11/CR-20261130-208-module-links.md)

@@ -5,6 +5,8 @@ description: Use when turning a supplied Playwright recording or complete handwr
 
 # P0 authoring and batch clarification
 
+更新某个产品的总功能测试用例时，先询问用户尚未指定的项目根、项目组和产品。按[产品总用例生成](references/product-case-map.md)调用固定程序，回读实际归属记录，并从总图的用例标题打开单例详情核对。模块已发布测试点时，从两图的模块节点核对同一正式分图。此入口消费已有生效版本。
+
 首次生成、扩展、反馈及恢复都先读[专业生成核对](references/professional-generation.md)，
 完成材料到逐例目标、业务路径、准备、独立观察方面及分级理由的解释，再构建候选。
 程序只检查所提供结构和关联；既有有效答复复用，实质新缺口才进入原问答。

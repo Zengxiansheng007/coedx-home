@@ -9,6 +9,7 @@ import re
 import tempfile
 
 from .path_utils import canonical_display_path, io_path
+from .point_module_links import bind_nodes, read_modules
 from .case_contracts import validate_document
 from .compiler_v2 import _display_postcondition
 from .file_lock import exclusive_file_lock
@@ -194,8 +195,8 @@ def _index_path(body):
     return Path(INDEX_DIRECTORY) / (_digest(body) + '.json')  # 由当前总图字节定位同版索引。
 
 
-def _index(output):
-    total = output / TOTAL_FILE
+def _index(output, total_file):
+    total = output / total_file
     try:
         if not total.is_file():
             return {}
@@ -229,17 +230,25 @@ def _module_fingerprint(owner, filename, group, display, business_groups, depend
     return _digest(material.encode('utf-8'))
 
 
-def _maps(cases, output, navigation, display, business_groups, dependency_details, prior):
+def _point_node(owner, display, line, plain):
+    labels = [*owner[:2], display.get("systems", {}).get(owner[2], owner[2]),
+              *(display.get("modules", {}).get(key, key) for key in owner[3:])]
+    return dict(ids=list(owner), labels=labels, line=line, plain=plain)
+
+
+def _maps(cases, output, navigation, display, business_groups, dependency_details, prior,
+          total_file, product_scope):
     by_module = {}
-    root_id = cases[0].case_ir['scope']['project_group']
+    root_id = cases[0].case_ir['scope']['project_group'] if cases else product_scope[0]
     root_label = display.get('project_groups', {}).get(root_id, root_id)
     for case in cases:
         scope = case.case_ir['scope']
         if scope['project_group'] != root_id or scope['product'] != cases[0].case_ir['scope']['product']:
             raise AggregateError(f'E_MAP_PRODUCT_SCOPE:{case.case_id}')
         by_module.setdefault(_module(case, navigation), []).append(case)
-    total = [f'# {root_label}总用例']
+    total = [f'# {product_scope[1]}总功能测试用例' if product_scope else f'# {root_label}总用例']
     content, module_records = {}, {}
+    point_nodes = []
     previous = ()
     identities = {case.case_id for case in cases}
     if dependency_details.keys() - identities:
@@ -276,13 +285,19 @@ def _maps(cases, output, navigation, display, business_groups, dependency_detail
             path = tuple(directory) + headings
             if first:
                 previous = _tree_line(total, path[:owner_depth], previous)
+                if product_scope:
+                    point_nodes.append(_point_node(owner, display, len(total) - 1, total[-1]))
                 total.append(_list(f'[打开{label}完整用例图]({target.as_uri()})', owner_depth))
                 first = False
             previous = _tree_line(total, path, previous)
             suffix = path[owner_depth:]
             title = ir['priority'] + ' ' + ir['display_name']
-            total.extend([_list(title, len(path)), _list('用例 ID ' + case.case_id, len(path) + 1),
-                          _list(f'[查看完整步骤与预期]({case.view.as_uri()})', len(path) + 1)])
+            if product_scope:
+                caption = title.replace('\\', '\\\\').replace('[', '\\[').replace(']', '\\]')
+                total.append(_list(f'[{caption}]({case.view.as_uri()})', len(path)))
+            else:
+                total.extend([_list(title, len(path)), _list('用例 ID ' + case.case_id, len(path) + 1),
+                              _list(f'[查看完整步骤与预期]({case.view.as_uri()})', len(path) + 1)])
             if module is not None:
                 module_previous = _tree_line(module, suffix, module_previous)
                 module.extend([_list(title, len(suffix)), _list('用例编号：' + case.case_id, len(suffix) + 1)])
@@ -301,7 +316,10 @@ def _maps(cases, output, navigation, display, business_groups, dependency_detail
     case_records = [{'case_id': case.case_id, 'branch_id': case.case_ir['branch_id'],
                      'build_fingerprint': case.build} for case in cases]
     index = {'cases': case_records, 'modules': module_records}
-    content[TOTAL_FILE] = ('\n'.join(total) + '\n').encode('utf-8')
+    if product_scope:
+        bind_nodes(total, point_nodes, read_modules(output.parent))
+        index['point_nodes'] = point_nodes
+    content[total_file] = ('\n'.join(total) + '\n').encode('utf-8')
     return content, index
 
 
@@ -321,13 +339,13 @@ def _version_differences(branches, prior):
     return differences
 
 
-def _publish(output, content, index, cases):
+def _publish(output, content, index, cases, total_file):
     def check_active_cases():
         for case in cases:
             if _read_case(case.branch).pointer != case.pointer:
                 raise AggregateError(f'E_MAP_ACTIVE_CHANGED:{case.case_id}')
 
-    total_body = content[TOTAL_FILE]
+    total_body = content[total_file]
     index_path = _index_path(total_body)
     index_body = (json.dumps(dict(index, schema_version=1, total_sha256=_digest(total_body)),
                              ensure_ascii=False, sort_keys=True) + '\n').encode('utf-8')
@@ -341,7 +359,7 @@ def _publish(output, content, index, cases):
             check_active_cases()
             os.replace(delivery, output)
             return
-        for filename in content.keys() - {TOTAL_FILE}:
+        for filename in content.keys() - {total_file}:
             target = output / filename
             target.parent.mkdir(parents=True, exist_ok=True)
             os.replace(delivery / filename, target)  # 旧总图继续引用它原有的不可变分图。
@@ -349,7 +367,7 @@ def _publish(output, content, index, cases):
             target = output / record['path']
             if not target.is_file() or _digest(target.read_bytes()) != record['sha256']:
                 raise AggregateError(f'E_MAP_MODULE_PUBLICATION:{record["path"]}')
-        total = output / TOTAL_FILE
+        total = output / total_file
         sidecar = output / index_path
         total_changed = not total.is_file() or total.read_bytes() != total_body
         index_changed = not sidecar.is_file() or sidecar.read_bytes() != index_body
@@ -359,29 +377,43 @@ def _publish(output, content, index, cases):
             os.replace(delivery / index_path, sidecar)
         check_active_cases()  # 完成可能较慢的分图落盘后重新验证生效详情。
         if total_changed:
-            os.replace(delivery / TOTAL_FILE, total)  # 单一可见入口在所有目标可用后切换。
+            os.replace(delivery / total_file, total)  # 单一可见入口在所有目标可用后切换。
         elif index_changed:
             os.replace(delivery / index_path, sidecar)  # 同正文时索引替换本身即是提交点。
 
 
 def export_active_maps(active_branches, output_directory, *, navigation, display_registry,
-                       business_groups=None, dependency_details=None):
+                       business_groups=None, dependency_details=None, product_scope=None):
     """Export a read-only selection of verified active case branches."""
     output = canonical_display_path(output_directory)
     branches = tuple(active_branches)
+    total_file = '总功能测试用例.md' if product_scope else TOTAL_FILE
+    selected = None
+    if product_scope:
+        selected = [_read_case(branch) for branch in branches]
+        for case in selected:
+            scope = case.case_ir['scope']
+            actual = (scope['project_group'], scope['product'])
+            if actual != product_scope:
+                raise AggregateError(f'E_MAP_PRODUCT_SCOPE:{case.case_id}:{actual} != {product_scope}')
     output.parent.mkdir(parents=True, exist_ok=True)
     lock = output.parent / ('.' + output.name + '.case-maps.lock')
+    if product_scope:
+        lock = output.parent / '.points.lock'
     with exclusive_file_lock(lock):
-        prior = _index(output)
+        if product_scope and (output.parent / ".point-transaction.json").exists():
+            raise AggregateError("上次测试点发布中断，请先重试该次测试点发布命令，再刷新用例总图")
+        prior = _index(output, total_file)
         try:
-            cases = sorted((_read_case(branch) for branch in branches), key=lambda case: case.case_id)
-            if not cases:
+            cases = sorted(selected if selected is not None else map(_read_case, branches),
+                           key=lambda case: case.case_id)
+            if not cases and not product_scope:
                 raise AggregateError('E_MAP_EMPTY')
             if len({case.case_id for case in cases}) != len(cases):
                 raise AggregateError('E_MAP_DUPLICATE_CASE')
             content, index = _maps(cases, output, navigation, display_registry, business_groups or {},
-                                   dependency_details or {}, prior)
-            _publish(output, content, index, cases)
+                                   dependency_details or {}, prior, total_file, product_scope)
+            _publish(output, content, index, cases, total_file)
         except (OSError, AggregateError) as error:
             differences = _version_differences(branches, prior)
             reason = str(error) if isinstance(error, AggregateError) else 'E_MAP_PUBLICATION_INTERRUPTED'
@@ -389,7 +421,7 @@ def export_active_maps(active_branches, output_directory, *, navigation, display
     modules = [output / record['path'] for record in index['modules'].values()]
     prior_modules = {output / record['path'] for record in prior.get('modules', {}).values()}
     return {
-        'total': output / TOTAL_FILE,
+        'total': output / total_file,
         'modules': modules,
         'cases': index['cases'],
         'reused_modules': [path for path in modules if path in prior_modules],

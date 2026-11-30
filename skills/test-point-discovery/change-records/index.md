@@ -4,6 +4,11 @@
 
 | Date | Change ID | Summary | Status |
 | --- | --- | --- | --- |
+| 2026-11-30 | [CR-20261130-210](entries/2026/2026-11/CR-20261130-210-publication-recovery.md) | 逐项绑定完整批复，防止历史重放，并恢复中断发布 | validated |
+| 2026-11-30 | [CR-20261130-207](entries/2026/2026-11/CR-20261130-207-review-history.md) | 按具体版本接续评审与后续模块分支 | validated |
+| 2026-11-30 | [CR-20261130-208](entries/2026/2026-11/CR-20261130-208-module-links.md) | 两份产品总图的模块节点按完整归属进入同一正式分图 | validated |
+| 2026-11-30 | [CR-20261130-206](entries/2026/2026-11/CR-20261130-206-product-points.md) | 按本版具体评审将独立通过范围合入产品模块和导航 | validated |
+| 2026-11-30 | [CR-20261130-204](entries/2026/2026-11/CR-20261130-204-review-bundle.md) | 首次待评、修订的人工稿与 Agent 入口按同版生成和核验 | validated |
 | 2026-11-28 | [CR-20261128-200](entries/2026/2026-11/CR-20261128-200-reopen-retired-outline.md) | 已确认清空的模块重新展示并确认第一叶 | validated |
 | 2026-11-28 | [CR-20261128-197](entries/2026/2026-11/CR-20261128-197-outline-revisions.md) | 增删展示差异，分别绑定拟写与待删范围，沿用未变叶的有效决定 | validated |
 | 2026-11-28 | [CR-20261128-196](entries/2026/2026-11/CR-20261128-196-stage-six-resume.md) | 阶段6接续回查原决定，重跑当前范围并复核问题及来源 | validated |
@@ -52,3 +57,5 @@ CR004/005当前validated只登记上述原冻结的独立技术结论，整体�
 CR004、CR005及CR006当前为validated，整体为validated-candidate。父规格12项及#98六项在限定SIMULATION技术范围通过。
 
 验证摘要为7b2已完成技术结果，历史pending/失败及d07记录沿用原身份。完整证据、版本/hash、条件裁定和未验边界见[CR006当前技术详情](entries/2026/2026-11/CR-20261110-006-shared-feedback-definition.md#current-technical-status-at-7b2a44b5)。
+
+- [CR-20261130-205](entries/2026/2026-11/CR-20261130-205-product-target.md) 校验测试点总图位置。
