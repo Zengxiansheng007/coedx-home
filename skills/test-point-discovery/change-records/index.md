@@ -4,6 +4,7 @@
 
 | Date | Change ID | Summary | Status |
 | --- | --- | --- | --- |
+| 2026-11-30 | [CR-20261130-210](entries/2026/2026-11/CR-20261130-210-publication-recovery.md) | 逐项绑定完整批复，防止历史重放，并恢复中断发布 | validated |
 | 2026-11-30 | [CR-20261130-207](entries/2026/2026-11/CR-20261130-207-review-history.md) | 按具体版本接续评审与后续模块分支 | validated |
 | 2026-11-30 | [CR-20261130-208](entries/2026/2026-11/CR-20261130-208-module-links.md) | 两份产品总图的模块节点按完整归属进入同一正式分图 | validated |
 | 2026-11-30 | [CR-20261130-206](entries/2026/2026-11/CR-20261130-206-product-points.md) | 按本版具体评审将独立通过范围合入产品模块和导航 | validated |

@@ -401,6 +401,8 @@ def export_active_maps(active_branches, output_directory, *, navigation, display
     if product_scope:
         lock = output.parent / '.points.lock'
     with exclusive_file_lock(lock):
+        if product_scope and (output.parent / ".point-transaction.json").exists():
+            raise AggregateError("上次测试点发布中断，请先重试该次测试点发布命令，再刷新用例总图")
         prior = _index(output, total_file)
         try:
             cases = sorted(selected if selected is not None else map(_read_case, branches),

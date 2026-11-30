@@ -14,6 +14,7 @@ AGENT = "Agent入口.md"
 PACKET = "review.json"
 ORIGINAL_AGENT = "首次待评快照.md"
 PRODUCT_RECORDS = "评审记录位置.json"
+RESERVATION = ".point-transaction-owner.json"
 NOTES = {"existing_ids": "已有编号", "samples": "样本", "methods": "取证", "review_notes": "评审记录"}
 
 
@@ -157,6 +158,8 @@ def publication_entry(original, packet, ledgers):
 
 
 def verify(directory, source_ids=None):
+    if (directory / RESERVATION).exists():
+        raise ValueError("该双读者目录正在发布或上次发布中断，请重试原发布命令")
     packet = read_json(directory / PACKET)
     version = packet["version"]
     if fingerprint({k: v for k, v in packet.items() if k != "version"}) != version:
