@@ -9,7 +9,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ('develop-system', 'grill-with-docs')
-REPOSITORY_SKILLS = (*SKILLS, 'test-case-authoring', 'jmeter-tps-writer')
+REPOSITORY_SKILLS = (*SKILLS, 'test-case-authoring', 'jmeter-tps-writer', 'test-grill-me')
 SCRIPTS = ROOT / '.agents/skills/develop-system/scripts'
 sys.path.insert(0, str(SCRIPTS))
 from record_check import run_record

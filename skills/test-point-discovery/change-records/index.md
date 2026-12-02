@@ -4,6 +4,13 @@
 
 | Date | Change ID | Summary | Status |
 | --- | --- | --- | --- |
+| 2026-12-02 | [CR-20261202-220](entries/2026/2026-12/CR-20261202-220-final-review-repair.md) | 现行入口与专业成果的一次确认 | validated |
+| 2026-12-02 | [CR-20261202-219](entries/2026/2026-12/CR-20261202-219-legacy-resumption.md) | 旧八阶段任务按实际交付与决定接续 | validated |
+| 2026-12-02 | [CR-20261202-217](entries/2026/2026-12/CR-20261202-217-stage-five-handoff.md) | 阶段 5 确定交接范围与用途 | validated |
+| 2026-12-02 | [CR-20261202-216](entries/2026/2026-12/CR-20261202-216-stage-four-review.md) | 阶段 4 具体评审、部分合入与模块收尾 | validated |
+| 2026-12-02 | [CR-20261202-215](entries/2026/2026-12/CR-20261202-215-module-writable-scope.md) | 当前模块查漏、覆盖复核与可写范围 | validated |
+| 2026-12-02 | [CR-20261202-214](entries/2026/2026-12/CR-20261202-214-planning-and-module-outline.md) | 同版规划表图与所属模块大纲 | validated |
+| 2026-12-02 | [CR-20261202-213](entries/2026/2026-12/CR-20261202-213-overall-business-confirmation.md) | 测试点阶段 1 绑定整体业务汇总，区分确认及继续 | validated |
 | 2026-11-30 | [CR-20261130-210](entries/2026/2026-11/CR-20261130-210-publication-recovery.md) | 逐项绑定完整批复，防止历史重放，并恢复中断发布 | validated |
 | 2026-11-30 | [CR-20261130-207](entries/2026/2026-11/CR-20261130-207-review-history.md) | 按具体版本接续评审与后续模块分支 | validated |
 | 2026-11-30 | [CR-20261130-208](entries/2026/2026-11/CR-20261130-208-module-links.md) | 两份产品总图的模块节点按完整归属进入同一正式分图 | validated |
