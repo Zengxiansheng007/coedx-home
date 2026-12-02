@@ -90,6 +90,8 @@ TPD-03 扩展信息维护与规则计算，TPD-06 扩展数据交换与异步处
 
 阶段 5 使用 `tests/test-point-discovery/stage-217-request.md` 实走阶段 4 已保存准确稿上的确认建议、暂留和限定范围及用途的交接，按对应 rubric 核对。独立接收者仅凭最终准确 MD 和引用恢复范围、检查、来源、决定、未决影响及下游边界。未执行接收验证时记录未验证。
 
+旧任务恢复使用 `tests/test-point-discovery/stage-219-request.md` 及对应 rubric。分别实走旧阶段 6 已展示稿、仅计划出稿仍缺覆盖、旧阶段 8 准确稿待选用途，再重复接续核对原问答路径、版本和决定历史。
+
 整合优化使用 `tests/test-point-discovery/optimization-88-request.md` 及独立 rubric，绑定同一冻结runtime，实际逐轮验证共享字段、跨模块流转及角色/看板针对性样例。纯技术反馈承接与业务冲突澄清分开观察，最终接收者只读最新准确MD及其实际引用。静态一致性、语义交互、原生解析、真实XMind客户端及业务验收分别报告，未验证项保留。
 
 XMind反馈开发验证使用 `tests/test-point-discovery/xmind-request.md`；`xmind-run/conversation.md` 保持历史三入口证据身份，真实原生往返另绑定客户端观察及文件hash。只读格式成功不能替代具体评审或客户端往返，历史副本保持过程身份。
