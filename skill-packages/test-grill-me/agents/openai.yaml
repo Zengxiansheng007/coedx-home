@@ -1,0 +1,6 @@
+interface:
+  display_name: "Test Grill Me"
+  short_description: "测试点与用例的共用澄清和汇总确认"
+  default_prompt: "使用 test-grill-me 读取现有来源和唯一问答，澄清当前测试范围并交回编写 Skill。"
+policy:
+  allow_implicit_invocation: true

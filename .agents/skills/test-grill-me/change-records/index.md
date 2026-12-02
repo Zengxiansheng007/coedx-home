@@ -1,0 +1,18 @@
+# Test Grill Me 变更记录
+
+## Latest Changes
+
+| 日期 | 变更 ID | 范围 | 状态 |
+| --- | --- | --- | --- |
+| 2026-12-02 | [CR-20261202-001](entries/2026/2026-12/CR-20261202-001-manual-entry.md) | [core-skill-md](categories/core-skill-md.md)、[references-and-assets](categories/references-and-assets.md)、[scripts-and-validation](categories/scripts-and-validation.md)、[downstream-and-handoff](categories/downstream-and-handoff.md) | applied |
+
+## Category Index
+
+- [入口和规则](categories/core-skill-md.md)
+- [契约和来源](categories/references-and-assets.md)
+- [仓库验证](categories/scripts-and-validation.md)
+- [父 Skill 回流](categories/downstream-and-handoff.md)
+
+## Open Risks
+
+两父入口的接入和联验由后续票完成。独立演练结果随验收证据交付。
