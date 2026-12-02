@@ -8,6 +8,7 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-02 | CR-20261202-213 | 五阶段父入口 | changed | 当前入口核对阶段 1 业务汇总确认和继续意图 | applied |
 | 2026-11-30 | CR-20261130-204 | 阶段 6 入口 | changed | 首次待评及修订同步交付人和 Agent 两个入口 | validated |
 | 2026-11-28 | CR-20261128-197 | 已采用范围的修订 | changed | 已采用模块的修订从正式入口重查旧决定与本次改动 | validated |
 | 2026-11-28 | CR-20261128-196 | 阶段6接续入口 | changed | SKILL 接入原问答恢复、固定程序和编写前提。 | validated |
@@ -28,6 +29,16 @@
 | 2026-11-09 | CR-20261109-003 | 当前模块集中生成 | fixed | 处置、来源补漏和依赖复核绑定生成 | validated |
 
 ## Detailed Records
+
+### CR-20261202-213 · 五阶段父入口
+
+- Section changed — 五阶段父入口。
+- Before — 八阶段主入口将足够依据直接推进到规划。
+- After — 当前入口核对阶段 1 业务汇总确认和继续意图。
+- Why — #213 要求在采用资料、业务汇总确认与开始规划之间保留实际决定。
+- Impact — 新调用、普通答复和有据接续。
+- Validation — 核对实际父入口及针对性演练。
+- Detail record — [CR-20261202-213](../entries/2026/2026-12/CR-20261202-213-overall-business-confirmation.md)。
 
 ### CR-20261130-204 - 阶段 6 入口
 

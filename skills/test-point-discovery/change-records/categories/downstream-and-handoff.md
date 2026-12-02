@@ -8,6 +8,7 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-02 | CR-20261202-213 | 共用提问返回与规划承接 | changed | 按名加载共用提问，回到原任务原问答及业务阶段 | applied |
 | 2026-11-30 | CR-20261130-204 | 同版复核和评审范围 | changed | 首次待评及修订同步交付人和 Agent 两个入口 | validated |
 | 2026-11-28 | CR-20261128-198 | 单文说明模板 | changed | 精简节点可按具体输入回查样本、方法及原编号，未提供的材料列待补。 | validated |
 | 2026-11-10 | CR-20261110-006 | 共同反馈定义及当前证据 | fixed / validation | 单一来源与CR004/005独立结论 | validated |
@@ -16,6 +17,16 @@
 | 2026-11-10 | CR-20261110-001 | 八阶段入口 | changed | 默认阶段1及用户接续 | validated |
 
 ## Detailed Records
+
+### CR-20261202-213 · 共用提问返回与规划承接
+
+- Section changed — 共用提问返回与规划承接。
+- Before — 整体澄清直接使用父入口分轮文字。
+- After — 按名加载共用提问，回到原任务原问答及业务阶段。
+- Why — #213 要求在采用资料、业务汇总确认与开始规划之间保留实际决定。
+- Impact — 进入规划有独立专业前提。
+- Validation — 核对从父入口传递及返回同一路径。
+- Detail record — [CR-20261202-213](../entries/2026/2026-12/CR-20261202-213-overall-business-confirmation.md)。
 
 ### CR-20261130-204 - 同版复核和评审范围
 

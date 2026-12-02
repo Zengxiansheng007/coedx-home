@@ -8,6 +8,7 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-02 | CR-20261202-213 | 确认与继续 | changed | 汇总确认和继续各自绑定，产品正式稿仍须具体评审 | applied |
 | 2026-11-30 | CR-20261130-207 | 历史评审 | fixed | 旧决定不得覆盖后来有效的预期 | validated |
 | 2026-11-28 | CR-20261128-200 | 清空后恢复 | fixed | 恢复已确认的空历史仅支持比较，新增正文仍须本次答复 | validated |
 | 2026-11-28 | CR-20261128-197 | 已采用范围的修订 | changed | 在两种出稿渠道的实际修订前绑定写入与删除各自的范围 | validated |
@@ -16,6 +17,16 @@
 | 2026-11-28 | CR-20261128-194 | 模块大纲 | changed | 以原话和原范围核对决定，区分 Skill 流程和宿主权限 | validated |
 
 ## Detailed Records
+
+### CR-20261202-213 · 确认与继续
+
+- Section changed — 确认与继续。
+- Before — 资料足够即开始表图。
+- After — 汇总确认和继续各自绑定，产品正式稿仍须具体评审。
+- Why — #213 要求在采用资料、业务汇总确认与开始规划之间保留实际决定。
+- Impact — 保留作品范围和真实授权。
+- Validation — 复核裸确认和复合答复的停点。
+- Detail record — [CR-20261202-213](../entries/2026/2026-12/CR-20261202-213-overall-business-confirmation.md)。
 
 ### CR-20261128-200 - 清空后恢复
 
