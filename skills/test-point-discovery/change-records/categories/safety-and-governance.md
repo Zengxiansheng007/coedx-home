@@ -8,6 +8,7 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-02 | CR-20261202-215 | 可写范围与继续 | changed | 实际汇总确认和继续分别绑定，经大纲校验才出稿 | applied |
 | 2026-12-02 | CR-20261202-214 | 规划、采用与具体稿评审 | governance | 依据各自实际展示和回复保存独立决定 | applied |
 | 2026-12-02 | CR-20261202-213 | 确认与继续 | changed | 汇总确认和继续各自绑定，产品正式稿仍须具体评审 | applied |
 | 2026-11-30 | CR-20261130-207 | 历史评审 | fixed | 旧决定不得覆盖后来有效的预期 | validated |
@@ -18,6 +19,16 @@
 | 2026-11-28 | CR-20261128-194 | 模块大纲 | changed | 以原话和原范围核对决定，区分 Skill 流程和宿主权限 | validated |
 
 ## Detailed Records
+
+### CR-20261202-215 · 可写范围与继续
+
+- Section changed — 可写范围与继续。
+- Before — 覆盖复核后可能直接出稿。
+- After — 单独确认记录范围并等待，继续核实阶段 4 前提。
+- Why — 落实 #215 及 AC-037 的阶段 3。
+- Impact — 当前模块原问答和阶段 4 入口。
+- Validation — 现有 53 项工具测试通过。独立分轮验收待执行。
+- Detail record — [CR-20261202-215](../entries/2026/2026-12/CR-20261202-215-module-writable-scope.md)。
 
 ### CR-20261202-213 · 确认与继续
 

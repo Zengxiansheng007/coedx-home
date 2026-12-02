@@ -4,6 +4,7 @@
 
 | Date | Change ID | Summary | Status |
 | --- | --- | --- | --- |
+| 2026-12-02 | [CR-20261202-215](entries/2026/2026-12/CR-20261202-215-module-writable-scope.md) | 当前模块查漏、覆盖复核与可写范围 | applied |
 | 2026-12-02 | [CR-20261202-214](entries/2026/2026-12/CR-20261202-214-planning-and-module-outline.md) | 同版规划表图与所属模块大纲 | applied |
 | 2026-12-02 | [CR-20261202-213](entries/2026/2026-12/CR-20261202-213-overall-business-confirmation.md) | 测试点阶段 1 绑定整体业务汇总，区分确认及继续 | applied |
 | 2026-11-30 | [CR-20261130-210](entries/2026/2026-11/CR-20261130-210-publication-recovery.md) | 逐项绑定完整批复，防止历史重放，并恢复中断发布 | validated |

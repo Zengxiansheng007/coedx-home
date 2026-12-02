@@ -7,7 +7,7 @@
 | Change Type | changed |
 | Scope | core-skill-md / references-and-assets / scripts-and-validation / safety-and-governance |
 | Source | #211 v0.4 AC-037 阶段 3、#215 |
-| Baseline | `42a6c0771ba252f2227f8ef968ce5c893bf1c7a6`（#213） |
+| Baseline | `42a6c0771ba252f2227f8ef968ce5c893bf1c7a6`（核心）；`bdcb7d38cfa81545412807b6a5bf9d70f05916f3`（入口集成） |
 | Author | Codex |
 
 ## Summary
@@ -22,6 +22,7 @@
 
 | File | Section | Change Summary |
 | --- | --- | --- |
+| `SKILL.md` | 模块操作 6–8 与验证 | 沿用规划与大纲，公开入口指向实际汇总并等待明确继续 |
 | `references/module-clarification.md` | 阶段 3、可写范围、回流 | 按名调用共用提问，复核原始来源、答复和直接依赖，展示准确范围和按实际意图等待或继续 |
 | `tests/test-point-discovery/stage-215-*.md` | 阶段 3 分轮演练 | 独立请求和观察项，包含漏问、部分答复、转产品及两种确认停点 |
 
@@ -42,6 +43,9 @@
 | Check | Command or Method | Result | Evidence |
 | --- | --- | --- | --- |
 | 开发前红点 | 对照演练观察项回读基线 | 参考明确要求覆盖复核后自动出稿，无法满足裸确认等待 | 基线模块澄清参考的旧阶段 5 以及当前模块生成条件 |
+| 现有工具检查 | `python -B -X utf8 -m unittest discover -s tests/test-point-discovery` | 53 项通过 | 核心变更；入口集成无脚本变更 |
+| Skill 结构及变更记录 | `validate_create_skill.py skills/test-point-discovery --require-change-records` | P0=0、P1=0，P2=1 | 候选通过；沿用中文触发词的既有提示 |
+| 凭据模式 | 常见密钥、令牌和认证字符串扫描 | 无匹配 | 当前业务资料为演练合成 |
 | 阶段 3 对话 | 从真实测试点父入口注入独立实际模拟答复并回读原问答及成果 | 待独立观察 | stage-215-request.md、stage-215-rubric.md |
 
 ## Safety And Privacy

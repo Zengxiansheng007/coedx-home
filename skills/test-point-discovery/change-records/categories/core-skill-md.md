@@ -8,6 +8,7 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-02 | CR-20261202-215 | 阶段 3 父入口 | changed | 对照实际覆盖和范围确认接续编写 | applied |
 | 2026-12-02 | CR-20261202-214 | 阶段 2、3 与步骤 5、6 | changed | 规划等待与继续，进入模块核验大纲 | applied |
 | 2026-12-02 | CR-20261202-213 | 五阶段父入口 | changed | 当前入口核对阶段 1 业务汇总确认和继续意图 | applied |
 | 2026-11-30 | CR-20261130-204 | 阶段 6 入口 | changed | 首次待评及修订同步交付人和 Agent 两个入口 | validated |
@@ -30,6 +31,16 @@
 | 2026-11-09 | CR-20261109-003 | 当前模块集中生成 | fixed | 处置、来源补漏和依赖复核绑定生成 | validated |
 
 ## Detailed Records
+
+### CR-20261202-215 · 阶段 3 父入口
+
+- Section changed — 阶段 3 父入口。
+- Before — 旧步骤在来源复核后直接指向出稿。
+- After — 公开入口载入阶段 3 并在只有范围确认时等待。
+- Why — 落实 #215 及 AC-037 的阶段 3。
+- Impact — 当前模块原问答和阶段 4 入口。
+- Validation — 现有 53 项工具测试通过。独立分轮验收待执行。
+- Detail record — [CR-20261202-215](../entries/2026/2026-12/CR-20261202-215-module-writable-scope.md)。
 
 ### CR-20261202-213 · 五阶段父入口
 
