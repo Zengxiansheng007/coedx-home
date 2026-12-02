@@ -1,5 +1,9 @@
 # References And Assets Change Ledger
 
+### CR-20261202-217
+
+更新阶段入口及单文件交接说明，清除现行路径的旧分阶段指令；历史材料保留。 [变更详情](../entries/2026/2026-12/CR-20261202-217-stage-five-handoff.md)
+
 ## Purpose
 
 追踪参考、模板和示例与入口一致性。

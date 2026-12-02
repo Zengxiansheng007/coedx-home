@@ -1,5 +1,9 @@
 # Core Skill Change Ledger
 
+### CR-20261202-217
+
+阶段 5 从实际准确稿出发，由用户选定分支及用途，同稿和原问答一并回读。 [变更详情](../entries/2026/2026-12/CR-20261202-217-stage-five-handoff.md)
+
 ## Purpose
 
 追踪入口顺序和阶段完成条件。

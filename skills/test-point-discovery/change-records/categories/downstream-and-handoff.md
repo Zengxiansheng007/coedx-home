@@ -1,5 +1,9 @@
 # downstream-and-handoff Change Ledger
 
+### CR-20261202-217
+
+交接只供已选用途；涉及用例编写时推荐既有入口，等待用户启动。 [变更详情](../entries/2026/2026-12/CR-20261202-217-stage-five-handoff.md)
+
 ## Purpose
 
 追踪本分类的Skill变化。

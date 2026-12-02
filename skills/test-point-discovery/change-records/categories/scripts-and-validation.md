@@ -1,5 +1,9 @@
 # Scripts And Validation Change Ledger
 
+### CR-20261202-217
+
+分轮演练分开检查建议确认、暂留和限定用途的部分交接，并核对落盘材料。 [变更详情](../entries/2026/2026-12/CR-20261202-217-stage-five-handoff.md)
+
 ## Purpose
 
 追踪活动验证入口、独立行为证据及未验证限制。

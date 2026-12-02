@@ -1,5 +1,9 @@
 # Safety And Governance Change Ledger
 
+### CR-20261202-217
+
+记录实际版本与原话，只有明确交接范围及用途的选择才完成交接。 [变更详情](../entries/2026/2026-12/CR-20261202-217-stage-five-handoff.md)
+
 ## Purpose
 
 追踪工作流决定依据和作用边界。
