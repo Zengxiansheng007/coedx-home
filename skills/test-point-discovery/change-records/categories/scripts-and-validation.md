@@ -8,6 +8,7 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-02 | CR-20261202-214 | 阶段 2 和大纲模拟 | validation | 针对实际表图、改序、原大纲和分支变更演练 | applied |
 | 2026-12-02 | CR-20261202-213 | 阶段 1 公开入口演练 | changed | 新增两份冲突资料请求以及独立裁判观察项 | applied |
 | 2026-11-30 | CR-20261130-207 | 历史评审 | fixed | 按规则与版本检查并发布 | validated |
 | 2026-11-30 | CR-20261130-204 | 版本生成与核验 | changed | 首次待评及修订同步交付人和 Agent 两个入口 | validated |
