@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | applied |
+| Status | validated |
 | Target Skill | test-grill-me |
 | Change Type | added / changed |
 | Scope | core-skill-md / references-and-assets / scripts-and-validation / downstream-and-handoff |
@@ -56,3 +56,7 @@
 ## Risks And Follow-up
 
 父 Skill 和手动入口的联验将在 #218 完成。
+
+## 集成后的本机验收
+
+真实手动话轮验证部分答复、未知、明确产品暂留、确认后等待和继续回父入口；最终候选重验按名入口及现行阶段。 证据登记见仓库中的 `tests/test-point-discovery/stage-211-local-results.md`。上面的待验记录保留为提交当时的状态。结论限于本机模拟和工具检查。

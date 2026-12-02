@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | applied |
+| Status | validated |
 | Target Skill | test-point-discovery |
 | Change Type | changed |
 | Scope | core-skill-md / references-and-assets / scripts-and-validation / safety-and-governance / downstream-and-handoff |
@@ -61,3 +61,7 @@
 阶段 2 及后续的细化和整链联验在对应工单验收。仅凭静态检查不能证明模拟交互通过。
 
 Refs: #211, #213
+
+## 集成后的本机验收
+
+模拟资料冲突的答复只处置原题；独立两条分支实测单独确认等待及复合答复实际进入规划。 证据登记见仓库中的 `tests/test-point-discovery/stage-211-local-results.md`。上面的待验记录保留为提交当时的状态。结论限于本机模拟和工具检查。

@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | applied |
+| Status | validated |
 | Target Skill | test-point-discovery |
 | Change Type | changed |
 | Scope | core-skill-md / references-and-assets / scripts-and-validation / safety-and-governance / downstream-and-handoff |
@@ -59,3 +59,7 @@
 语义路径需回读实际稿件、答复和准确版本。原生 XMind 客户端往返和真实业务使用不在本票的隔离演练范围内。
 
 Refs: #211, #216
+
+## 集成后的本机验收
+
+实测部分批准、保留旧稿、局部回流、准确稿保存回读、限定清理和后续模块接续。 证据登记见仓库中的 `tests/test-point-discovery/stage-211-local-results.md`。上面的待验记录保留为提交当时的状态。结论限于本机模拟和工具检查。

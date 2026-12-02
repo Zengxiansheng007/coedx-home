@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | applied |
+| Status | validated |
 | Target Skill | test-point-discovery |
 | Change Type | fixed |
 | Scope | core-skill-md / references-and-assets / scripts-and-validation / safety-and-governance / downstream-and-handoff |
@@ -58,3 +58,7 @@
 实际对话与产物对照需独立记录，静态验证可核对指令、接口和现有程序。
 
 Refs: #211, #219
+
+## 集成后的本机验收
+
+合成历史任务观察五个现行停点、旧阶段 6 重复续评与旧阶段 8 原决定的核对；旧编号边界未逐个单独重跑。 证据登记见仓库中的 `tests/test-point-discovery/stage-211-local-results.md`。上面的待验记录保留为提交当时的状态。结论限于本机模拟和工具检查。

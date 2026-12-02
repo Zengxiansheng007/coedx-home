@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | applied |
+| Status | validated |
 | Target Skill | test-point-discovery |
 | Change Type | changed |
 | Scope | core-skill-md / references-and-assets / scripts-and-validation / safety-and-governance |
@@ -57,3 +57,7 @@
 静态检查只验证资源及既有工具。部分答复、显式处置和两条确认分支还须结合实际对话和持久记录观察。AC-037 阶段 4 的受影响范围修订和重审由 #216 验证。
 
 Refs: #211, #215
+
+## 集成后的本机验收
+
+在原来源发现漏项，部分答复和产品暂留分别保留；相同范围汇总的单独确认与复合答复分别停留和出稿。 证据登记见仓库中的 `tests/test-point-discovery/stage-211-local-results.md`。上面的待验记录保留为提交当时的状态。结论限于本机模拟和工具检查。

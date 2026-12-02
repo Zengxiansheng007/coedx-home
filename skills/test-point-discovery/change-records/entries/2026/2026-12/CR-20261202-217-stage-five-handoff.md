@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | applied |
+| Status | validated |
 | Target Skill | test-point-discovery |
 | Change Type | changed |
 | Scope | core-skill-md / references-and-assets / scripts-and-validation / safety-and-governance / downstream-and-handoff |
@@ -58,3 +58,7 @@
 独立接收者需核对实际交接版本和可读永久依据。真实业务、原生客户端及安装状态未验证。
 
 Refs: #211, #217
+
+## 集成后的本机验收
+
+实测先暂留、明确范围及用途而后交接，并独立从同一准确稿与其引用恢复所交分支和保留项。 证据登记见仓库中的 `tests/test-point-discovery/stage-211-local-results.md`。上面的待验记录保留为提交当时的状态。结论限于本机模拟和工具检查。

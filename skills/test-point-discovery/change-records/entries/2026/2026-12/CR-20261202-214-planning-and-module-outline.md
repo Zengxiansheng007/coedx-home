@@ -2,7 +2,7 @@
 
 | Field | Value |
 | --- | --- |
-| Status | applied |
+| Status | validated |
 | Target Skill | test-point-discovery |
 | Change Type | changed |
 | Scope | core-skill-md / references-and-assets / scripts-and-validation / safety-and-governance |
@@ -60,3 +60,7 @@
 独立接续图像读回和逐轮模拟待主持核对。真实业务不在本票范围。
 
 Refs: #211, #214
+
+## 集成后的本机验收
+
+实际同版表图完成改序，业务箭头保持；原树采用、仅举例、同模块新增及跨模块移动均见独立分轮记录。 证据登记见仓库中的 `tests/test-point-discovery/stage-211-local-results.md`。上面的待验记录保留为提交当时的状态。结论限于本机模拟和工具检查。

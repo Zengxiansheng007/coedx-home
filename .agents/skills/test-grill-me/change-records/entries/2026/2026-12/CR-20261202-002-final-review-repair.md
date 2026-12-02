@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | applied |
+| Status | validated |
 | Target Skill | test-grill-me |
 | Change Type | fixed |
 | Scope | core-skill-md / references-and-assets / downstream-and-handoff / scripts-and-validation |
@@ -46,3 +46,7 @@
 - 本轮修复仅改文档与元数据。脚本组沿用冻结基线验证；三入口对话和最终独立验收由整批任务记录实际验证结果。静态对照仅判定指引一致性。
 
 Refs: #211
+
+## 集成后的本机验收
+
+最终隔离项目三入口均实测，手动范围确认后等待，继续才按名回父端出稿；用例端在原问答提问且候选无变。 证据登记见仓库中的 `tests/test-point-discovery/stage-211-local-results.md`。上面的待验记录保留为提交当时的状态。结论限于本机模拟和工具检查。

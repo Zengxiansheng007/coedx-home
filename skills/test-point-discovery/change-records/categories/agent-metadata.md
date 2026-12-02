@@ -8,7 +8,7 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 | --- | --- | --- | --- | --- | --- |
-| 2026-12-02 | CR-20261202-220 | 技能卡默认提示 | fixed | 现行入口与专业成果的一次确认 | applied |
+| 2026-12-02 | CR-20261202-220 | 技能卡默认提示 | fixed | 现行入口与专业成果的一次确认 | validated |
 | 2026-11-10 | CR-20261110-006 | 共同反馈定义及当前证据 | fixed / validation | 单一来源与CR004/005独立结论 | validated |
 | 2026-11-10 | CR-20261110-005 | 最终已知修复及当前技术状态 | fixed | 序号表述及前三票状态证据对齐 | validated |
 | 2026-11-10 | CR-20261110-001 | 八阶段入口 | changed | 默认阶段1及用户接续 | validated |

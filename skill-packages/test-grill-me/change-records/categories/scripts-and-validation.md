@@ -8,8 +8,8 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 | --- | --- | --- | --- | --- | --- |
-| 2026-12-02 | CR-20261202-002 | 基线对照、字节镜像和静态核验 | fixed | 共用契约归一与父阶段一次确认 | applied |
-| 2026-12-02 | CR-20261202-001 | 仓库验证 | changed | 复用共用提问候选并接入目标版 | applied |
+| 2026-12-02 | CR-20261202-002 | 基线对照、字节镜像和静态核验 | fixed | 共用契约归一与父阶段一次确认 | validated |
+| 2026-12-02 | CR-20261202-001 | 仓库验证 | changed | 复用共用提问候选并接入目标版 | validated |
 
 ## Detailed Records
 
