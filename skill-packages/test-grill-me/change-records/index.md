@@ -4,6 +4,7 @@
 
 | 日期 | 变更 ID | 范围 | 状态 |
 | --- | --- | --- | --- |
+| 2026-12-02 | [CR-20261202-002](entries/2026/2026-12/CR-20261202-002-final-review-repair.md) | [core-skill-md](categories/core-skill-md.md)、[references-and-assets](categories/references-and-assets.md)、[downstream-and-handoff](categories/downstream-and-handoff.md)、[scripts-and-validation](categories/scripts-and-validation.md) | applied |
 | 2026-12-02 | [CR-20261202-001](entries/2026/2026-12/CR-20261202-001-manual-entry.md) | [core-skill-md](categories/core-skill-md.md)、[references-and-assets](categories/references-and-assets.md)、[scripts-and-validation](categories/scripts-and-validation.md)、[downstream-and-handoff](categories/downstream-and-handoff.md) | applied |
 
 ## Category Index

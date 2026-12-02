@@ -18,7 +18,9 @@
 
 ### 安装与调用
 
-本仓库克隆后，`.agents/skills/` 是项目技能目录。全局使用时，将需要的完整技能目录复制到 `$CODEX_HOME/skills`（默认 `~/.codex/skills`），保留同级目录关系；建议整套安装以满足相互引用，已有定制目录先备份再更新。
+本仓库克隆后，`.agents/skills/` 是项目技能目录，其中包含 [test-case-authoring](.agents/skills/test-case-authoring/SKILL.md) 和 [test-grill-me](.agents/skills/test-grill-me/SKILL.md)。[test-point-discovery 的仓库源包](skills/test-point-discovery/SKILL.md) 位于 `skills/test-point-discovery/`。两个编写 Skill 都需要宿主按名称解析同一个 `test-grill-me`。
+
+联验三个入口时，可将三份同一待验版本的完整源包暂存到隔离测试项目的 `.agents/skills/`，并从该项目验证实际发现和调用。全局交付使用 `$CODEX_HOME/skills`（默认 `~/.codex/skills`）；更新前先备份已有定制目录。
 
 使用 `$ask-matt` 获取导航建议；使用 `$develop-system` 启动/恢复流程。它只调度，专业技能执行实现、测试与评审，完成后回流调度器。没有后台唤醒或宿主完成钩子。
 

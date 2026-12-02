@@ -4,6 +4,7 @@
 
 | Date | Change ID | Summary | Status |
 | --- | --- | --- | --- |
+| 2026-12-02 | [CR-20261202-220](entries/2026/2026-12/CR-20261202-220-final-review-repair.md) | 现行入口与专业成果的一次确认 | applied |
 | 2026-12-02 | [CR-20261202-219](entries/2026/2026-12/CR-20261202-219-legacy-resumption.md) | 旧八阶段任务按实际交付与决定接续 | applied |
 | 2026-12-02 | [CR-20261202-217](entries/2026/2026-12/CR-20261202-217-stage-five-handoff.md) | 阶段 5 确定交接范围与用途 | applied |
 | 2026-12-02 | [CR-20261202-216](entries/2026/2026-12/CR-20261202-216-stage-four-review.md) | 阶段 4 具体评审、部分合入与模块收尾 | applied |
