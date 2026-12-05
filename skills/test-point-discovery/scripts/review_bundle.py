@@ -87,15 +87,28 @@ def prepare(request_file):
     check_sources(rules)
     payload = dict(owner=owner, task=gate["task"], module=gate["module"], scope=gate["scope"],
                    outline_version=gate["version"], outline_decision=gate["decision_sha256"], rules=rules)
+    if request.get("module_heading"):
+        heading = line(request["module_heading"], "module_heading")
+        if owner["module"] not in heading:
+            raise ValueError("模块标题标记必须保留模块名称")
+        payload["module_heading"] = heading
+    payload["review_evidence"] = "review-evidence/index.json"
+    payload["draft_context"] = 1
     return dict(payload, version=fingerprint(payload))
 
 
 def views(packet):
-    heading = f'{packet["module"]} · 待评审'
+    heading = f'{packet.get("module_heading", packet["module"])} · 待评审'
     version = f'版本 `{packet["version"]}`'
     human = ["# " + heading, "", version, ""]
     agent = ["# " + heading + " · Agent 入口", "", version, "",
              "[人工稿](人工稿.md) · [同版规则及完整归属](review.json)", "", "## 本轮待评范围", ""]
+    if packet.get("review_evidence"):
+        agent.extend(["", "交稿前按模块、分支回查[两轴实审记录](review-evidence/index.json)。"])
+    if packet.get("draft_context") == 1:
+        agent.extend(["", "首次交稿状态：本版待人工评审，准确 MD 尚未更新，尚未正式交接。",
+                      "下游在收到正式交接及手动启动后核对 P0 前提并编写完整功能用例。",
+                      "同轴接手与更正按本目录的 review-events.sqlite 回查；有事件时用 review_events.py 读取。"])
     previous = []
     by_path = {}
     for rule in packet["rules"]:

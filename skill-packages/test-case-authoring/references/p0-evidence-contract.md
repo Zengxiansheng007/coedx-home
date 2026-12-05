@@ -119,3 +119,8 @@ replies as simulated, and output as `evidence_nature: simulated`. Production
 refuses synthetic/unspecified report nature and synthetic provenance even when
 relabelled. Simulation never opens a real P0 entry gate or counts toward actual
 execution or joint acceptance.
+## P1 按本批直接依赖启动
+
+选定 P1 的同模块直接 P0 时，在原 check_extension 请求增加 `p1_dependencies`，以拟写的 P1 ID 为键。每项含业务模块路径 `module_path`、上游交接依据 `basis` 和 `uses`。uses 以批准基线中的直接 P0 ID 为键，每例再将所需检查 ID 对应到支撑的 P1 操作、数据或判断。列全共同前提及引用它的每个 P1。仅在用户手动启动该版这些用例后，在 manual_start 中绑定同一份 p1_dependencies 和原话。build_extension 重查每个实际候选的 ID、所属模块及优先级。P2 及历史未限定请求仍走原入口。
+
+核对报告的实际版本、步骤、观察原文与必要附件，把观察及其位置交给编写者。若观察和有效规则不一致，保留二者及差异，回原问答决定受影响项。独立模块的证据及手动决定齐全时可以先写；未运行或缺关键证据时按 used_by 定位需等候的用例及补齐条件。
