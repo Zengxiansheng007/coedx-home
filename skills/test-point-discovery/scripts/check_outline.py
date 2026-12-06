@@ -98,6 +98,10 @@ def check_citation(citation, directory, expected_role=None):
         raise ValueError("采用依据版本不符，请回查原始记录")
     content = raw.decode("utf-8-sig")
     suffix = source.suffix.lower()
+    if suffix not in (".json", ".jsonl"):
+        # The digest above binds the original bytes; dialogue quotes use logical lines.
+        content = content.replace("\r\n", "\n")
+        quote = quote.replace("\r\n", "\n")
     position = None
     if suffix in (".json", ".jsonl"):
         hits = 0
