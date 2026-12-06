@@ -14,11 +14,11 @@ def read(path):
     return json.loads(path.read_text(encoding="utf-8-sig"))
 
 
-def binding(bundle):
+def binding(bundle, selected):
     if (bundle / "review.json").is_file():
         from review_bundle import verify
-        draft = verify(bundle)
-        return draft["version"], [r["id"] for r in draft["rules"]], ["review.json", "人工稿.md", "Agent入口.md"]
+        draft = verify(bundle, selected)
+        return draft["version"], [r["id"] for r in draft["rules"]], ["review.json", "人工稿.md", "Agent入口.md"], draft
     from single_case import get_agent_case
     index = read(bundle / "agent.json")
     for cid in index["case_ids"]:
@@ -26,17 +26,23 @@ def binding(bundle):
     names = ["agent.json", "candidate.json", "xmind.md"]
     if "source_catalog" in index:
         names.append(index["source_catalog"])
-    return index["content_version"], index["case_ids"], names
+    return index["content_version"], index["case_ids"], names, {}
+
+
+def snapshot_path(folder, ref):
+    name = ref["sha256"]
+    if not isinstance(name, str) or len(name) != 64 or any(c not in "0123456789abcdef" for c in name):
+        raise ValueError("Invalid snapshot digest")
+    if ref.get("path") != "objects/" + name:
+        raise ValueError("归档快照路径与摘要不符")
+    return folder / "objects" / name
 
 
 def verify_archive(folder, *, allow_missing=False):
     record = read(folder / "index.json")
     for key, ref in list(record["files"].items()):
-        name = ref["sha256"]
-        if len(name) != 64 or any(c not in "0123456789abcdef" for c in name):
-            raise ValueError("Invalid snapshot digest")
-        path = folder / "objects" / name
-        if not path.is_file() or digest(path.read_bytes()) != name:
+        path = snapshot_path(folder, ref)
+        if not path.is_file() or digest(path.read_bytes()) != ref["sha256"]:
             if allow_missing:
                 del record["files"][key]
                 continue
@@ -44,10 +50,27 @@ def verify_archive(folder, *, allow_missing=False):
     return record
 
 
+def missing_findings(report, rule_ids, scope, files):
+    """Bind each absent requirement to its own identity and a reviewed location."""
+    entries = report.get("missing", [])
+    if not isinstance(entries, list):
+        raise ValueError("缺失项应为列表")
+    identities = set(rule_ids)
+    for entry in entries:
+        for key in ("id", "text", "source", "locator", "draft_locator", "reply_locator"):
+            if not isinstance(entry.get(key), str) or not entry[key].strip():
+                raise ValueError("缺失项需要独立编号、内容、来源及稿件和回报定位：" + key)
+        if (entry["id"] in identities or entry.get("anchor") not in scope or
+                entry.get("kind") not in ("branch", "outcome") or entry["source"] not in files or
+                entry.get("result") != "需修改"):
+            raise ValueError("缺失项身份、送审锚点、依据或判定不符")
+        identities.add(entry["id"])
+    return entries
+
+
 def seal(bundle, request_path):
     request = read(request_path)
-    version, scope, names = binding(bundle)
-    draft = read(bundle / "review.json") if "review.json" in names else {}
+    version, scope, names, draft = binding(bundle, request["scope"])
     if draft.get("format_version") == "v0.2":
         selected = request["scope"]
         if not isinstance(selected, list) or not selected or selected != [key for key in scope if key in selected]:
@@ -79,8 +102,9 @@ def seal(bundle, request_path):
         nodes = set()
         if draft.get("format_version") == "v0.2":
             for rule in draft["rules"]:
-                if rule["id"] in scope:
-                    nodes.update((rule["id"], n) for n in range(1, len(rule["outcomes"]) + 1))
+                if rule["id"] not in scope:
+                    continue
+                nodes.update((rule["id"], n) for n in range(1, len(rule["outcomes"]) + 1))
                 for source in rule["sources"]:
                     name = source["sha256"]
                     if not (objects / name).exists():
@@ -102,6 +126,10 @@ def seal(bundle, request_path):
                 raise ValueError("Independent reviewer and original reply required: " + axis)
             tasks.add(report["task"])
             items = report["items"]
+            if "missing" in report:
+                if not nodes or axis != "requirements":
+                    raise ValueError("仅 v0.2 需求轴登记缺失项")
+                missing_findings(report, [rule["id"] for rule in draft["rules"]], scope, files)
             if set(scope) != {i["item"] for i in items}:
                 raise ValueError("Incomplete review selection: " + axis)
             if nodes and (any(type(i.get("outcome")) is not int for i in items) or

@@ -56,6 +56,21 @@ class OutlineRevisionTest(unittest.TestCase):
                 self.assertEqual(blocked["status"], "block")
                 self.assertEqual(blocked["diff"], result["diff"])
 
+    def test_crlf_revision_uses_logical_lines_after_verifying_bytes(self):
+        self.request.update(scope=[["从云盘选择"]], decision="new.json")
+        summary = self.check()["review_text"]
+        quote = ("附件：拍照、方式 0、从云盘选择\n" + summary).replace("\n", "\r\n")
+        raw = (quote + "\r\n用户：确认变更").encode()
+        (self.root / "revision.md").write_bytes(raw)
+        cite = {"path": "revision.md", "sha256": hashlib.sha256(raw).hexdigest()}
+        decision = dict(task="演练", outline=self.new, kind="confirm", evidence=[{
+            "basis": dict(cite, quote=quote), "reply": dict(cite, quote="确认变更")}])
+        self.save("new.json", decision)
+        self.assertEqual(self.check()["status"], "allow")
+        decision["evidence"][0]["basis"]["sha256"] = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
+        self.save("new.json", decision)
+        self.assertEqual(self.check()["status"], "block")
+
     def confirm(self, display):
         basis, reply = self.conversation("new", [("assistant", display), ("user", "采用这次调整。")])
         self.save("new.json", {"task": "演练", "kind": "confirm", "outline": self.new,

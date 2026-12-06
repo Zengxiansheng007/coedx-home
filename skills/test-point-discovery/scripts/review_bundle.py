@@ -34,6 +34,23 @@ def expected_lines(rule):
     return [rule["expected"]]
 
 
+def body_context(rule):
+    return rule.get("context", rule["path"])
+
+
+def append_branch(lines, rule, previous):
+    context = body_context(rule)
+    for depth, name in enumerate(context):
+        if previous[:depth + 1] != context[:depth + 1]:
+            lines.append("  " * depth + "- " + name)
+    indent = "  " * len(context)
+    lines.append(indent + "- " + rule["condition"])
+    lines.extend(indent + "  - " + value for value in expected_lines(rule))
+    if rule.get("unknown"):
+        lines.append(indent + "  - 待确认：" + rule["unknown"])
+    return context
+
+
 def normalize_outcomes(raw, rule):
     outcomes = raw.get("outcomes")
     if not isinstance(outcomes, list) or not outcomes or "expected" in raw:
@@ -77,6 +94,8 @@ def check_sources(rules):
 
 def prepare(request_file):
     request = read_json(request_file)
+    if request.get("format_version") != "v0.2":
+        raise ValueError("新建首稿和修订稿需要 format_version v0.2")
     gate_file = request_file.parent / request["outline_request"]
     gate = {}
     evaluate(read_json(gate_file), gate_file.parent, gate)
@@ -104,16 +123,11 @@ def prepare(request_file):
             source = {k: line(ref[k], f'{rule["id"]} {k}') for k in ("locator", "sha256", "path")}
             source["path"] = str((request_file.parent / source["path"]).resolve())
             rule["sources"].append(source)
-        if request.get("format_version") == "v0.2":
-            normalize_outcomes(raw, rule)
-            if "context" in raw:
-                if not isinstance(raw["context"], list):
-                    raise ValueError("context 需要有序的共用业务条件")
-                rule["context"] = [line(part, "context") for part in raw["context"]]
-        elif "outcomes" in raw or "format_version" in request:
-            raise ValueError("请使用 format_version v0.2")
-        else:
-            rule["expected"] = line(raw["expected"], "expected")
+        normalize_outcomes(raw, rule)
+        if "context" in raw:
+            if not isinstance(raw["context"], list):
+                raise ValueError("context 需要有序的共用业务条件")
+            rule["context"] = [line(part, "context") for part in raw["context"]]
         rules.append(rule)
     covered = {tuple(r["path"]) for r in rules}
     if not covered or covered != {tuple(branch) for branch in gate["scope"]}:
@@ -128,8 +142,8 @@ def prepare(request_file):
         payload["module_heading"] = heading
     payload["review_evidence"] = "review-evidence/index.json"
     payload["draft_context"] = 1
-    if "format_version" in request:
-        payload["format_version"] = request["format_version"]
+    payload["format_version"] = request["format_version"]
+    payload["review_lookup"] = 2
     return dict(payload, version=fingerprint(payload))
 
 
@@ -151,21 +165,14 @@ def views(packet):
                   f'{sum(len(r["outcomes"]) for r in packet["rules"])} 项预期。',
                   "按版号和分支 ID 运行 review_bundle.py select 本目录 版号 分支ID… 回读所选完整分支、数量和逐项回报。"]
     by_path = {}
+    if packet.get("review_lookup") == 2:
+        agent.append("选区回读的 missing 列出需求轴指出的缺失项。用相同 select 命令传缺失项 ID 可独立取回原条款、应落位置与回报。")
     for rule in packet["rules"]:
         by_path.setdefault(tuple(rule["path"]), []).append(rule)
     for branch in packet["scope"]:
         agent.append("- " + " / ".join(branch))
         for rule in by_path[tuple(branch)]:
-            context = rule.get("context", branch)
-            for depth, name in enumerate(context):
-                if previous[:depth + 1] != context[:depth + 1]:
-                    human.append("  " * depth + "- " + name)
-            previous = context
-            indent = "  " * len(context)
-            human.append(indent + "- " + rule["condition"])
-            human.extend(indent + "  - " + value for value in expected_lines(rule))
-            if "unknown" in rule:
-                human.append(indent + "  - 待确认：" + rule["unknown"])
+            previous = append_branch(human, rule, previous)
     for rule in packet["rules"]:
         agent.extend(["", "## " + " / ".join([*rule["path"], rule["title"]]), "",
                       f'- 规则 {rule["id"]} · {rule["condition"]} → {rule["expected"]}'])
@@ -235,12 +242,12 @@ def verify(directory, source_ids=None):
 
 
 def selection(directory, version, ids):
-    from review_record import verify_archive
+    from review_record import missing_findings, snapshot_path, verify_archive
     folder = directory / "review-evidence"
     record = None
     if folder.exists():
         record = verify_archive(folder)
-        packet = read_json(folder / record["files"][PACKET]["path"])
+        packet = read_json(snapshot_path(folder, record["files"][PACKET]))
         ordered = [rule["id"] for rule in packet["rules"]]
         reviewed = record["scope"]
         if (record["version"] != packet["version"] or not reviewed or
@@ -252,11 +259,23 @@ def selection(directory, version, ids):
             fingerprint({k: v for k, v in packet.items() if k != "version"}) != version):
         raise ValueError("选区版号与原稿不符")
     rules = {rule["id"]: rule for rule in packet["rules"]}
-    if not ids or len(set(ids)) != len(ids) or not set(ids) <= rules.keys():
-        raise ValueError("需要选择本版内不重复的完整分支")
+    missing = []
+    archived_sources = {}
+    if record and packet.get("format_version") == "v0.2":
+        archived_sources = {ref["sha256"]: snapshot_path(folder, ref) for ref in record["files"].values()}
+        report = record["axes"]["requirements"]
+        for entry in missing_findings(report, rules, record["scope"], record["files"]):
+            missing.append(dict(entry, task=report["task"], axis="requirements",
+                                source_snapshot=str(snapshot_path(folder, record["files"][entry["source"]])),
+                                reply=str(snapshot_path(folder, record["files"][report["reply"]]))))
+    if not ids or len(set(ids)) != len(ids) or not set(ids) <= rules.keys() | {m["id"] for m in missing}:
+        raise ValueError("需要选择本版内不重复的完整分支或缺失项")
+    selected_rules = [key for key in ids if key in rules]
     result = {"version": version, "format_version": packet.get("format_version", "历史送审格式"),
-              "scope": ids, "points": len(ids), "branches": []}
-    for key in ids:
+              "scope": ids, "points": len(selected_rules), "branches": []}
+    if packet.get("format_version") == "v0.2":
+        result["missing"] = [m for m in missing if m["id"] in ids or m["anchor"] in ids]
+    for key in selected_rules:
         rule = rules[key]
         branch = {"id": key, "path": rule["path"], "condition": rule["condition"]}
         result["branches"].append(branch)
@@ -270,21 +289,25 @@ def selection(directory, version, ids):
         branch["outcomes"] = []
         for n, value in enumerate(rule["outcomes"], 1):
             sources = [dict(rule["sources"][i - 1]) for i in value["sources"]]
-            outcome = {"node": [*rule.get("context", rule["path"]), rule["condition"], value["text"]], "sources": sources,
+            outcome = {"node": [*body_context(rule), rule["condition"], value["text"]], "sources": sources,
                        "reviews": {}}
             if record:
                 for source in sources:
-                    source["snapshot"] = str(folder / "objects" / source["sha256"])
+                    archived = archived_sources.get(source["sha256"])
+                    if archived:
+                        source["snapshot"] = str(archived)
+                    elif key in record["scope"]:
+                        raise ValueError("缺少已评预期的来源快照：" + source["locator"])
             if record and key in record["scope"]:
                 for axis, report in record["axes"].items():
                     items = [
-                        dict(item, source_snapshot=str(folder / record["files"][item["source"]]["path"]))
+                        dict(item, source_snapshot=str(snapshot_path(folder, record["files"][item["source"]])))
                         for item in report["items"] if item["item"] == key and item.get("outcome") == n
                     ]
                     if not items:
                         raise ValueError(f"缺少 {axis} 对 {key}/{n} 的回报")
                     outcome["reviews"][axis] = {"task": report["task"], "items": items,
-                        "reply": str(folder / record["files"][report["reply"]]["path"])}
+                        "reply": str(snapshot_path(folder, record["files"][report["reply"]]))}
             branch["outcomes"].append(outcome)
     if packet.get("format_version") == "v0.2":
         result["expectations"] = sum(len(branch["outcomes"]) for branch in result["branches"])

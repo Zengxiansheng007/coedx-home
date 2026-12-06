@@ -52,6 +52,8 @@ def recheck(previous, current, old_record):
                                 for i in items))
             if axis == "format" and (not new.get("presentation") or old.get("presentation") != new["presentation"]):
                 reusable = False
+            if any(finding["anchor"] == key for finding in records.get("missing", [])):
+                reusable = False
             plans[axis] = (dict(action="沿用", version=old_record["version"], reply=records["reply"], items=items)
                            if reusable else dict(action="本轮实审"))
         result[key] = plans

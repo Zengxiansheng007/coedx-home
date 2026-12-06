@@ -29,10 +29,10 @@ class ReviewBundleTest(unittest.TestCase):
                      "decision": "decision.json"}
         self.dump("gate.json", self.gate)
         self.rule = {"id": "limit", "path": ["登记"], "condition": "上限为三本",
-                     "expected": "可借三本，第四本提示超限", "title": "借阅数量上限",
+                     "outcomes": [{"text": "第四本提示超限", "sources": [1]}], "title": "借阅数量上限",
                      "sources": [self.source], "existing_ids": ["CASE-17"],
                      "unknown": "续借是否占用名额待确认"}
-        self.request = {"outline_request": "gate.json",
+        self.request = {"format_version": "v0.2", "outline_request": "gate.json",
                         "owner": dict(group="演练", product="甲", system="借阅端", category="业务", module="借阅"),
                         "rules": [self.rule]}
 
@@ -53,7 +53,7 @@ class ReviewBundleTest(unittest.TestCase):
         human = (self.out / "人工稿.md").read_text(encoding="utf-8")
         agent = (self.out / "Agent入口.md").read_text(encoding="utf-8")
         packet = json.loads((self.out / "review.json").read_text(encoding="utf-8"))
-        self.assertIn("- 登记\n  - 上限为三本\n    - 可借三本，第四本提示超限", human)
+        self.assertIn("- 登记\n  - 上限为三本\n    - 第四本提示超限", human)
         self.assertNotIn("CASE-17", human)
         self.assertIn("续借是否占用名额待确认", human)
         for view in [agent, human]:
@@ -62,6 +62,15 @@ class ReviewBundleTest(unittest.TestCase):
             self.assertIn(item, agent)
         self.assertEqual(self.cli("verify", self.out).returncode, 0)
 
+    def test_new_bundle_rejects_unversioned_scalar_input(self):
+        self.request.pop("format_version", None)
+        self.rule.pop("outcomes", None)
+        self.rule["expected"] = "弹窗关闭，选项仍未选中"
+        failure = self.build()
+        self.assertNotEqual(failure.returncode, 0)
+        self.assertIn("v0.2", failure.stderr)
+        self.assertFalse(self.out.exists())
+
     def test_revision_is_separate_and_missing_or_changed_sources_name_affected_rule(self):
         self.assertEqual(self.build().returncode, 0)
         original = (self.out / "人工稿.md").read_bytes()
@@ -69,7 +78,7 @@ class ReviewBundleTest(unittest.TestCase):
         revised.write_text("第四本提示请先还书", encoding="utf-8")
         self.rule["sources"].append({"path": revised.name, "locator": "第四本",
                                      "sha256": hashlib.sha256(revised.read_bytes()).hexdigest()})
-        self.rule["expected"] = "可借三本，第四本提示请先还书"
+        self.rule["outcomes"] = [{"text": "第四本提示请先还书", "sources": [2]}]
         self.assertNotEqual(self.build().returncode, 0)
         self.assertEqual((self.out / "人工稿.md").read_bytes(), original)
         self.out = self.root / "v2"
@@ -78,7 +87,7 @@ class ReviewBundleTest(unittest.TestCase):
         for name in ["人工稿.md", "Agent入口.md"]:
             text = (self.out / name).read_text(encoding="utf-8")
             self.assertIn(packet["version"], text)
-            self.assertIn(self.rule["expected"], text)
+            self.assertIn(self.rule["outcomes"][0]["text"], text)
         revised.write_text("另一版", encoding="utf-8")
         for _ in range(2):
             failure = self.cli("verify", self.out)
@@ -111,8 +120,6 @@ class ReviewBundleTest(unittest.TestCase):
         self.assertIn("  - 短信标题超过 10 字\n    - 拒绝保存", guide)
 
     def test_structured_selection_and_source_binding(self):
-        self.request["format_version"] = "v0.2"
-        del self.rule["expected"]
         self.rule["outcomes"] = [{"text": text, "sources": [1]} for text in ("显示超限提示", "登记数量不变")]
         self.rule["outcomes"][1]["sources"] = [2]
         self.assertNotEqual(self.build().returncode, 0)

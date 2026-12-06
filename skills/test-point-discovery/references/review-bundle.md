@@ -13,6 +13,7 @@
 ```text
 python -X utf8 scripts/review_bundle.py build <本机输入.json> <本轮新目录>
 python -X utf8 scripts/review_bundle.py verify <本轮目录>
+python -X utf8 scripts/review_bundle.py select <本轮目录> <版号> <分支或缺失项ID>
 ```
 
 UTF-8 JSON 输入示意（示意哈希需用实际来源替换）：
