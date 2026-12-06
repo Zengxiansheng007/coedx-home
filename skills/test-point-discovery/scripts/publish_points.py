@@ -16,14 +16,14 @@ from review_bundle import (AGENT, HUMAN, ORIGINAL_AGENT, PRODUCT_RECORDS, check_
                            append_branch, body_context, expected_lines, publication_entry, verify, views)
 
 
-def show(packet, ids, *, prior_display=False):
+def show(packet, ids):
     rules = {r["id"]: r for r in packet["rules"]}
     if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or not set(ids) <= rules.keys():
         raise ValueError("请指定同版且不重复的待展示条目")
     lines = [f'{packet["module"]} · 具体测试点评审 · {packet["version"]}']
     if packet.get("format_version") == "v0.2":
         lines.append(f'选区 {len(ids)} 条测试点 / {sum(len(rules[key]["outcomes"]) for key in ids)} 项预期')
-        if not prior_display:
+        if packet.get("review_lookup") == 2:
             previous = []
             for key in ids:
                 previous = append_branch(lines, rules[key], previous)
@@ -45,10 +45,7 @@ def review(packet, decision, filename):
     if decision.get("version") != packet["version"]:
         raise ValueError("评审决定版本与本次具体稿不符")
     displayed = show(packet, decision["shown"])
-    if (displayed != decision["display"]["quote"] and packet.get("format_version") == "v0.2"
-            and "review_lookup" not in packet):
-        displayed = show(packet, decision["shown"], prior_display=True)
-    if displayed != decision["display"]["quote"]:
+    if displayed not in decision["display"]["quote"]:
         raise ValueError("缺少本版具体条目的实际展示")
     shown_file, shown_at = check_citation(decision["display"], filename.parent, "assistant")
     reply_file, reply_at = check_citation(decision["reply"], filename.parent, "user")

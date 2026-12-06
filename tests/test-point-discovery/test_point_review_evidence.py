@@ -112,3 +112,22 @@ class ScopedReviewTest(unittest.TestCase):
         shown = subprocess.check_output([sys.executable, "-B", "-X", "utf8", str(fixtures.SCRIPT.with_name("publish_points.py")),
                                          "show", str(self.out), "--id", "confirm"], encoding="utf-8")
         self.assertIn(tree, shown)
+
+    def test_reopen_original_v02_display_uses_its_historical_title(self):
+        self.prepare(["confirm"])
+        # Reconstruct an original v0.2 delivery with its original lookup instructions.
+        packet_path = self.out / "review.json"
+        packet = json.loads(packet_path.read_bytes())
+        del packet["review_lookup"]
+        new_version = packet.pop("version")
+        content = json.dumps(packet, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()
+        old_version = hashlib.sha256(content).hexdigest()
+        packet["version"] = old_version
+        packet_path.write_text(json.dumps(packet), encoding="utf-8")
+        for name in ("人工稿.md", "Agent入口.md"):
+            view = self.out / name
+            lines = view.read_text("utf-8").replace(new_version, old_version).splitlines(keepends=True)
+            view.write_bytes("".join(line for line in lines if not line.startswith("选区回读的 missing")).encode())
+        shown = subprocess.check_output([sys.executable, "-B", "-X", "utf8", str(fixtures.SCRIPT.with_name("publish_points.py")),
+                                         "show", str(self.out), "--id", "confirm"], encoding="utf-8")
+        self.assertIn("- 登记 / 关闭提示\n  - 点击确定\n    - 弹窗关闭", shown)
