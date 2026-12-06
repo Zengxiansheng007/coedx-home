@@ -47,6 +47,12 @@ def verify_archive(folder, *, allow_missing=False):
 def seal(bundle, request_path):
     request = read(request_path)
     version, scope, names = binding(bundle)
+    draft = read(bundle / "review.json") if "review.json" in names else {}
+    if draft.get("format_version") == "v0.2":
+        selected = request["scope"]
+        if not isinstance(selected, list) or not selected or selected != [key for key in scope if key in selected]:
+            raise ValueError("请按本版顺序选择实际送审的完整分支")
+        scope = selected
     if (version, scope) != (request["version"], request["scope"]):
         raise ValueError("Review version or ordered selection differs from delivered draft")
     target = bundle / "review-evidence"
@@ -70,6 +76,17 @@ def seal(bundle, request_path):
             snapshot(name, bundle / name)
         for key, path in request["attachments"].items():
             snapshot(key, request_path.parent / path)
+        nodes = set()
+        if draft.get("format_version") == "v0.2":
+            for rule in draft["rules"]:
+                if rule["id"] in scope:
+                    nodes.update((rule["id"], n) for n in range(1, len(rule["outcomes"]) + 1))
+                for source in rule["sources"]:
+                    name = source["sha256"]
+                    if not (objects / name).exists():
+                        snapshot("source/" + name, Path(source["path"]))
+                    if not (objects / name).exists():
+                        raise ValueError("归档时来源版本已改变")
         if not request["writer"]:
             raise ValueError("Original writer task required")
         tasks = {request["writer"]}
@@ -87,6 +104,9 @@ def seal(bundle, request_path):
             items = report["items"]
             if set(scope) != {i["item"] for i in items}:
                 raise ValueError("Incomplete review selection: " + axis)
+            if nodes and (any(type(i.get("outcome")) is not int for i in items) or
+                          nodes != {(i["item"], i["outcome"]) for i in items}):
+                raise ValueError("每个预期节点均需同版逐项回报：" + axis)
             for item in items:
                 if (item["source"] not in files or not item["locator"].strip()
                         or not item["draft_locator"].strip() or not item["reply_locator"].strip()

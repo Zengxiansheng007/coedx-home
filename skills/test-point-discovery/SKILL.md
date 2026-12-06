@@ -5,6 +5,8 @@ description: 从 PRD 与用户测试思路梳理模块测试点。用户要求�
 
 # 模块测试点梳理
 
+新首稿及本轮修订的完整分支采用[人工稿 v0.2](references/writing-review.md#人工稿-v02)。按当前版号和选区分别展示测试点数与独立预期数。历史展示从原封存件回读。
+
 主对话主持五阶段问答。首次待评稿由一位全新上下文的编写子代理从原始材料独立设计，实际返回后分别交给两位全新上下文的只读子代理。进入阶段 4 或恢复交稿前读取[独立首稿与双轴评审](references/independent-draft.md)，按同版回报展示可评的具体分支。
 
 更新产品总测试点时，先询问用户尚未指定的项目根、项目组和产品。用本包[项目位置校验程序](scripts/product_target.py)运行 `python scripts/product_target.py --kind points --project-root "<绝对项目根>" --group "<项目组>" --product "<产品>"`。可用 `--target` 核验用户给出的实际总图绝对路径。遇错先纠正目标，成功后回读结果中 `record` 指向的文件，核对实际目录与 `test-points/总测试点.md`。位置记录仅确认归属，合入内容仍需阶段 4 对具体版本和范围的评审。

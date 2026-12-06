@@ -108,4 +108,61 @@ class ReviewBundleTest(unittest.TestCase):
         guide = (SCRIPT.parents[1] / "references/writing-review.md").read_text(encoding="utf-8")
         self.assertNotIn("一行“条件或动作 → 可观察结果”", guide)
         self.assertIn("  - 无匹配记录\n    - 显示“暂无数据”", guide)
-        self.assertIn("  - 短信\n    - 最多10字，超过10字拒绝保存", guide)
+        self.assertIn("  - 短信标题超过 10 字\n    - 拒绝保存", guide)
+
+    def test_structured_selection_and_source_binding(self):
+        self.request["format_version"] = "v0.2"
+        del self.rule["expected"]
+        self.rule["outcomes"] = [{"text": text, "sources": [1]} for text in ("显示超限提示", "登记数量不变")]
+        self.rule["outcomes"][1]["sources"] = [2]
+        self.assertNotEqual(self.build().returncode, 0)
+        self.rule["outcomes"][1]["sources"] = [1]
+        self.rule["context"] = ["【借阅】"]
+        self.request["rules"].append(dict(self.rule, id="within", condition="尚有借阅名额",
+                                          outcomes=[{"text": "登记成功", "sources": [1]}]))
+        built = self.build()
+        self.assertEqual(built.returncode, 0, built.stderr)
+        version = json.loads(built.stdout)["version"]
+        selected = json.loads(self.cli("select", self.out, version, "limit").stdout)
+        self.assertEqual((selected["points"], selected["expectations"]), (1, 2))
+        self.assertEqual(selected["branches"][0]["outcomes"][1]["sources"][0]["locator"], "借阅上限")
+        self.assertEqual(selected["branches"][0]["outcomes"][1]["node"], ["【借阅】", "上限为三本", "登记数量不变"])
+        self.assertEqual(selected["branches"][0]["path"], ["登记"])
+        self.assertIn("    - 显示超限提示\n    - 登记数量不变", (self.out / "人工稿.md").read_text("utf-8"))
+        self.assertNotEqual(self.cli("select", self.out, version, "missing").returncode, 0)
+        self.assertNotEqual(self.cli("select", self.out, "old", "limit").returncode, 0)
+
+        display = subprocess.check_output([sys.executable, "-X", "utf8", str(SCRIPT.with_name("publish_points.py")),
+                                           "show", str(self.out), "--id", "limit"], encoding="utf-8")
+        self.assertIn("1 条测试点 / 2 项预期", display)
+        self.assertIn("    - 显示超限提示\n    - 登记数量不变", display)
+        self.assertNotIn("登记成功", display)
+        # Each reviewer must identify every selected outcome before sealing.
+        axes = {}
+        for axis in ("format", "requirements"):
+            axes[axis] = {"task": axis, "reply": axis, "items": [
+                {"item": "limit", "outcome": n, "source": "decision", "locator": "借阅上限",
+                 "draft_locator": f"limit/{n}", "reply_locator": str(n), "result": "通过"}
+                for n in (1, 2)]}
+        request = {"scope": ["limit"], "version": version, "writer": "writer", "axes": axes,
+                   "attachments": {"decision": "决定.md", "format": "format.txt", "requirements": "requirements.txt"}}
+        for axis in axes:
+            (self.root / (axis + ".txt")).write_text(f"{axis}\n1: 通过\n2: 通过", encoding="utf-8")
+        seal_args = [sys.executable, "-X", "utf8", str(SCRIPT.with_name("review_record.py")),
+                     str(self.out), "--seal", str(self.root / "seal.json")]
+        missing = axes["requirements"]["items"].pop()
+        self.dump("seal.json", request)
+        self.assertNotEqual(subprocess.run(seal_args, capture_output=True).returncode, 0)
+        axes["requirements"]["items"].append(missing)
+        self.dump("seal.json", request)
+        sealed = subprocess.run(seal_args, capture_output=True)
+        self.assertEqual(sealed.returncode, 0, sealed.stderr)
+        (self.root / "决定.md").write_text("后续修订", encoding="utf-8")
+        saved = json.loads(self.cli("select", self.out, version, "limit").stdout)
+        outside = json.loads(self.cli("select", self.out, version, "within").stdout)
+        self.assertEqual(outside["branches"][0]["outcomes"][0]["reviews"], {})
+        item = saved["branches"][0]["outcomes"][1]
+        self.assertIn("借阅上限", Path(item["sources"][0]["snapshot"]).read_text("utf-8"))
+        for axis in axes:
+            self.assertEqual(item["reviews"][axis]["items"][0]["outcome"], 2)
+            self.assertIn("2: 通过", Path(item["reviews"][axis]["reply"]).read_text("utf-8"))

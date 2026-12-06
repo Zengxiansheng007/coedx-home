@@ -13,7 +13,7 @@ from review_verdict import check_verdicts
 from point_module_links import bind_nodes, linked_line, read_modules, checked as safe_file
 from product_target import _part, add_location_arguments, resolve_target
 from review_bundle import (AGENT, HUMAN, ORIGINAL_AGENT, PRODUCT_RECORDS, check_sources, fingerprint,
-                           publication_entry, verify, views)
+                           expected_lines, publication_entry, verify, views)
 
 
 def show(packet, ids):
@@ -21,12 +21,18 @@ def show(packet, ids):
     if not isinstance(ids, list) or not ids or len(set(ids)) != len(ids) or not set(ids) <= rules.keys():
         raise ValueError("请指定同版且不重复的待展示条目")
     lines = [f'{packet["module"]} · 具体测试点评审 · {packet["version"]}']
+    if packet.get("format_version") == "v0.2":
+        lines.append(f'选区 {len(ids)} 条测试点 / {sum(len(rules[key]["outcomes"]) for key in ids)} 项预期')
     for key in ids:
         rule = rules[key]
-        lines += ["- " + " / ".join([*rule["path"], rule["title"]]),
-                  "  - " + rule["condition"], "    - " + rule["expected"]]
+        context = rule.get("context", [*rule["path"], rule["title"]])
+        if context:
+            lines.append("- " + " / ".join(context))
+        indent = "  " if context else ""
+        lines.append(indent + "- " + rule["condition"])
+        lines.extend(indent + "  - " + value for value in expected_lines(rule))
         if rule.get("unknown"):
-            lines.append("    - 待确认：" + rule["unknown"])
+            lines.append(indent + "  - 待确认：" + rule["unknown"])
     return "\n".join(lines)
 
 
@@ -91,7 +97,7 @@ def render_module(module):
     nav = ["- " + owner["system"], "  - " + owner["category"], f"    - [{label(name)}]({url})"]
     previous = []
     for r in sorted(module["rules"].values(), key=lambda r: (r["path"], r["title"], r["id"])):
-        branch = r["path"]
+        branch = r.get("context", r["path"])
         for depth, part in enumerate(branch):
             if previous[:depth + 1] != branch[:depth + 1]:
                 formal.append("  " * depth + "- " + part)
@@ -99,7 +105,8 @@ def render_module(module):
         previous = branch
         anchor = "tp-" + stable(r["id"])
         indent = "  " * len(branch)
-        formal.extend([f'{indent}- <a id="{anchor}"></a>{r["condition"]}', indent + "  - " + r["expected"]])
+        formal.append(f'{indent}- <a id="{anchor}"></a>{r["condition"]}')
+        formal.extend(indent + "  - " + value for value in expected_lines(r))
         if r.get("unknown"):
             formal.append(indent + "  - 待确认：" + r["unknown"])
         nav.append(f'      {indent}- [{label(r["title"])}]({url}#{anchor})')
