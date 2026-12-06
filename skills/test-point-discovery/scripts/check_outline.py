@@ -79,6 +79,10 @@ def user_quotes_in_markdown(content, quote):
     return hits
 
 
+def logical_lines(text):
+    return text.replace("\r\n", "\n")
+
+
 def check_citation(citation, directory, expected_role=None):
     if not isinstance(citation, dict) or not label(citation.get("path")):
         raise ValueError("缺少可回查的采用依据路径")
@@ -98,6 +102,10 @@ def check_citation(citation, directory, expected_role=None):
         raise ValueError("采用依据版本不符，请回查原始记录")
     content = raw.decode("utf-8-sig")
     suffix = source.suffix.lower()
+    if suffix not in (".json", ".jsonl"):
+        # The digest above binds the original bytes; dialogue quotes use logical lines.
+        content = logical_lines(content)
+        quote = logical_lines(quote)
     position = None
     if suffix in (".json", ".jsonl"):
         hits = 0
@@ -166,7 +174,7 @@ def verify_decision(directory, filename, task, module, expected_outline=None, re
         removal = (rf"{re.escape(module)}大纲调整（(?!{empty_version} )[0-9a-f]{{12}}"
                    rf" → {empty_version}）\n移除：\S")
         if decision["kind"] != "confirm" or not any(
-                re.search(removal, pair["basis"]["quote"]) for pair in evidence):
+                re.search(removal, logical_lines(pair["basis"]["quote"])) for pair in evidence):
             raise ValueError("清空大纲须回查针对本模块空版本的移除差异及用户确认")
     # Wording may be normalized by the operator, but each source label must
     # remain independently retrievable in the versioned outline/question.
@@ -232,7 +240,7 @@ def evaluate(request, directory, result):
     decision, sha = verify_decision(directory, request.get("decision"), task, module, outline, retirement)
     if "review_text" in result:
         if decision["kind"] != "confirm" or not any(
-                result["review_text"] in pair["basis"]["quote"] for pair in decision["evidence"]):
+                result["review_text"] in logical_lines(pair["basis"]["quote"]) for pair in decision["evidence"]):
             raise ValueError("请定位向用户展示的本版范围差异及其明确答复")
     result.update(status="allow", kind=decision["kind"], decision_sha256=sha,
                   decision_version=result["version"])

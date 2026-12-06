@@ -152,6 +152,8 @@ def _render(batch, *, flat=False, reference_batch=None, _legacy_feedback=False, 
     input_bindings = {}  # A flat source row identifies the exact input through directory projection.
     source_data = {record['id']: record for record in batch['data']}
     case_group_ranges = {}  # 对话表的原分组范围，供显式归属后的同投影替换。
+    from source_preparation import current_definitions
+    chat_preparations = current_definitions(batch, reference_batch) if module_review and not flat else []
     for case in displayed_cases:
         group_ranges = {}  # 每例只维护当前瞬时显示位置，不是业务权威。
         visible_case = case if _legacy_feedback else displayed('cases', case)  # 列表叶评估同样用于步骤和业务条件。
@@ -165,6 +167,7 @@ def _render(batch, *, flat=False, reference_batch=None, _legacy_feedback=False, 
         human.extend(['# ' + _cell(title(case)),
                       '版本：' + batch['content_version'], '模块：' + ' / '.join(map(_cell, case['module_path']))])
         if module_review:
+            human.insert(case_start + 1, '用例编号：' + _cell(case['id']))
             point = (case.get('review_segment') or {}).get('test_point') or case.get('test_point') or case['title']
             human.append('测试点：' + _cell(point))
             if case.get('test_point') and not case.get('review_segment'):
@@ -182,7 +185,16 @@ def _render(batch, *, flat=False, reference_batch=None, _legacy_feedback=False, 
                 if _metadata_bindings is not None and key in ('review_status', 'final_review', 'review_history'):  # 仅准确用例直属控制字段。
                     _metadata_bindings[len(tree) - 3] = (case['id'], key)  # 派生 flat 源偏移；不写入候选或工件。
                 tree.append(indent + '- ' + _cell(line))  # 业务同文仍有自己的独立源行。
-                human.append(_cell(line))  # 对话与导图共享原投影。
+                if key != 'context' or not chat_preparations:
+                    human.append(_cell(line))
+            if key == 'context' and chat_preparations:
+                shared_slots = {slot for item in chat_preparations if item.get('kind', 'preparation') == 'preparation'
+                                for slot in item['applicable'].get(case['id'], [])}
+                local_context = {field: content for field, content in value.items()
+                                 if 'context/' + field not in shared_slots}
+                if local_context:
+                    human.extend(_cell(line) for line in _business_lines({'context': local_context},
+                                 batch=reference_batch or batch, _legacy=metadata_legacy))
         for line in ([] if _legacy_feedback else _rule_lines(visible_case, reference_batch or batch, original_case=case)):  # Historical rule rows already appear in metadata.
             tree.append(indent + '- ' + _cell(line))  # Keep rules within their owning case.
             human.append(_cell(line))  # Never expose raw updates or repeated histories.
@@ -318,7 +330,10 @@ def _render(batch, *, flat=False, reference_batch=None, _legacy_feedback=False, 
                     if child['text'].startswith('待核对：') and '前置' in child['text']:
                         common_prose(child, path + [node['text']])
                 if not case.get('common_preconditions'):
-                    preparation.extend(_business_lines(case.get('common_preconditions_note', {}), batch=batch))
+                    note = case.get('common_preconditions_note', {})
+                    if module_review and isinstance(note, dict):
+                        note = {k: v for k, v in note.items() if k != 'source'}
+                    preparation.extend(_business_lines(note, batch=batch))
                     preparation.extend(child['text'] for child in node['children'] if child['text'] == '前置操作未提供，待核对')
                 prose = case_prose[node['case_id']]
                 ranges = case_group_ranges[node['case_id']]
@@ -339,7 +354,10 @@ def _render(batch, *, flat=False, reference_batch=None, _legacy_feedback=False, 
                     if child['text'].startswith('待核对：') and '后置' in child['text']:
                         common_prose(child, path + [node['text']])
                 if not case.get('common_postconditions') and case.get('common_postconditions_note'):
-                    preparation.extend(_business_lines(case['common_postconditions_note'], batch=batch))
+                    note = case['common_postconditions_note']
+                    if module_review and isinstance(note, dict):
+                        note = {k: v for k, v in note.items() if k != 'source'}
+                    preparation.extend(_business_lines(note, batch=batch))
                 return
             if node.get('source_preparation'):
                 preparation.append('## ' + ' / '.join(path + [node['text']]))

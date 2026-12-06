@@ -19,6 +19,8 @@ def write_agent_index(output, batch, case_ids, stage, source_catalog, blockers):
     selected = {case['id']: case for case in batch['cases']}
     index = dict(format='tca.agent-review.v1', stage=stage, content_version=batch['content_version'],
                  candidate='candidate.json', case_ids=case_ids, cases={},
+                 review_evidence='review-evidence/index.json',
+                 review_events='review-events.sqlite',
                  blockers=[b for b in blockers if b.get('case_id') in case_ids])
     for cid in case_ids:
         index['cases'][cid] = case_references(selected[cid])

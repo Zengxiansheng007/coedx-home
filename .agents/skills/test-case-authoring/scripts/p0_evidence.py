@@ -119,11 +119,42 @@ def check_extension(catalog, baseline, reports, request, *, mode='production', _
                 'evidence_nature': 'simulated' if mode == 'simulation' else 'actual_report_contents',
                 'cases': rows, 'formal_integration': 'pending_joint_validation'}
     blockers = []
+    dependencies = request.get('p1_dependencies')
+    if dependencies is not None:
+        if not isinstance(dependencies, dict) or not dependencies:
+            raise ValueError('Expected direct P0 dependencies per selected P1 case')
+        required = set()
+        for target, spec in dependencies.items():
+            module = spec['module_path']
+            uses = spec['uses']
+            if not target or not module or not uses or not spec.get('basis'):
+                raise ValueError('Missing module, direct evidence or decision for ' + target)
+            for identity, use in uses.items():
+                frozen = baseline['cases'].get(identity)
+                path = frozen['case']['module_path'] if frozen else []
+                if not path or module not in (path, path[:-1]):
+                    raise ValueError('P0 dependency outside approved module: ' + identity)
+                if not use or not set(use) <= set(frozen['required_checks']):
+                    raise ValueError('Unknown or empty direct evidence selection: ' + identity)
+                if not all(isinstance(value, str) and value.strip() for value in use.values()):
+                    raise ValueError('Explain which P1 action, data or result needs each observation')
+                required.add(identity)
+        rows = [row for row in rows if row['case_id'] in required]
+        for row in rows:
+            identity = row['case_id']
+            row['used_by'] = [target for target, spec in dependencies.items() if identity in spec['uses']]
+            if row['execution_status'] in ('passed', 'failed'):
+                report = next(report for report in reports if report['case_id'] == identity)
+                row['observations'] = copy.deepcopy(report.get('evidence', []))
+            if row['execution_status'] != 'passed':
+                blockers.extend('missing_direct_p0:' + target + ':' + identity for target in row['used_by'])
     manual = request.get('manual_start', {})
+    if dependencies is not None and manual.get('p1_dependencies') != dependencies:
+        blockers.append('manual_start_for_selected_p1_required')
     if manual.get('baseline_id') != baseline['id'] or not manual.get('actual_reply', '').strip():
         blockers.append('manual_start_required')
     if not rows or any(r['execution_status'] != 'passed' for r in rows):
-        blockers.append('whole_p0_not_passed')
+        blockers.append('direct_p0_not_passed' if dependencies is not None else 'whole_p0_not_passed')
     provisional = any(r['rule_status'] == 'provisional' for r in rows)
     continuation = request.get('provisional_continue', {})
     if provisional and not (continuation.get('continue') is True and continuation.get('actual_reply', '').strip()

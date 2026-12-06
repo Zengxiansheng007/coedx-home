@@ -20,7 +20,7 @@ class PointPublicationTest(unittest.TestCase):
                               capture_output=True, encoding="utf-8")
 
     def prepare_review(self):
-        other = dict(self.rule, id="returns", path=["归还"], expected="已归还", title="归还确认")
+        other = dict(self.rule, id="returns", path=["归还"], outcomes=[{"text":"已归还","sources":[1]}], title="归还确认")
         self.request["rules"].append(other)
         self.gate["scope"].append(["归还"])
         self.gate["outline"]["branches"] = self.gate["scope"]
@@ -64,7 +64,7 @@ class PointPublicationTest(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         module = (self.nav.parent / "模块/借阅.md").read_text(encoding="utf-8")
         nav = self.nav.read_text(encoding="utf-8")
-        self.assertIn("可借三本，第四本提示超限", module)
+        self.assertIn("第四本提示超限", module)
         self.assertIn("续借是否占用名额待确认", module)
         self.assertNotIn("已归还", module)
         self.assertIn("[存量](存量.md)", nav)
@@ -81,7 +81,7 @@ class PointPublicationTest(unittest.TestCase):
         self.record_evidence()
         self.assertNotEqual(self.publish().returncode, 0)
         self.review["version"] = version
-        self.shown = self.shown.replace("可借三本，第四本提示超限", "其他版本")
+        self.shown = self.shown.replace("第四本提示超限", "其他版本")
         self.record_evidence()
         self.assertNotEqual(self.publish().returncode, 0)
         self.assertFalse(self.nav.exists())
@@ -102,7 +102,7 @@ class PointPublicationTest(unittest.TestCase):
         first_nav = self.nav.read_bytes()
         self.request["owner"]["product"] = "乙"
         self.rule["title"] = "新会员数量"
-        self.rule["expected"] = "新会员限借一本"
+        self.rule["outcomes"][0]["text"] = "新会员限借一本"
         self.out = self.root / "product-b"
         self.assertEqual(self.build().returncode, 0)
         self.review["version"] = json.loads((self.out / "review.json").read_text(encoding="utf-8"))["version"]
@@ -140,7 +140,7 @@ class PointPublicationTest(unittest.TestCase):
         old_version = self.review["version"]
         evidence = {p: (self.root / p).read_bytes() for p in ["review-decision.json", "conversation.json"]}
         self.out = self.root / "v2"
-        self.rule["expected"] = "可借三本，第四本提示请先还书"
+        self.rule["outcomes"][0]["text"] = "第四本提示请先还书"
         self.assertEqual(self.build().returncode, 0)
         self.review["version"] = json.loads((self.out / "review.json").read_text(encoding="utf-8"))["version"]
         self.shown = self.run_publish("show", self.out).stdout.strip()
@@ -261,7 +261,7 @@ class PointPublicationTest(unittest.TestCase):
         formal = module.read_bytes()
         nav = self.nav.read_bytes()
         self.out = self.root / "v2"
-        self.rule["expected"] = "第四本提示请先还书"
+        self.rule["outcomes"][0]["text"] = "第四本提示请先还书"
         self.assertEqual(self.build().returncode, 0)
         self.review["version"] = json.loads((self.out / "review.json").read_text(encoding="utf-8"))["version"]
         self.review["shown"] = ["limit"]

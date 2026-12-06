@@ -1,5 +1,9 @@
 # Same-version chat delivery
 
+从实际展示文本保存回执时，用本版脚本 `chat_receipt.py 交付目录 回执.json --record-case 用例ID`，按展示顺序重复 --record-case，从标准输入传入刚才展示的完整原文；聊天另写标题、只逐字投影四列时加 --tables。回执只留选区、内容及渲染校验值。保存当版渲染程序的不可变仓库版本或副本。恢复时用同版程序、原候选与准确父目录运行 `chat_receipt.py 交付目录 回执.json`，校验值相符才报告重现。旧稿原件缺失时，只按原问答报告能证实的批准数量，并列明无法复原的旧正文。
+
+总用例交付时用 `scripts/review_catalog.py 总用例Agent阅读材料.json 完整交付目录…` 汇入本次要随总用例提供的各版封存记录。按用例 ID、版本、前置或步骤查实审与沿用，阅读材料内的 record 可打开当版逐项依据及原件。输入取全部拟交的当版与历史目录。
+
 Apply this contract to initial P0 authoring, batch clarification, scoped review,
 feedback, dependency and product-rule regeneration, and P1/P2 expansion.
 
@@ -9,8 +13,8 @@ feedback, dependency and product-rule regeneration, and P1/P2 expansion.
    Persist candidate JSON, the XMind scope copy, necessary coverage/review notes and
    the task's existing Q&A MD. Never write human-view Markdown or a human-view total
    table. Existing historical files remain unchanged.
-2. Deliver the XMind scope link and a concise status/pending summary by default,
-   including for P0. Review scope contains only new and related cases; an unshown
+2. Deliver the XMind scope link and a concise status/pending summary. For P0 directly
+   show the selected complete cases in chat using the projection below. Review scope contains only new and related cases; an unshown
    case still exists in the complete source. Display scope never determines test
    scope, deletion, approval or merge scope.
 3. When the user needs 1–9 cases expanded, resolve their business descriptions
@@ -45,8 +49,8 @@ rendering APIs remain available for internal semantic comparison; their returned
 `human_view` is not an instruction to display or persist a full batch. CLI authoring,
 scope and dependency entries emit no human-view file. `render_extension` accepts
 legacy `case_id` or keyword `case_ids`, never both, using this same 1–9 contract.
-Final review still assesses the complete changed scope and exact version using
-the XMind copy; chat expansion is optional and does not bypass review.
+Final review assesses the complete changed scope and exact version using the
+XMind copy. Paging the chat selection preserves that formal scope.
 # Scope provenance for common operations
 
 `render_chat(batch, case_ids, source_catalog=...)` assesses the complete current

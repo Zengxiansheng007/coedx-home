@@ -119,6 +119,14 @@ def build_extension(catalog, baseline, reports, entry_request, design, mode='pro
     if not design.get('manual_points'):
         raise ValueError('Mandatory human baseline required')
     candidates = design['candidates']
+    dependencies = entry_request.get('p1_dependencies')
+    if dependencies is not None:
+        if {case['id'] for case in candidates} != set(dependencies):
+            raise ValueError('Candidate scope differs from the user-started P1 dependency scope')
+        for case in candidates:
+            module = dependencies[case['id']]['module_path']
+            if case.get('priority') != 'P1' or case['module_path'][:len(module)] != module:
+                raise ValueError('Module-scoped entry applies only to the selected P1 cases')
     candidate_ids = {c['id'] for c in candidates}
     for gap in design['ui_gaps']:
         decision = gap.get('decision', {})
@@ -184,9 +192,10 @@ def build_extension(catalog, baseline, reports, entry_request, design, mode='pro
             bind_case(case, case['review_segment'], catalog, batch['data'])
         case['data_version'] = batch['data_version']
         case['semantic_version'] = _digest({k: v for k, v in case.items() if k not in ('semantic_version', 'data_version')})
-        batch['questions'].append({'case_id': case['id'], 'field': 'priority',
-            'reason': 'Confirm P1/P2 priority proposal using importance, risk and frequency',
-            'suggested_target_paths': [['cases', index, 'priority'], ['cases', index, 'priority_basis']]})
+        if dependencies is None:
+            batch['questions'].append({'case_id': case['id'], 'field': 'priority',
+                'reason': 'Confirm P1/P2 priority proposal using importance, risk and frequency',
+                'suggested_target_paths': [['cases', index, 'priority'], ['cases', index, 'priority_basis']]})
     batch['initial_copy_baseline']['cases'] = copy.deepcopy(batch['cases'])
     batch['initial_copy_baseline']['copy_version'] = _digest({
         key: batch['initial_copy_baseline'][key] for key in ('cases', 'data', 'selection', *(['step_definitions'] if 'step_definitions' in batch else []))})

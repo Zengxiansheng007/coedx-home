@@ -24,7 +24,9 @@ def render_chat(batch, case_ids=None, *, source_catalog=None):  # Exact original
     notes = [dict(selection.get(cid, {'case_id': cid, 'reason': '候选评审'})) for cid in cases]  # Complete membership stays intact.
     for note in notes:
         note.setdefault('action', 'add')  # Existing authoring selections omit the maintenance action.
-    if batch.get('source_preparations') or any(cases[cid].get('review_segment') for cid in case_ids):
+    preparations = batch.get('source_preparations', {}).get('definitions', [])
+    needs_evidence = any(item.get('kind') == 'evidence' for item in preparations)
+    if needs_evidence or any(cases[cid].get('review_segment') for cid in case_ids):
         from single_case import get_case
         sections = []
         for cid in case_ids:
@@ -32,11 +34,13 @@ def render_chat(batch, case_ids=None, *, source_catalog=None):  # Exact original
             display = dict(batch, cases=[packet['case']], data=list(packet['data'].values()), selection=notes,
                            questions=batch.get('questions', []), approved_validation_scope=batch.get('approved_validation_scope', []))
             view = _render(display, flat=True, reference_batch=source_catalog or batch,
-                           _skip_preflight=True, _independent_case=packet)
+                           _skip_preflight=True, _independent_case=packet,
+                           module_review=True)
             sections.append(view['human_view'] + '\n' + packet['evidence_policy'])
         result.update(case_ids=list(case_ids), human_view='\n\n'.join(sections))
         return result
     view = _render(dict(batch, selection=notes), reference_batch=source_catalog, _display_case_ids=case_ids,
+                   module_review=True,
                    _expand_whole_steps=len(case_ids) == 1)  # Assess current membership once with the exact original parent.
     result.update(case_ids=list(case_ids), human_view=view['human_view'])  # Shared definitions appear once per module.
     return result  # No human-view file or secondary business source.

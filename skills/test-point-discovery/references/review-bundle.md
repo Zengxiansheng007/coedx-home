@@ -2,13 +2,18 @@
 
 进入阶段 4 后，依据阶段 3 的实际问题处置、覆盖复核、已确认可写范围及继续决定，以及本轮有效大纲，用一份本机输入生成两份同版读者入口。待评交付中的“说明区”由 Agent 入口和同版规则资料承担。影响判断的未知在对应人工节点保留短句。来源、已有编号、样本、取证方法、历史决定写入配套资料。
 
-逐条从资料提取条件和可观察预期，分别保留方式、平台、调用阶段真正改变结果的差异。相同条件下的上限和超限提示合写为一个预期。业务资料中的规则原意、取值、文案、版本以及引用处能否支持当前预期，须逐项回读核实。已有编号与其适用方式分别映射，沿 `sources` 可回查原用例及所在条目。找不到依据时记录受影响规则和待澄清问题，有依据的部分按实际处置编写；不能为出稿虚设引用或批准。
+每个可独立评审的条件或动作写一条 rule，各项结果写入其 outcomes。逐项回读有效来源，识别具名值、边界及单位，核对每个独立结果。已确定的样本、核对位置及必要取证方式随相应分支交给下游。
+
+每项 outcomes.sources 从 1 起引用本分支 sources 中的原件。新首稿和修订输入显式声明 format_version。历史标量 expected 保留原送审语义。交稿时用 `review_bundle.py select 目录 版号 分支ID [分支ID ...]` 取所选分支、两项数量、逐项依据和两轴回报。归档前 reviews 为空。归档后回读封存原件及原回报，历史稿保留原行。
+
+`path` 固定已采用的大纲叶；`context` 是正文继承的页面、字段或状态列表，可为空。当大纲叶已经命名动作或具名值时，把共用父条件放在 context，完整动作写进 condition 一次。检查点由 rule 承载，组织标题不另计数。
 
 从 Skill 目录运行：
 
 ```text
 python -X utf8 scripts/review_bundle.py build <本机输入.json> <本轮新目录>
 python -X utf8 scripts/review_bundle.py verify <本轮目录>
+python -X utf8 scripts/review_bundle.py select <本轮目录> <版号> <分支或缺失项ID>
 ```
 
 UTF-8 JSON 输入示意（示意哈希需用实际来源替换）：
@@ -16,10 +21,14 @@ UTF-8 JSON 输入示意（示意哈希需用实际来源替换）：
 ```json
 {
   "outline_request": "gate.json",
+  "format_version": "v0.2",
   "owner": {"group":"图书组","product":"阅览室","system":"读者端","category":"流通","module":"借阅"},
   "rules": [{
     "id":"loan-limit","title":"借阅数量上限","path":["登记"],
-    "condition":"可借三本","expected":"前三本可登记，第四本提示借阅超限",
+    "context":["借阅登记"],
+    "condition":"已借满三本后登记第四本","outcomes":[
+      {"text":"提示借阅超限","sources":[1]},
+      {"text":"已借数量仍为三本","sources":[1]}],
     "sources":[{"path":"决定.md","sha256":"原始文件 SHA-256","locator":"借阅细则第 3 条"}],
     "existing_ids":["CASE-17"],"samples":["三本与四本"],"methods":["核对登记结果"],
     "review_notes":["首次待评"]

@@ -45,6 +45,15 @@ class OutlineGateTest(unittest.TestCase):
         self.assertRegex(result["version"], r"^[a-f0-9]{64}$")
 
 
+    def test_multiline_markdown_quote_keeps_original_byte_digest(self):
+        quote = "按这个大纲写：借阅 → 登记、\n归还 → 柜台"
+        raw = ("用户回复“" + quote.replace("\n", "\r\n") + "”").encode()
+        (self.root / "conversation.md").write_bytes(raw)
+        self.cite.update(quote=quote, sha256=hashlib.sha256(raw).hexdigest())
+        self.assertEqual(self.check()["status"], "allow")
+        self.cite["sha256"] = hashlib.sha256(raw.replace(b"\r\n", b"\n")).hexdigest()
+        self.assertEqual(self.check()["status"], "block")
+
     def test_title_only_names_the_missing_business_branch(self):
         self.tree["branches"] = []
         result = self.check()
