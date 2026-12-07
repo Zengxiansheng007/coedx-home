@@ -11,6 +11,7 @@
   "changes": [
     "Codex loading/delegation adapter",
     "in-flow mandatory returns",
-    "specialist responsibility and platform/authorization boundaries"
+    "specialist responsibility and platform/authorization boundaries",
+    "verified PR publication handoff and local receipt reconciliation"
   ]
 }

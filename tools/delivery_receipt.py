@@ -39,7 +39,7 @@ def _object(binding, obj):
                 url=url, title=title, state=obj["state"])
 
 
-def reconcile(repo, journal, binding, observed=None):
+def reconcile(repo, journal, binding, observed=None, *, creation=False):
     """Journal before indexing. With no new observation this resumes only the known local receipt."""
     repo, journal = Path(repo).resolve(), Path(journal).absolute()
     require(journal == journal.resolve() and not journal.is_relative_to(repo), "private receipt outside checkout required")
@@ -61,7 +61,8 @@ def reconcile(repo, journal, binding, observed=None):
             obj = _object(binding, observed)
             previous = receipt["object"]
             require(previous is None or previous["id"] == obj["id"], "verified object identity changed")
-            if previous != obj:
+            # A duplicate creation delivery predates any later readback in this journal.
+            if previous != obj and (previous is None or not creation):
                 receipt.update(object=obj, targets=dict.fromkeys(binding["skills"], "pending"), status="pending")
         persist()
         if receipt["object"] is None:
