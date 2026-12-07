@@ -1,5 +1,5 @@
 """Maintain the reader index in a source checkout. Never contacts a remote service."""
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 import argparse
 import html
 import hashlib
@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
 import sys
 import tempfile
 from urllib.parse import quote
@@ -31,9 +32,31 @@ def ident(value):
     return value
 
 
+# Stable history of the canonical source repository. No remote URL or credential lookup is needed.
+SOURCE_ANCESTOR = "4c8851618e906eccfe61618e210c3543e830759b"
+
+
+def _source_checkout(repo, skill):
+    def git(*args):
+        return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, encoding="utf8")
+    root = git("rev-parse", "--show-toplevel")
+    require(root.returncode == 0 and Path(root.stdout.strip()).resolve() == repo, "source worktree root required")
+    owned = ["tools/requirement_index.py", SOURCE_DIRS[skill] + "/SKILL.md"]
+    tree = git("ls-tree", "--name-only", "-r", "HEAD", "--", *owned)
+    require(tree.returncode == 0 and set(tree.stdout.splitlines()) == set(owned), "repository-owned source required")
+    # A shallow clone cannot prove old ancestry. Its own tracked maintainer may still target its own checkout.
+    if git("merge-base", "--is-ancestor", SOURCE_ANCESTOR, "HEAD").returncode != 0:
+        owner = Path(__file__).resolve().parents[1]
+        trusted = subprocess.run(["git", "-C", str(owner), "rev-parse", "--verify", "HEAD"],
+                                 capture_output=True, encoding="utf8")
+        require(trusted.returncode == 0 and git("merge-base", "--is-ancestor", trusted.stdout.strip(), "HEAD").returncode == 0,
+                "unverified source repository history")
+
+
 def _root(repo, skill):
     repo = Path(repo).resolve(strict=True)
     require((repo / ".git").exists() and skill in SOURCE_DIRS, "a supported source checkout is required")
+    _source_checkout(repo, skill)
     target = repo / SOURCE_DIRS[skill]
     require(target.resolve() == target and (target / "SKILL.md").is_file(), "missing or redirected source skill")
     refs = target / "references"
@@ -85,7 +108,7 @@ def safe_public_link(url):
 
 def package_revision(folder, index_data=None):
     """Hash relative names and content; the derived page cannot hash itself."""
-    folder = Path(folder)
+    folder = Path(folder).resolve(strict=True)
     result = hashlib.sha256()
     payload = sorted(folder.rglob("*"), key=lambda p: p.relative_to(folder).as_posix())
     for path in payload:
@@ -242,6 +265,17 @@ def confirm(repo, packet, private):
     source, anchors = _checked_confirmation(packet, Path(private))
     bindings = packet["skills"]
     require(isinstance(bindings, dict) and bindings and set(bindings) <= SOURCE_DIRS.keys(), "explicit skill scope required")
+    with ExitStack() as locks:
+        for skill in sorted(bindings):
+            locks.enter_context(index_lock(repo, skill))
+        return _confirm_locked(repo, topic, version, source, anchors, bindings)
+
+
+def index_lock(repo, skill):
+    return _lock(_root(repo, skill) / "references" / (STEM + ".json"))
+
+
+def _confirm_locked(repo, topic, version, source, anchors, bindings):
     writes = {}
     for skill, binding in bindings.items():
         entries = binding["clauses"]
@@ -257,7 +291,7 @@ def confirm(repo, packet, private):
         if existing:
             require(existing["source"] == source and {c["id"]:c["anchor"] for c in existing["clauses"]} == entries,
                     "conflicting replay of immutable edition or applicability")
-            require(changes == existing["change_records"] or not changes, "conflicting change record binding")
+            require(all(change in existing["change_records"] for change in changes), "conflicting change record binding")
         else:
             idx["versions"].append({"topic_id": topic, "version": version, "source": source, "clauses": clauses,
                                     "change_records": changes, "deliveries": []})
@@ -277,20 +311,42 @@ def confirm(repo, packet, private):
     return list(writes)
 
 
+def bind_change(repo, skill, topic, version, record):
+    topic, version = ident(topic), ident(version)
+    with index_lock(repo, skill):
+        index = load_index(repo, skill)
+        matches = [v for v in index["versions"] if (v["topic_id"], v["version"]) == (topic, version)]
+        require(len(matches) == 1, "confirmed edition required")
+        change, = _changes(_root(repo, skill), [record])
+        records = matches[0]["change_records"]
+        require(all(r == change for r in records if r["id"] == change["id"]), "conflicting change record binding")
+        if change not in records:
+            records.append(change)
+        save_index(repo, skill, index)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="action", required=True)
     refresh = sub.add_parser("refresh", help="regenerate the reader page from the current package and source index")
     refresh.add_argument("--repo", type=Path, required=True)
     refresh.add_argument("--skill", choices=SOURCE_DIRS, required=True)
+    bind = sub.add_parser("bind-change", help="attach an existing change record to a confirmed edition")
+    bind.add_argument("--repo", type=Path, required=True)
+    bind.add_argument("--skill", choices=SOURCE_DIRS, required=True)
+    for name in ("topic", "version", "record"):
+        bind.add_argument("--" + name, required=True)
     cmd = sub.add_parser("confirm")
     cmd.add_argument("--repo", type=Path, required=True)
     cmd.add_argument("--packet", type=Path, required=True)
     args = parser.parse_args()
     try:
         if args.action == "refresh":
-            with _lock(_root(args.repo, args.skill) / "references" / (STEM + ".json")):
+            with index_lock(args.repo, args.skill):
                 save_index(args.repo, args.skill, load_index(args.repo, args.skill))
+            skills = [args.skill]
+        elif args.action == "bind-change":
+            bind_change(args.repo, args.skill, args.topic, args.version, args.record)
             skills = [args.skill]
         else:
             skills = confirm(args.repo, json.loads(args.packet.read_text(encoding="utf-8-sig")), args.packet.resolve().parent)

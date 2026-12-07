@@ -84,33 +84,25 @@ class ReaderTests(unittest.TestCase):
                     self.assertNotIn('Traceback', r.stderr)
 
     def test_original_command_has_one_reachable_extension(self):
-        # Run against an isolated copy of the real entry when one is supplied.
-        import os
         import re
-        entry = os.getenv('GRILL_PRD_ENTRY')
-        if not entry:
-            self.skipTest('set GRILL_PRD_ENTRY to the original SKILL.md for the runtime check')
-        p = Path(entry)
-        body = p.read_text(encoding='utf-8-sig')
-        self.assertEqual(body.count('<!-- grill-coverage:integration:start -->'), 1)
-        [link] = re.findall(r'\[覆盖扩展\]\(([^)]+)\)', body)
-        ext = (p.parent / link).resolve()
-        self.assertTrue(ext.is_file(), str(ext))
-        # Reuse the exact current entry bytes and sibling layout without changing the installation.
-        isolated = tempfile.TemporaryDirectory()
-        self.addCleanup(isolated.cleanup)
-        root = Path(isolated.name)
-        entry_copy = root / 'skills/grill-with-docs/SKILL.md'
-        entry_copy.parent.mkdir(parents=True)
-        shutil.copyfile(p, entry_copy)
-        shutil.copytree(SCRIPT.parent, root / 'skill-extensions/grill-with-docs-coverage')
-        ext = (entry_copy.parent / link).resolve()
-        self.assertEqual(ext.read_bytes(), (SCRIPT.parent / 'extension.md').read_bytes())
-        extension = ext.read_text(encoding='utf-8')
-        for relative in ('record.md', 'skill-prd.md', 'reintegrate.md'):
-            self.assertIn('(' + relative + ')', extension)
-            self.assertTrue((ext.parent / relative).is_file())
-        self.assertIn('(validate_appendix.py)', (ext.parent / 'skill-prd.md').read_text(encoding='utf-8'))
+        root = HERE.parents[1]
+        source = root / ".agents/skills/grill-with-docs"
+        package = root / "skill-packages/grill-with-docs"
+        with tempfile.TemporaryDirectory() as tmp:
+            installed = Path(tmp) / ".agents/skills/grill-with-docs"
+            shutil.copytree(package, installed)
+            for actual in (source, package, installed):
+                with self.subTest(entry=actual):
+                    body = (actual / "SKILL.md").read_text("utf8")
+                    routes = re.findall(r'\[覆盖扩展\]\(([^)]+)\)', body)
+                    self.assertEqual(len(routes), 1)
+                    ext = (actual / routes[0]).resolve()
+                    self.assertEqual(ext.read_bytes(), (SCRIPT.parent / "extension.md").read_bytes())
+                    self.assertIn("requirement_index.py confirm", ext.read_text("utf8"))
+                    def tree(path):
+                        return {f.relative_to(path).as_posix(): f.read_bytes() for f in path.rglob("*")
+                                if f.is_file() and "__pycache__" not in f.parts}
+                    self.assertEqual(tree(ext.parent), tree(SCRIPT.parent))
 
 
 if __name__ == '__main__':

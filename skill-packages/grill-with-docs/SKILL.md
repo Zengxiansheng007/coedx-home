@@ -3,6 +3,8 @@ name: grill-with-docs
 description: "通过访谈澄清需求或设计，按需研究事实，生成供人阅读并由用户确认的需求文档与交付清单，同时维护必要术语和 ADR。"
 ---
 
+首次提问或恢复访谈前，读取并应用[覆盖扩展](references/coverage/extension.md)，按其中的流程完成范围复核、具体文档版本确认和适用的交接。
+
 ## Codex执行约定
 
 按 [Codex统一执行协议](../develop-system/references/codex-runtime.md) 解析真实文件与使用实际工具。处于显式启动的 develop-system 流程内时，所有结果先回流总路由，辅助结果经检查后恢复父任务；流程外按本技能正文独立执行并交还调用方。

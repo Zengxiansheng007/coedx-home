@@ -21,8 +21,8 @@ class Confirmation(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.private = Path(temp.name)
         self.repo = self.private / "source"
-        self.repo.mkdir()
-        subprocess.run(["git", "init", "-q", str(self.repo)], check=True)
+        subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(Path(__file__).resolve().parents[1]),
+                        str(self.repo)], check=True)
         for folder in DIRS.values():
             for rel in ("SKILL.md", "references/requirements-index.json", "references/requirements-index.md"):
                 src = ROOT / folder / rel
@@ -77,6 +77,65 @@ class Confirmation(unittest.TestCase):
         self.assertIn("REQ-001", self.reader(POINTS))
         self.assertNotIn("REQ-001", self.reader(CASES))
         self.assertFalse(any(self.repo.rglob("CR-*.md")))
+
+    def test_concurrent_delivery_and_confirmation_both_survive_replay(self):
+        from unittest.mock import patch
+        from tools import requirement_index as ri
+        from tools.delivery_receipt import reconcile
+        self.run_packet()
+        self.edition("v2")
+        self.packet["source"]["id"] = "edition-two"
+        journal = self.private / "delivery.json"
+        binding = dict(topic_id="shared-topic", version="v1", repository="example/product", kind="issue",
+                       number=2, skills={CASES:["AC-001"]})
+        obj = dict(id=111, number=2, url="https://github.com/example/product/issues/2",
+                   title="Concurrent publication", state="open")
+        load = ri.load_index
+        def publish_after_read(repo, skill):
+            snapshot = load(repo, skill)
+            if skill == CASES:
+                reconcile(repo, journal, binding, obj)
+            return snapshot
+        with patch.object(ri, "load_index", publish_after_read):
+            ri.confirm(self.repo, self.packet, self.private)
+        self.assertEqual(reconcile(self.repo, journal, binding)["status"], "complete")
+        for text in ("edition-two", "Concurrent publication"):
+            self.assertIn(text, self.reader(CASES))
+
+    def test_tracked_install_in_other_git_project_is_never_a_source(self):
+        install = self.private / "consumer"
+        subprocess.run(["git", "init", "-q", str(install)], check=True)
+        shutil.copytree(self.repo / DIRS[CASES], install / DIRS[CASES])
+        subprocess.run(["git", "-C", str(install), "add", "-f", DIRS[CASES]], check=True)
+        subprocess.run(["git", "-C", str(install), "-c", "user.name=Test", "-c", "user.email=test@example.invalid",
+                        "-c", "commit.gpgsign=false", "commit", "-qm", "project installation"], check=True)
+        self.repo = install
+        self.packet["skills"].pop(POINTS)
+        before = self.reader(CASES)
+        self.run_packet(False)
+        self.assertEqual(self.reader(CASES), before)
+
+    def test_later_change_record_binding_requires_a_real_record_and_is_idempotent(self):
+        self.run_packet()
+        rid = "CR-20261207-901"
+        args = [sys.executable, str(ROOT/"tools/requirement_index.py"), "bind-change",
+                "--repo", str(self.repo), "--skill", CASES, "--topic", "shared-topic", "--version", "v1",
+                "--record", rid]
+        def bind():
+            return subprocess.run(args, capture_output=True)
+        original = self.reader(CASES)
+        self.assertNotEqual(bind().returncode, 0)
+        self.assertEqual(self.reader(CASES), original)
+        path = self.repo / DIRS[CASES] / "change-records/entries/2026/2026-12" / (rid+"-added.md")
+        path.parent.mkdir(parents=True)
+        path.write_text("Verified change after the confirmation.", encoding="utf8")
+        self.assertEqual(bind().returncode, 0)
+        after = self.reader(CASES)
+        self.assertEqual(after.count(path.name), 1)
+        self.assertEqual(bind().returncode, 0)
+        self.run_packet()
+        self.assertEqual(after, self.reader(CASES))
+        self.assertNotIn(path.name, self.reader(POINTS))
 
     def test_incomplete_or_wrong_evidence_never_registers_even_first_skill(self):
         original = copy.deepcopy(self.packet)

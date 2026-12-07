@@ -8,6 +8,13 @@ import re
 import subprocess
 import tempfile
 
+import yaml
+
+if __package__ in (None, "") and __name__ == "__main__":
+    from local_paths import unredirected
+else:
+    from tools.local_paths import unredirected
+
 REPO = "https://github.com/mattpocock/skills.git"
 PACKAGES = ("engineering/grill-with-docs", "engineering/domain-modeling", "productivity/grilling")
 NAMES = tuple(PurePosixPath(p).name for p in PACKAGES)
@@ -75,10 +82,27 @@ def write(folder, files):
         path.write_bytes(value)
 
 
+def validate_helper(files, name):
+    path = name + "/SKILL.md"
+    try:
+        text = files[path].decode("utf-8-sig").replace("\r\n", "\n")
+        match = re.fullmatch(r"---\n(.*?)\n---[ \t]*\n(.*)", text, re.S)
+        need(match, f"dependency: malformed frontmatter in {path}")
+        meta = yaml.safe_load(match[1])
+        need(isinstance(meta, dict) and meta.get("name") == name and isinstance(meta.get("description"), str)
+             and meta["description"].strip(), f"dependency: invalid skill identity or description in {path}")
+        body = re.sub(r"<!--.*?(?:-->|$)", "", match[2], flags=re.S)
+        need(re.search(r"\w", body), f"dependency: no instructions in {path}")
+    except (UnicodeError, yaml.YAMLError) as exc:
+        raise ValueError(f"dependency: unreadable skill entry {path}") from exc
+
+
 def candidate(files, ext):
     for package in PACKAGES:
         name = package.split("/")[1] + "/SKILL.md"
         need(name in files, f"dependency: missing {name}; retain the previous workspace")
+    for helper in ("grilling", "domain-modeling"):
+        validate_helper(files, helper)
     for name in ("extension.md", "record.md", "skill-prd.md", "reintegrate.md"):
         need((ext / name).is_file(), f"extension: missing {name}; restore the sidecar and retry")
     for name in ("extension.md", "record.md", "skill-prd.md"):
@@ -111,8 +135,7 @@ def candidate(files, ext):
 
 
 def adopt(area, revision, source, extension):
-    area = area.absolute()
-    need(area.resolve() == area, "isolation: choose an unredirected directory")
+    area = unredirected(area)
     existing = area.exists()
     home = area / ".agents"
     receipt = area / RECEIPT

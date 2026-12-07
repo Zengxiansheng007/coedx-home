@@ -33,7 +33,7 @@ def main():
             require(args.journal.is_file(), "existing receipt required for resume")
         src = args.created or args.readback
         obj = issue_observation(json.loads(src.read_text(encoding="utf-8-sig"))) if src else None
-        result = reconcile(args.repo, args.journal, binding, obj)
+        result = reconcile(args.repo, args.journal, binding, obj, creation=args.created is not None)
         print(json.dumps({"status": result["status"], "object": result["object"], "targets": result["targets"]},
                          ensure_ascii=True))
     except (OSError, ValueError, TypeError, KeyError, AttributeError) as exc:

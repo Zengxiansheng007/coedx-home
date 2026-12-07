@@ -15,6 +15,10 @@ BLOCK = f"<!-- grill-coverage:integration:start -->\nRead [coverage]({TARGET})\n
 PIN = "1" * 40
 
 
+def helper(name, body):
+    return f"---\nname: {name}\ndescription: A test helper\n---\n\n{body}\n".encode()
+
+
 class UpgradeTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -25,7 +29,7 @@ class UpgradeTest(unittest.TestCase):
         self.ext.mkdir()
         for name, body in {"extension.md": "[record](record.md) [skill](skill-prd.md)", "record.md": "record", "skill-prd.md": "rules", "reintegrate.md": BLOCK}.items():
             (self.ext / name).write_text(body, encoding="utf8")
-        self.package = {"grill-with-docs/SKILL.md": ENTRY, "grill-with-docs/agents/openai.yaml": b"policy: {}\n", "grilling/SKILL.md": b"interview", "domain-modeling/SKILL.md": b"terms"}
+        self.package = {"grill-with-docs/SKILL.md": ENTRY, "grill-with-docs/agents/openai.yaml": b"policy: {}\n", "grilling/SKILL.md": helper("grilling", "Ask about each design decision."), "domain-modeling/SKILL.md": helper("domain-modeling", "Record agreed terms.")}
 
     def apply(self):
         return upgrade.adopt(self.area, PIN, self.package, self.ext)
@@ -90,6 +94,19 @@ class UpgradeTest(unittest.TestCase):
             self.apply()
         self.assertEqual(receipt.read_bytes(), initial)
 
+    def test_unloadable_selected_helper_keeps_entry_receipt_and_prior_dependency(self):
+        self.apply()
+        paths = [self.area / ".grill-upgrade.json", self.area / ".agents/skills" / upgrade.ENTRY,
+                 self.area / ".agents/skills/grilling/SKILL.md"]
+        before = [p.read_bytes() for p in paths]
+        for bad in (b"", b"new upstream text", b"---\nname: [\n---\nBad YAML",
+                    helper("other-skill", "Wrong identity."), helper("grilling", "<!-- no instructions -->")):
+            with self.subTest(payload=bad):
+                self.package["grilling/SKILL.md"] = bad
+                with self.assertRaisesRegex(ValueError, "dependency"):
+                    upgrade.adopt(self.area, "2"*40, self.package, self.ext)
+                self.assertEqual([p.read_bytes() for p in paths], before)
+
     def test_changed_revision_replaces_official_files_and_preserves_interview(self):
         self.apply()
         record = self.area / "interview.md"
@@ -97,9 +114,9 @@ class UpgradeTest(unittest.TestCase):
         other = self.area / ".agents/skills/other/SKILL.md"
         other.parent.mkdir()
         other.write_bytes(b"unrelated")
-        self.package["grilling/SKILL.md"] = b"new upstream text"
+        self.package["grilling/SKILL.md"] = helper("grilling", "Ask updated questions.")
         result = upgrade.adopt(self.area, "2"*40, self.package, self.ext)
         self.assertEqual(result["result"], "upgraded")
-        self.assertEqual((self.area / ".agents/skills/grilling/SKILL.md").read_bytes(), b"new upstream text")
+        self.assertEqual((self.area / ".agents/skills/grilling/SKILL.md").read_bytes(), self.package["grilling/SKILL.md"])
         self.assertEqual(record.read_bytes(), b"old answers")
         self.assertEqual(other.read_bytes(), b"unrelated")

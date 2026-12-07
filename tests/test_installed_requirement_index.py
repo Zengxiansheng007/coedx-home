@@ -4,6 +4,7 @@ import hashlib
 import http.server
 import json
 import shutil
+import subprocess
 import sys
 import tempfile
 import threading
@@ -34,6 +35,19 @@ class InstalledIndex(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, "stale"):
                     ri.check_package(root, skill)
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows short filename alias")
+    def test_version_check_on_short_install_path(self):
+        from ctypes import create_unicode_buffer, windll
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = "test-case-authoring"
+            installed = Path(tmp) / "Installed package with long name"
+            shutil.copytree(ROOT/"skill-packages"/skill, installed)
+            short = create_unicode_buffer(32768)
+            self.assertGreater(windll.kernel32.GetShortPathNameW(str(installed), short, len(short)), 0)
+            if Path(short.value) == installed.resolve():
+                self.skipTest("8.3 aliases disabled on this volume")
+            ri.check_package(Path(short.value), skill)
+
     def test_unavailable_old_pr_and_restricted_source_after_install(self):
         class Missing(http.server.BaseHTTPRequestHandler):
             def do_HEAD(self):
@@ -52,7 +66,8 @@ class InstalledIndex(unittest.TestCase):
             return urlopen(Request(f"http://127.0.0.1:{server.server_port}/missing", method=request.method), timeout=timeout)
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp)/"checkout"
-            (repo/".git").mkdir(parents=True)
+            subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(Path(__file__).resolve().parents[1]),
+                            str(repo)], check=True)
             for skill, folder in ri.SOURCE_DIRS.items():
                 src = repo/folder
                 shutil.copytree(ROOT/folder, src)

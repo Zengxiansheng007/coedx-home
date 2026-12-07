@@ -5,7 +5,8 @@ import os
 from pathlib import Path
 import re
 
-from tools.requirement_index import SOURCE_DIRS, _lock, _write, ident, load_index, require, save_index
+from tools.local_paths import unredirected
+from tools.requirement_index import SOURCE_DIRS, _lock, _write, ident, index_lock, load_index, require, save_index
 
 
 def _binding(value):
@@ -41,8 +42,8 @@ def _object(binding, obj):
 
 def reconcile(repo, journal, binding, observed=None, *, creation=False):
     """Journal before indexing. With no new observation this resumes only the known local receipt."""
-    repo, journal = Path(repo).resolve(), Path(journal).absolute()
-    require(journal == journal.resolve() and not journal.is_relative_to(repo), "private receipt outside checkout required")
+    repo, journal = Path(repo).resolve(), unredirected(journal)
+    require(not journal.is_relative_to(repo), "private receipt outside checkout required")
     binding = _binding(binding)
     with _lock(journal):
         destination = hashlib.sha256(os.fsencode(os.path.normcase(str(repo)))).hexdigest()
@@ -72,7 +73,7 @@ def reconcile(repo, journal, binding, observed=None, *, creation=False):
             if receipt["targets"][skill] == "indexed":
                 continue
             try:
-                with _lock(repo / SOURCE_DIRS[skill] / "references/requirements-index.json"):
+                with index_lock(repo, skill):
                     index = load_index(repo, skill)
                     rows = [r for r in index["versions"] if
                             (r["topic_id"], r["version"]) == (binding["topic_id"], binding["version"])]

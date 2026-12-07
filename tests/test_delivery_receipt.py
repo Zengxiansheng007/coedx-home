@@ -18,8 +18,8 @@ class Publication(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.local = Path(tmp.name)
         self.repo = self.local / "source"
-        self.repo.mkdir()
-        (self.repo / ".git").mkdir()
+        subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(Path(__file__).resolve().parents[1]),
+                        str(self.repo)], check=True)
         self.journal = self.local / "receipt.json"
         self.binding = {"topic_id": "trial", "version": "v1", "skills": {},
                         "repository": "example/product", "kind": "issue", "number": 9}
@@ -84,6 +84,18 @@ class Publication(unittest.TestCase):
             self.assertIn(r"[Spec \](bad)\[ X](https://github.com/example/product/issues/9)", page)
             self.assertIn("example/product", page)
 
+    def test_replayed_creation_preserves_newer_issue_title_and_closed_state(self):
+        original = self.local / "created.json"
+        original.write_text(json.dumps(self.seen), encoding="utf8")
+        latest = self.local / "closed.json"
+        latest.write_text(json.dumps(dict(self.seen, title="Verified later", state="closed")), encoding="utf8")
+        self.publish(["--created", str(original)])
+        self.publish(["--readback", str(latest)])
+        replay = self.publish(["--created", str(original)])
+        self.assertEqual((replay["object"]["title"], replay["object"]["state"]), ("Verified later", "closed"))
+        for skill in self.binding["skills"]:
+            self.assertIn("Verified later", self.path(skill, "md").read_text("utf8"))
+
     def test_no_source_permission_leaves_every_target_and_installed_copy_intact(self):
         from shutil import copytree
         install = self.local / "installed"
@@ -96,6 +108,38 @@ class Publication(unittest.TestCase):
         self.assertEqual(json.loads(self.journal.read_text(encoding="utf8"))["object"]["id"], 111)
         self.assertEqual(before, {p.relative_to(install): p.read_bytes() for p in install.rglob("*") if p.is_file()})
         self.assertFalse(missing.exists())
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows short filename alias")
+    def test_short_private_directory_alias_can_store_receipt(self):
+        from ctypes import create_unicode_buffer, windll
+        parent = self.local / "Private receipt folder with spaces"
+        parent.mkdir()
+        short = create_unicode_buffer(32768)
+        size = windll.kernel32.GetShortPathNameW(str(parent), short, len(short))
+        self.assertGreater(size, 0)
+        if Path(short.value) == parent.resolve():
+            self.skipTest("8.3 aliases disabled on this volume")
+        result = reconcile(self.repo, Path(short.value) / "out.json", self.binding, self.seen)
+        self.assertEqual(result["status"], "complete")
+        self.assertTrue((parent / "out.json").is_file())
+
+    def test_redirected_private_directory_cannot_write_into_source(self):
+        import os
+        private = self.local / "redirect"
+        if os.name == "nt":
+            cmd = subprocess.run(["cmd", "/c", "mklink", "/J", str(private), str(self.repo)], capture_output=True)
+            self.assertEqual(cmd.returncode, 0)
+        else:
+            private.symlink_to(self.repo, target_is_directory=True)
+        try:
+            with self.assertRaises(ValueError):
+                reconcile(self.repo, private / "unexpected.json", self.binding, self.seen)
+            self.assertFalse((self.repo / "unexpected.json").exists())
+        finally:
+            if os.name == "nt":
+                private.rmdir()
+            else:
+                private.unlink()
 
     def test_overlapping_receipts_keep_both_same_number_different_repositories(self):
         from concurrent.futures import ThreadPoolExecutor

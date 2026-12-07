@@ -15,7 +15,8 @@ class PullRequests(unittest.TestCase):
         self.addCleanup(tmp.cleanup)
         self.local = Path(tmp.name)
         self.src = self.local / "source"
-        (self.src / ".git").mkdir(parents=True)
+        subprocess.run(["git", "clone", "-q", "--shared", "--no-checkout", str(Path(__file__).resolve().parents[1]),
+                        str(self.src)], check=True)
         self.binding = dict(topic_id="trial", version="v1", skills={}, repository="sample/project", kind="pull", number=17)
         self.journal = self.local / "first.json"
         self.pr = dict(id=1234, number=17, html_url="https://github.com/sample/project/pull/17",

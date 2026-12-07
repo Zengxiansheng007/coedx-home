@@ -36,6 +36,10 @@ python tools/requirement_index.py confirm --repo <source-checkout> --packet <pri
 - 已知来源位置或权限不足时保留缺口。只能写已获准的源码工作树；安装目录不作为重试目的地。相同确认可重放，发生源码保存中断后，修复原因并重放原交接。不会创建远端对象。
 - 各技能以 `references/requirements-index.json` 为登记数据，`references/requirements-index.md` 为生成的读者入口。只在正常源码交付时同步包镜像。不要手工分别写两份结论。
 
+后续实施产生已核实相关的详细变更记录时，维护者可运行 `python -B tools/requirement_index.py bind-change --repo <源码> --skill <技能> --topic <主题> --version <确认版本> --record <CR编号>`。命令只关联该技能已有的唯一详细记录，同一关联可重试。它保留确认版、适用条款和其他技能的记录。原确认的重放也保留后来关联的依据。
+
+确认、补记、远端回执、链接检查和刷新共用各技能源码索引的写锁。锁被占用时保留输入，重试未完成操作。源码身份依据本仓库提交历史和 Git 树中跟踪的维护程序与对应技能入口核对，可使用独立克隆或关联工作树。仅把技能安装进其他 Git 项目不能更改源索引。
+
 首次确认的 `deliveries` 为空。远端回执适配器使用 `tools.delivery_receipt.reconcile` 登记。它先在私有位置保存回执，再按技能串行化源码索引更新，并在中断后补记。规格发布者按 [to-spec 的回执交接](../../.agents/skills/to-spec/references/publication-receipt.md) 从实际创建结果或只读回查进入登记。需求确认状态、适用条款和原件仍与交付证据分列。
 
 ## 单个安装包如何回查
