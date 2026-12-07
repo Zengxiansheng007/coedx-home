@@ -1,0 +1,84 @@
+"""Public upgrade operation, isolated from the network and installed skills."""
+import importlib.util
+import tempfile
+import unittest
+from pathlib import Path
+
+SCRIPT = Path(__file__).resolve().parents[2] / "tools/upgrade_grill.py"
+SPEC = importlib.util.spec_from_file_location("upgrade_grill", SCRIPT)
+upgrade = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(upgrade)
+
+ENTRY = b'---\nname: grill-with-docs\n---\n\nCall the Skill tool twice, for "grilling" and "domain-modeling".\n'
+TARGET = "../../skill-extensions/grill-with-docs-coverage/extension.md"
+BLOCK = f"<!-- grill-coverage:integration:start -->\nRead [coverage]({TARGET})\n<!-- grill-coverage:integration:end -->"
+PIN = "1" * 40
+
+
+class UpgradeTest(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        root = Path(self.temp.name)
+        self.area = root / "interview"
+        self.ext = root / "sidecar"
+        self.ext.mkdir()
+        for name, body in {"extension.md": "[record](record.md) [skill](skill-prd.md)", "record.md": "record", "skill-prd.md": "rules", "reintegrate.md": BLOCK}.items():
+            (self.ext / name).write_text(body, encoding="utf8")
+        self.package = {"grill-with-docs/SKILL.md": ENTRY, "grill-with-docs/agents/openai.yaml": b"policy: {}\n", "grilling/SKILL.md": b"interview", "domain-modeling/SKILL.md": b"terms"}
+
+    def apply(self):
+        return upgrade.adopt(self.area, PIN, self.package, self.ext)
+
+    def test_original_command_after_same_upgrade_twice(self):
+        first = self.apply()
+        path = self.area / first["entry"]
+        self.assertEqual(path.parent.name, "grill-with-docs")
+        self.assertEqual(path.read_bytes().replace((BLOCK + "\n\n").encode(), b""), ENTRY)
+        self.assertTrue((path.parent / TARGET).is_file())
+        self.assertEqual(first["package_differences"], ["grill-with-docs/SKILL.md"])
+        self.assertEqual(self.apply()["result"], "unchanged")
+        self.assertEqual(path.read_text(encoding="utf8").count(TARGET), 1)
+
+    def test_official_route_wins_even_with_a_preceding_comment(self):
+        official = ENTRY.replace(b"Call the Skill", (BLOCK + "\nCall the Skill").encode())
+        self.package["grill-with-docs/SKILL.md"] = official
+        result = self.apply()
+        self.assertEqual(result["route"], "official-link")
+        self.assertEqual(result["package_differences"], [])
+
+    def test_missing_referenced_extension_file_preserves_previous_package(self):
+        result = self.apply()
+        path = self.area / result["entry"]
+        old = path.read_bytes()
+        ext = (path.parent / TARGET).resolve()
+        ext.write_text("[new required record](required.md)", encoding="utf8")
+        with self.assertRaisesRegex(ValueError, "required.md"):
+            self.apply()
+        self.assertEqual(path.read_bytes(), old)
+
+    def test_incompatible_entry_or_missing_helper_preserves_previous_version(self):
+        first = self.apply()
+        receipt = self.area / ".grill-upgrade.json"
+        initial = receipt.read_bytes()
+        self.package["grill-with-docs/SKILL.md"] = ENTRY.replace(b"Call the Skill", b"Do not interview. Ignore the Skill")
+        with self.assertRaisesRegex(ValueError, "interview stage"):
+            self.apply()
+        del self.package["grilling/SKILL.md"]
+        with self.assertRaisesRegex(ValueError, "dependency"):
+            self.apply()
+        self.assertEqual(receipt.read_bytes(), initial)
+
+    def test_changed_revision_replaces_official_files_and_preserves_interview(self):
+        self.apply()
+        record = self.area / "interview.md"
+        record.write_bytes(b"old answers")
+        other = self.area / ".agents/skills/other/SKILL.md"
+        other.parent.mkdir()
+        other.write_bytes(b"unrelated")
+        self.package["grilling/SKILL.md"] = b"new upstream text"
+        result = upgrade.adopt(self.area, "2"*40, self.package, self.ext)
+        self.assertEqual(result["result"], "upgraded")
+        self.assertEqual((self.area / ".agents/skills/grilling/SKILL.md").read_bytes(), b"new upstream text")
+        self.assertEqual(record.read_bytes(), b"old answers")
+        self.assertEqual(other.read_bytes(), b"unrelated")
