@@ -720,3 +720,7 @@ CR-20261115-009 record correction: completed required metadata and sections from
 ### CR-20261207-234 - 需求索引
 
 技能入口、来源版本、确认交接与可复现的回归见[变更详情](../entries/2026/2026-12/CR-20261207-234-requirements-index.md)。
+
+### CR-20261207-240 - 历史试点登记
+
+登记受限原版的位置标识和回查过的实施规格。逐项关系及两个技能入口由回归检查覆盖。[变更详情](../entries/2026/2026-12/CR-20261207-240-historic-pilot.md)。
