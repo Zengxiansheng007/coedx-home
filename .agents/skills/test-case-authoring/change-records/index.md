@@ -343,3 +343,5 @@ Candidate-only whole-claim comparison and simple data display. Detail: [CR-20261
 - [CR-20261130-205](entries/2026/2026-11/CR-20261130-205-product-target.md) 校验产品位置并生成总功能测试用例。
 
 - [CR-20261207-234](entries/2026/2026-12/CR-20261207-234-requirements-index.md)　确认稿、适用范围及条款历史。
+
+- [CR-20261207-240](entries/2026/2026-12/CR-20261207-240-historic-pilot.md)　试点确认版索引及旧稿逐对比对。
