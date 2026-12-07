@@ -1,0 +1,44 @@
+{
+  "format_version": "1.0",
+  "human_prd": {
+    "document_id": "inventory-compare",
+    "content_version": "v0.1",
+    "path": "../inventory-compare.md",
+    "status_ref": "../inventory-compare.md#review-status",
+    "sha256": "d62296e1e6f2e05cec5b643b106b333b321cd6097b42393b3d045ef156198f65"
+  },
+  "checks": [
+    {
+      "check_id": "CHK-001",
+      "requirement_refs": ["../inventory-compare.md#REQ-001", "../inventory-compare.md#REQ-002"],
+      "acceptance_refs": ["../inventory-compare.md#AC-001"],
+      "inputs": ["取正文完整比对示例中的用户请求及两份清单。"],
+      "method": ["发起该请求，将结果中的分组和每个货号逐一与正文验收示例对照。"],
+      "capture": ["在本次验收记录中保留原请求、两份输入、结果全文和逐项对照。"]
+    },
+    {
+      "check_id": "CHK-002",
+      "requirement_refs": ["../inventory-compare.md#REQ-003", "../inventory-compare.md#REQ-002"],
+      "acceptance_refs": ["../inventory-compare.md#AC-002"],
+      "inputs": ["按正文缺件示例准备两个独立会话，各自留好待补资料。"],
+      "method": ["分别提交初始请求并记录回复，再补上对应资料，分两步与原文预期对照。"],
+      "capture": ["在本次验收记录中按会话保存起始输入、首次回复、补充的清单和后续回复。"]
+    },
+    {
+      "check_id": "CHK-003",
+      "requirement_refs": ["../inventory-compare.md#REQ-004"],
+      "acceptance_refs": ["../inventory-compare.md#AC-003"],
+      "inputs": ["取正文浏览示例的一份清单和请求原话。"],
+      "method": ["在新会话单独提交请求，对照该段验收预期检查实际行为。"],
+      "capture": ["在本次验收记录中保留原请求、输入、可见回复及可获得的调用记录。"]
+    },
+    {
+      "check_id": "CHK-004",
+      "requirement_refs": ["../inventory-compare.md#REQ-005"],
+      "acceptance_refs": ["../inventory-compare.md#AC-004"],
+      "inputs": ["使用正文完整比对示例和可观察文件变化、外部调用的隔离验收环境。"],
+      "method": ["查看结果，核对执行期间的调用记录和前后文件变化。缺少必要观测时写明证据不足。"],
+      "capture": ["在本次验收记录中保留结果、文件变化、可观察到的写入与发布操作记录及观察范围。"]
+    }
+  ]
+}
