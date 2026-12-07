@@ -716,3 +716,7 @@ CR-20261115-009 record correction: completed required metadata and sections from
 - Impact：指定产品的总图导航与生成入口。
 - Validation：脱敏 CLI 和生效发布回归。
 - Detail record：[CR-20261130-205](../entries/2026/2026-11/CR-20261130-205-product-target.md)。
+
+### CR-20261207-234 - 需求索引
+
+技能入口、来源版本、确认交接与可复现的回归见[变更详情](../entries/2026/2026-12/CR-20261207-234-requirements-index.md)。
