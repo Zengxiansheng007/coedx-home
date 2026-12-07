@@ -11,7 +11,7 @@ SPEC = importlib.util.spec_from_file_location("upgrade_grill", SCRIPT)
 upgrade = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(upgrade)
 
-ENTRY = b'---\nname: grill-with-docs\n---\n\nCall the Skill tool twice, for "grilling" and "domain-modeling".\n'
+ENTRY = b'---\nname: grill-with-docs\ndescription: Run the interview\n---\n\nCall the Skill tool twice, for "grilling" and "domain-modeling".\n'
 TARGET = "../../skill-extensions/grill-with-docs-coverage/extension.md"
 BLOCK = f"<!-- grill-coverage:integration:start -->\nRead [coverage]({TARGET})\n<!-- grill-coverage:integration:end -->"
 PIN = "1" * 40
@@ -106,6 +106,18 @@ class UpgradeTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "dependency"):
             self.apply()
         self.assertEqual(receipt.read_bytes(), initial)
+
+    def test_known_calls_with_wrong_entry_metadata_preserve_previous_version(self):
+        self.apply()
+        paths = [self.area / ".grill-upgrade.json", self.area / ".agents/skills" / upgrade.ENTRY]
+        before = [p.read_bytes() for p in paths]
+        for header in (b"name: [", b"name: different-skill", b"description: ''", b"description: [invalid]"):
+            with self.subTest(header=header):
+                original = b"name: grill-with-docs" if header.startswith(b"name:") else b"description: Run the interview"
+                self.package[upgrade.ENTRY] = ENTRY.replace(original, header)
+                with self.assertRaisesRegex(ValueError, "entry"):
+                    upgrade.adopt(self.area, "2"*40, self.package, self.ext)
+                self.assertEqual([p.read_bytes() for p in paths], before)
 
     def test_unloadable_selected_helper_keeps_entry_receipt_and_prior_dependency(self):
         self.apply()

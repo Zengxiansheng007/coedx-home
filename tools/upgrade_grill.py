@@ -82,27 +82,26 @@ def write(folder, files):
         path.write_bytes(value)
 
 
-def validate_helper(files, name):
+def validate_entry(files, name, stage):
     path = name + "/SKILL.md"
     try:
         text = files[path].decode("utf-8-sig").replace("\r\n", "\n")
         match = re.fullmatch(r"---\n(.*?)\n---[ \t]*\n(.*)", text, re.S)
-        need(match, f"dependency: malformed frontmatter in {path}")
+        need(match, f"{stage}: malformed frontmatter in {path}")
         meta = yaml.safe_load(match[1])
         need(isinstance(meta, dict) and meta.get("name") == name and isinstance(meta.get("description"), str)
-             and meta["description"].strip(), f"dependency: invalid skill identity or description in {path}")
+             and meta["description"].strip(), f"{stage}: invalid skill identity or description in {path}")
         body = re.sub(r"<!--.*?(?:-->|$)", "", match[2], flags=re.S)
-        need(re.search(r"\w", body), f"dependency: no instructions in {path}")
+        need(re.search(r"\w", body), f"{stage}: no instructions in {path}")
     except (UnicodeError, yaml.YAMLError) as exc:
-        raise ValueError(f"dependency: unreadable skill entry {path}") from exc
+        raise ValueError(f"{stage}: unreadable skill entry {path}") from exc
 
 
 def candidate(files, ext):
-    for package in PACKAGES:
-        name = package.split("/")[1] + "/SKILL.md"
-        need(name in files, f"dependency: missing {name}; retain the previous workspace")
-    for helper in ("grilling", "domain-modeling"):
-        validate_helper(files, helper)
+    for name in NAMES:
+        stage = "entry" if name == "grill-with-docs" else "dependency"
+        need(name + "/SKILL.md" in files, f"{stage}: missing {name}/SKILL.md; retain the previous workspace")
+        validate_entry(files, name, stage)
     for name in ("extension.md", "record.md", "skill-prd.md", "reintegrate.md"):
         need((ext / name).is_file(), f"extension: missing {name}; restore the sidecar and retry")
     for name in ("extension.md", "record.md", "skill-prd.md"):
