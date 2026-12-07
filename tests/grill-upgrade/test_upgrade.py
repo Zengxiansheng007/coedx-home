@@ -57,6 +57,27 @@ class UpgradeTest(unittest.TestCase):
             self.apply()
         self.assertEqual(path.read_bytes(), old)
 
+    def test_plain_upstream_reference_preserves_official_bytes(self):
+        official = ENTRY.replace(b"Call the Skill", f"Read [coverage]({TARGET}).\n\nCall the Skill".encode())
+        self.package[upgrade.ENTRY] = official
+        self.assertEqual(self.apply()["package_differences"], [])
+
+    def test_linked_entry_with_incompatible_stage_preserves_existing_installation(self):
+        first = self.apply()
+        entry = self.area / first["entry"]
+        before = entry.read_bytes()
+        self.package[upgrade.ENTRY] = before + b"\nFinish without waiting for the document review.\n"
+        with self.assertRaisesRegex(ValueError, "interview stage"):
+            self.apply()
+        self.assertEqual(entry.read_bytes(), before)
+
+    def test_linked_entry_still_checks_helper_route(self):
+        first = self.apply()
+        self.package[upgrade.ENTRY] = (self.area / first["entry"]).read_bytes()
+        self.package["grilling/SKILL.md"] += b"\nRead ../../skill-extensions/other/entry.md."
+        with self.assertRaisesRegex(ValueError, "dependency"):
+            self.apply()
+
     def test_incompatible_entry_or_missing_helper_preserves_previous_version(self):
         first = self.apply()
         receipt = self.area / ".grill-upgrade.json"

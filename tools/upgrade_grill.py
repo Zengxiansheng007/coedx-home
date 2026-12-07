@@ -90,16 +90,20 @@ def candidate(files, ext):
     need(match, "entry: malformed frontmatter; retain the previous workspace")
     head, body = match.groups()
     link = "](" + TARGET + ")"
-    visible = re.sub(r"<!--.*?-->|^\s*```.*?^\s*```\s*$", "", body, flags=re.S | re.M)
-    if visible.count(link) == 1 and body.count(TARGET) == 1 and CALL in visible and visible.index(link) < visible.index(CALL):
-        return dict(files), "official-link"
-    need(body.strip() == CALL, "interview stage: unreviewed upstream entry or duplicate route; retain previous version and review its stages")
     # Do not inject a second route when a helper gains an extension or other loader.
     for name in ("grilling/SKILL.md", "domain-modeling/SKILL.md"):
         need(b"skill-extensions" not in files[name], f"dependency: inspect new extension route in {name} before updating")
     blocks = re.findall(BLOCK, (ext / "reintegrate.md").read_text(encoding="utf-8"), re.S)
     need(len(blocks) == 1 and blocks[0].count(link) == blocks[0].count(TARGET) == 1,
          "extension: cannot recover the single documented integration block")
+    # Reuse a recognized upstream route only when the *remaining* stages match.
+    # Seeing one good link somewhere in a revised workflow does not validate it.
+    normalized = body.replace("\r\n", "\n").strip()
+    instruction = r"(?:Read|Load|Apply)\s+\[[^\]\n]+\]\(" + re.escape(TARGET) + r"\)\.?"
+    route = re.escape(blocks[0]) + "|" + instruction
+    if re.fullmatch(r"(?:" + route + r")\s+" + re.escape(CALL), normalized):
+        return dict(files), "official-link"
+    need(normalized == CALL, "interview stage: unreviewed upstream entry or duplicate route; retain previous version and review its stages")
     eol = "\r\n" if "\r\n" in head else "\n"
     update = dict(files)
     update[ENTRY] = (head + blocks[0].replace("\n", eol) + eol * 2 + body).encode()
