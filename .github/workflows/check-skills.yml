@@ -23,6 +23,15 @@ jobs:
       - run: python -m pip install -r requirements-checks.txt
       - run: python -B tools/checks.py --output-dir .scratch/ci-verification
       - run: python -m pip install -r skills/ui-test/requirements.lock
+      - name: Check skill requirements and delivery tracking
+        run: |
+          python -B -m unittest discover -s tests -p "test_*.py"
+      - name: Check the human and Agent documents
+        run: python -B -m unittest discover -s tests/grill-with-docs-coverage
+      - name: Check the isolated upstream upgrade
+        run: python -B -m unittest discover -s tests/grill-upgrade
+      - name: Check historical pilot relations and reader entries
+        run: python -B -m unittest discover -s tests -p test_skill_prd_pilot.py
       - name: Check Test Point Discovery
         run: python -B -m unittest discover -s tests/test-point-discovery
       - name: Check UI-Test case authoring and publication

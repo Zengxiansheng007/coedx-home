@@ -5,6 +5,8 @@ description: Use when turning a supplied Playwright recording or complete handwr
 
 # P0 authoring and batch clarification
 
+查阅本技能已确认的需求、适用条款、历史版本及其交付依据，请打开[需求索引](references/requirements-index.md)。
+
 从本批确认到首次交付，按[独立编写与双轴评审](references/independent-draft.md)交接给新编写者，主持两位独立评审员核对同版完整用例，再展示具体稿。P0 在聊天直接展示本版已选中的完整用例四列表文。
 
 更新某个产品的总功能测试用例时，先询问用户尚未指定的项目根、项目组和产品。按[产品总用例生成](references/product-case-map.md)调用固定程序，回读实际归属记录，并从总图的用例标题打开单例详情核对。模块已发布测试点时，从两图的模块节点核对同一正式分图。此入口消费已有生效版本。

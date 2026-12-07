@@ -24,6 +24,8 @@
 
 使用 `$ask-matt` 获取导航建议；使用 `$develop-system` 启动/恢复流程。它只调度，专业技能执行实现、测试与评审，完成后回流调度器。没有后台唤醒或宿主完成钩子。
 
+直接复制完整的 `skill-packages/grill-with-docs` 时，入口能从包内读取访谈规则。项目原入口和分发包的运行副本由 `python -B tools/sync_grill_extension.py` 从 `skill-extensions/grill-with-docs-coverage/` 同步。维护者只编辑包外原件，并随同一次交付更新两个副本。独立复制包仍须按入口要求配置既有辅助技能。
+
 直接调用 grill-with-docs：澄清 → 保存需求文档 → 用户确认当前版本 → 展示 to-spec / implement → 等待用户选择。受管根访谈回流后，由 develop-system 按明确条件自动选路。
 
 在具体开发项目首次使用时，调用 `$setup-matt-pocock-skills` 配置该项目；GitHub 凭据保留在用户本机或连接器中。

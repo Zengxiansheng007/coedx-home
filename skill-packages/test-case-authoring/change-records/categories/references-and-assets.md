@@ -678,3 +678,15 @@ CR-20261115-010: Document versioned source bindings and historical retention. De
 - Impact: 生效用例和既有详情继续可读。
 - Validation: 双顺序、公有入口、冲突保护及既有发布回归。
 - Detail record: [CR-20261130-208](../entries/2026/2026-11/CR-20261130-208-module-links.md)
+
+### CR-20261207-234 - 需求索引
+
+技能入口、来源版本、确认交接与可复现的回归见[变更详情](../entries/2026/2026-12/CR-20261207-234-requirements-index.md)。
+
+### CR-20261207-235 - 单个安装包的需求索引
+
+安装者可核对本包版本、公开来源与各阶段交付依据。查看[文件变更及验证](../entries/2026/2026-12/CR-20261207-235-installed-index.md)。
+
+### CR-20261207-240 - 历史试点登记
+
+登记受限原版的位置标识和回查过的实施规格。逐项关系及两个技能入口由回归检查覆盖。[变更详情](../entries/2026/2026-12/CR-20261207-240-historic-pilot.md)。

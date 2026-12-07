@@ -67,3 +67,11 @@ CR004、CR005及CR006当前为validated，整体为validated-candidate。父规�
 验证摘要为7b2已完成技术结果，历史pending/失败及d07记录沿用原身份。完整证据、版本/hash、条件裁定和未验边界见[CR006当前技术详情](entries/2026/2026-11/CR-20261110-006-shared-feedback-definition.md#current-technical-status-at-7b2a44b5)。
 
 - [CR-20261130-205](entries/2026/2026-11/CR-20261130-205-product-target.md) 校验测试点总图位置。
+
+- [CR-20261207-234](entries/2026/2026-12/CR-20261207-234-requirements-index.md)　确认稿、适用范围及条款历史。
+
+### CR-20261207-235 - 单个安装包的需求索引
+
+安装者可核对本包版本、公开来源与各阶段交付依据。查看[文件变更及验证](entries/2026/2026-12/CR-20261207-235-installed-index.md)。
+
+- [CR-20261207-240](entries/2026/2026-12/CR-20261207-240-historic-pilot.md)　试点确认版索引及旧稿逐对比对。

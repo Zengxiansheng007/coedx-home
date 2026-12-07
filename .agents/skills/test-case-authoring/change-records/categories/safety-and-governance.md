@@ -148,3 +148,7 @@ Track source semantics and technical handoff changes in this category.
 - Impact: 生效用例和既有详情继续可读。
 - Validation: 双顺序、公有入口、冲突保护及既有发布回归。
 - Detail record: [CR-20261130-208](../entries/2026/2026-11/CR-20261130-208-module-links.md)
+
+### CR-20261207-235 - 单个安装包的需求索引
+
+安装者可核对本包版本、公开来源与各阶段交付依据。查看[文件变更及验证](../entries/2026/2026-12/CR-20261207-235-installed-index.md)。

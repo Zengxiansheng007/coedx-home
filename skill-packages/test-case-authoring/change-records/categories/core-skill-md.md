@@ -395,3 +395,7 @@ final-inspection.json under the local task evidence root, outside this repositor
 - Impact: 生效用例和既有详情继续可读。
 - Validation: 双顺序、公有入口、冲突保护及既有发布回归。
 - Detail record: [CR-20261130-208](../entries/2026/2026-11/CR-20261130-208-module-links.md)
+
+### CR-20261207-234 - 需求索引
+
+技能入口、来源版本、确认交接与可复现的回归见[变更详情](../entries/2026/2026-12/CR-20261207-234-requirements-index.md)。

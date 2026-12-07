@@ -1,0 +1,59 @@
+{
+  "runs": [
+    {
+      "revision": "7739eaed7f8f3915437a8def198a6d0d7206dbc7",
+      "result": "created"
+    },
+    {
+      "revision": "3e16bfae7f8810fc16e49adce5e7fe0773c79762",
+      "result": "upgraded"
+    },
+    {
+      "revision": "3e16bfae7f8810fc16e49adce5e7fe0773c79762",
+      "result": "unchanged"
+    }
+  ],
+  "changed_between_official_commits": [
+    "skills/engineering/domain-modeling/ADR-FORMAT.md",
+    "skills/engineering/domain-modeling/GLOSSARY-FORMAT.md",
+    "skills/engineering/domain-modeling/SKILL.md",
+    "skills/productivity/grilling/SKILL.md"
+  ],
+  "installed": {
+    "schema": 1,
+    "repository": "https://github.com/mattpocock/skills.git",
+    "revision": "3e16bfae7f8810fc16e49adce5e7fe0773c79762",
+    "entry": ".agents/skills/grill-with-docs/SKILL.md",
+    "route": "restore-existing-block",
+    "package_differences": [
+      "grill-with-docs/SKILL.md"
+    ],
+    "official_sha256": {
+      "domain-modeling/ADR-FORMAT.md": "76f8be226ec34c6dbc298f6cdecade75f012b30001ff13cf0ca3a620761656b4",
+      "domain-modeling/GLOSSARY-FORMAT.md": "479bb4d9cae0ef5cca8fa23ffb5ed5b1b93b41490878315551ceb0c727146cb6",
+      "domain-modeling/SKILL.md": "d0ad21ef16c6d77ef309b24916c4a0fa38f54fed61b9ec07d31e6f26ac967092",
+      "domain-modeling/agents/openai.yaml": "f6bf2aa996c6e6f53fdd0708e18a0d16a56aed8322cca59fedbe3c0d2c75f06b",
+      "grill-with-docs/SKILL.md": "7de372c13488f1ee96cc11cd8907b56b6809cc93eef776eeddd37de6b6cbe3fe",
+      "grill-with-docs/agents/openai.yaml": "94cd0ab161fb468a836349f5ed482ba58ce8e709a05c57ce533d739dbd35cca9",
+      "grilling/SKILL.md": "14aa5e1d1e8c7b39d2e6a035a330b704c509304130a9f512c15b64a1b016c8fd",
+      "grilling/agents/openai.yaml": "1411d7df7d99b7e621a1ff8283c8133cc2464be63d064e52d8ce169c6800ee9b"
+    },
+    "installed_sha256": {
+      "domain-modeling/ADR-FORMAT.md": "76f8be226ec34c6dbc298f6cdecade75f012b30001ff13cf0ca3a620761656b4",
+      "domain-modeling/GLOSSARY-FORMAT.md": "479bb4d9cae0ef5cca8fa23ffb5ed5b1b93b41490878315551ceb0c727146cb6",
+      "domain-modeling/SKILL.md": "d0ad21ef16c6d77ef309b24916c4a0fa38f54fed61b9ec07d31e6f26ac967092",
+      "domain-modeling/agents/openai.yaml": "f6bf2aa996c6e6f53fdd0708e18a0d16a56aed8322cca59fedbe3c0d2c75f06b",
+      "grill-with-docs/SKILL.md": "44a0a4b31e9206bc958a76822c288f68f9fc34a558048e8d2d59704d2c9a430a",
+      "grill-with-docs/agents/openai.yaml": "94cd0ab161fb468a836349f5ed482ba58ce8e709a05c57ce533d739dbd35cca9",
+      "grilling/SKILL.md": "14aa5e1d1e8c7b39d2e6a035a330b704c509304130a9f512c15b64a1b016c8fd",
+      "grilling/agents/openai.yaml": "1411d7df7d99b7e621a1ff8283c8133cc2464be63d064e52d8ce169c6800ee9b"
+    },
+    "result": "unchanged"
+  },
+  "independent_checks": {
+    "official_files_compared": 8,
+    "exact_single_block_removed_restores_official_bytes": true,
+    "extension_record_format_validator_reachable": true
+  },
+  "scope": "Official tree and on-disk original entry; no live interview, managed return or global installation in this check."
+}

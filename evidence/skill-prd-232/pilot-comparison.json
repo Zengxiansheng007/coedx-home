@@ -1,0 +1,128 @@
+{
+  "topic_id": "test-authoring-modes-and-evidence",
+  "original_sha256_before": "a7d8b5e8ed1d37fadc0dd5ae31a0955d87e0eae5d328153086bc53d72d38b1c0",
+  "original_sha256_after": "a7d8b5e8ed1d37fadc0dd5ae31a0955d87e0eae5d328153086bc53d72d38b1c0",
+  "reviewed_snapshot_sha256": "724981f313b4b85412671f7516e8e0d466a61fd872b9f31f1c6dbd592772a4b0",
+  "split_sha256": "ca3a62e13a6f668a62b2be27a9f1d1f76940820f5ebb9bd1d4afeba5636e916e",
+  "split_status": "pending-review",
+  "original": {
+    "requirement_ids": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004",
+      "REQ-005",
+      "REQ-006",
+      "REQ-007",
+      "REQ-008",
+      "REQ-009",
+      "REQ-010",
+      "REQ-011",
+      "REQ-012"
+    ],
+    "requirements_by_acceptance": {
+      "AC-001": [
+        "REQ-001"
+      ],
+      "AC-002": [
+        "REQ-002"
+      ],
+      "AC-003": [
+        "REQ-003"
+      ],
+      "AC-004": [
+        "REQ-004"
+      ],
+      "AC-005": [
+        "REQ-005"
+      ],
+      "AC-006": [
+        "REQ-005",
+        "REQ-006"
+      ],
+      "AC-007": [
+        "REQ-007",
+        "REQ-008"
+      ],
+      "AC-008": [
+        "REQ-003",
+        "REQ-008",
+        "REQ-010"
+      ],
+      "AC-009": [
+        "REQ-009",
+        "REQ-010"
+      ],
+      "AC-010": [
+        "REQ-010"
+      ],
+      "AC-011": [
+        "REQ-009",
+        "REQ-011"
+      ],
+      "AC-012": [
+        "REQ-012"
+      ]
+    }
+  },
+  "split": {
+    "requirement_ids": [
+      "REQ-001",
+      "REQ-002",
+      "REQ-003",
+      "REQ-004",
+      "REQ-005",
+      "REQ-006",
+      "REQ-007",
+      "REQ-008",
+      "REQ-009",
+      "REQ-010",
+      "REQ-011",
+      "REQ-012"
+    ],
+    "requirements_by_acceptance": {
+      "AC-001": [
+        "REQ-001"
+      ],
+      "AC-002": [
+        "REQ-002"
+      ],
+      "AC-003": [
+        "REQ-003"
+      ],
+      "AC-004": [
+        "REQ-004"
+      ],
+      "AC-005": [
+        "REQ-005"
+      ],
+      "AC-006": [
+        "REQ-005",
+        "REQ-006"
+      ],
+      "AC-007": [
+        "REQ-007",
+        "REQ-008"
+      ],
+      "AC-008": [
+        "REQ-003",
+        "REQ-008",
+        "REQ-010"
+      ],
+      "AC-009": [
+        "REQ-009",
+        "REQ-010"
+      ],
+      "AC-010": [
+        "REQ-010"
+      ],
+      "AC-011": [
+        "REQ-009",
+        "REQ-011"
+      ],
+      "AC-012": [
+        "REQ-012"
+      ]
+    }
+  }
+}

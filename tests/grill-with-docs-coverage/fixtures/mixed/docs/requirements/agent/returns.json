@@ -1,0 +1,69 @@
+{
+  "format_version": "1.0",
+  "human_prd": {
+    "document_id": "counter-returns-and-weekly-report",
+    "content_version": "v0.1",
+    "path": "../returns.md",
+    "status_ref": "../returns.md#document-status",
+    "sha256": "e386bc7176e08dcdd264a7930991101451be2d3c69d927aa3e0cb09bcf889219"
+  },
+  "checks": [
+    {
+      "check_id": "weekly-summary",
+      "requirement_refs": [
+        "../returns.md#req-004"
+      ],
+      "acceptance_refs": [
+        "../returns.md#ac-004"
+      ],
+      "inputs": [
+        "可分辨所属周和受理状态的样例退件",
+        "整理周报的请求"
+      ],
+      "method": [
+        "分开标记本周与上周样例，再把周报各组与样例对照。判定口径见所引验收段。"
+      ],
+      "capture": [
+        "请求原文、样例记录及生成的周报"
+      ]
+    },
+    {
+      "check_id": "shared-status-name",
+      "requirement_refs": [
+        "../returns.md#req-003",
+        "../returns.md#req-004"
+      ],
+      "acceptance_refs": [
+        "../returns.md#ac-003"
+      ],
+      "inputs": [
+        "同一笔本周退件在页面的状态显示和在周报中的分组"
+      ],
+      "method": [
+        "用同一笔样例关联页面读值与周报组名，逐字比对并记录差异。"
+      ],
+      "capture": [
+        "所用工单号、页面状态读值及周报组名"
+      ]
+    },
+    {
+      "check_id": "single-inquiry",
+      "requirement_refs": [
+        "../returns.md#req-005"
+      ],
+      "acceptance_refs": [
+        "../returns.md#ac-005"
+      ],
+      "inputs": [
+        "一笔可查询的样例工单",
+        "包含时间词的单笔查询请求"
+      ],
+      "method": [
+        "记录发出请求后实际进入的流程和返回内容，按所引验收段判断。"
+      ],
+      "capture": [
+        "查询请求、实际流程和所见结果"
+      ]
+    }
+  ]
+}
