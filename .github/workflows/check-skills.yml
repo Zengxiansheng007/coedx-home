@@ -26,8 +26,10 @@ jobs:
       - name: Check skill requirements and delivery tracking
         run: |
           python -B -m unittest discover -s tests -p "test_*.py"
-          python -B -m unittest discover -s tests/grill-with-docs-coverage
-          python -B -m unittest discover -s tests/grill-upgrade
+      - name: Check the human and Agent documents
+        run: python -B -m unittest discover -s tests/grill-with-docs-coverage
+      - name: Check the isolated upstream upgrade
+        run: python -B -m unittest discover -s tests/grill-upgrade
       - name: Check Test Point Discovery
         run: python -B -m unittest discover -s tests/test-point-discovery
       - name: Check UI-Test case authoring and publication
