@@ -36,4 +36,4 @@ python tools/requirement_index.py confirm --repo <source-checkout> --packet <pri
 - 已知来源位置或权限不足时保留缺口。只能写已获准的源码工作树；安装目录不作为重试目的地。相同确认可重放，发生源码保存中断后，修复原因并重放原交接。不会创建远端对象。
 - 各技能以 `references/requirements-index.json` 为登记数据，`references/requirements-index.md` 为生成的读者入口。只在正常源码交付时同步包镜像。不要手工分别写两份结论。
 
-仓库回执适配器通过 `tools.requirement_index.load_index(repo, skill)` 读取，按 `topic_id` 和 `version` 找到版本，在自己的真实回执处理完成后调用 `save_index(repo, skill, index)`。首次登记的 `deliveries` 为空。状态、版本、适用条款及原件均与远端交付证据分开。读者可直接从技能说明进入生成页。
+首次确认的 `deliveries` 为空。远端回执适配器使用 `tools.delivery_receipt.reconcile` 登记。它先在私有位置保存回执，再按技能串行化源码索引更新，并在中断后补记。规格发布者按 [to-spec 的回执交接](../../.agents/skills/to-spec/references/publication-receipt.md) 从实际创建结果或只读回查进入登记。需求确认状态、适用条款和原件仍与交付证据分列。

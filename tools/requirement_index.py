@@ -1,5 +1,6 @@
 """Maintain the reader index in a source checkout. Never contacts a remote service."""
 import argparse
+import html
 import hashlib
 import json
 import os
@@ -50,6 +51,15 @@ def load_index(repo, skill):
     return index
 
 
+def delivery_link(record):
+    title = re.sub(r"([\\\[\]*_\x60~])", r"\\\1", html.escape(record["title"], quote=False))
+    link = f"[{title}]({record['url']})"
+    if "repository" in record and "kind" in record:
+        kind = "议题" if record["kind"] == "issue" else "PR"
+        return f"{link}　{record['repository']} {kind} #{record['number']}"
+    return link
+
+
 def render_index(index):
     lines = ["# 需求索引", "", "本页由同目录 JSON 生成，随技能版本交付。需求确认与交付证据分别列示。", ""]
     if not index["versions"]:
@@ -74,7 +84,7 @@ def render_index(index):
         lines += ["", "### 现有变更依据", ""]
         lines.extend([f"- [{r['id']}]({r['path']})" for r in item["change_records"]] or ["尚无已登记的变更依据。"])
         lines += ["", "### 实施规格与交付证据", ""]
-        lines.extend([f"- [{r['title']}]({r['url']})　{r['state']}" for r in item["deliveries"]]
+        lines.extend([f"- {delivery_link(r)}　{r['state']}" for r in item["deliveries"]]
                      or ["尚无已登记的远端规格或 PR。"])
         lines.append("")
     return "\n".join(lines).rstrip() + "\n"
