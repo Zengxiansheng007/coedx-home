@@ -2,6 +2,9 @@
 import importlib.util
 import re
 import shlex
+import subprocess
+import sys
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -46,6 +49,48 @@ class UpgradeTest(unittest.TestCase):
         result = upgrade.adopt(target, args[args.index("--revision") + 1], self.package, self.ext)
         self.assertEqual(result["result"], "created")
         self.assertTrue((target / result["entry"]).is_file())
+
+    @unittest.skipUnless(sys.platform == "win32", "Windows short directory aliases")
+    def test_quickstart_with_real_short_sidecar_and_project_parent(self):
+        from ctypes import create_unicode_buffer, windll
+        parent = Path(self.temp.name) / "Long quickstart project folder"
+        parent.mkdir()
+        source = parent / "Long extension directory"
+        self.ext.rename(source)
+
+        def short(path):
+            buffer = create_unicode_buffer(32768)
+            self.assertGreater(windll.kernel32.GetShortPathNameW(str(path), buffer, len(buffer)), 0)
+            if Path(buffer.value) == path.resolve():
+                self.skipTest("8.3 aliases disabled on this volume")
+            return Path(buffer.value)
+
+        doc = (SCRIPT.parents[1] / "docs/development/grill-official-upgrade.md").read_text("utf8")
+        cmd = shlex.split(re.search(r"^python tools/upgrade_grill[.]py .*", doc, re.M)[0])
+        target = short(parent) / cmd[cmd.index("--isolation") + 1]
+        rev = cmd[cmd.index("--revision") + 1]
+        self.assertTrue(target.resolve().is_relative_to(parent.resolve()))
+        self.assertEqual(upgrade.adopt(target, rev, self.package, short(source))["result"], "created")
+        self.assertEqual(upgrade.adopt(target, rev, self.package, short(source))["result"], "unchanged")
+
+    def test_redirected_child_in_sidecar_cannot_be_staged(self):
+        outside = Path(self.temp.name) / "outside"
+        outside.mkdir()
+        (outside / "private.md").write_text("outside", encoding="utf8")
+        redirect = self.ext / "nested"
+        if os.name == "nt":
+            subprocess.run(["cmd", "/c", "mklink", "/J", str(redirect), str(outside)], capture_output=True, check=True)
+        else:
+            redirect.symlink_to(outside, target_is_directory=True)
+        try:
+            with self.assertRaisesRegex(ValueError, "redirected"):
+                self.apply()
+            self.assertFalse(self.area.exists())
+        finally:
+            if os.name == "nt":
+                redirect.rmdir()
+            else:
+                redirect.unlink()
 
     def test_original_command_after_same_upgrade_twice(self):
         first = self.apply()

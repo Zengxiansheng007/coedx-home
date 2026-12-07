@@ -11,9 +11,9 @@ import tempfile
 import yaml
 
 if __package__ in (None, "") and __name__ == "__main__":
-    from local_paths import unredirected
+    from local_paths import redirected, unredirected
 else:
-    from tools.local_paths import unredirected
+    from tools.local_paths import redirected, unredirected
 
 REPO = "https://github.com/mattpocock/skills.git"
 PACKAGES = ("engineering/grill-with-docs", "engineering/domain-modeling", "productivity/grilling")
@@ -63,9 +63,10 @@ def official(revision, cache):
 
 
 def snapshot(folder):
+    folder = unredirected(folder)
     data = {}
     for p in folder.rglob("*"):
-        need(p.resolve() == p.absolute(), f"isolation: redirected file {p.name}")
+        need(not redirected(p), f"isolation: redirected file {p.name}")
         if p.is_file():
             data[p.relative_to(folder).as_posix()] = p.read_bytes()
     return data
@@ -103,11 +104,11 @@ def candidate(files, ext):
         need(name + "/SKILL.md" in files, f"{stage}: missing {name}/SKILL.md; retain the previous workspace")
         validate_entry(files, name, stage)
     for name in ("extension.md", "record.md", "skill-prd.md", "reintegrate.md"):
-        need((ext / name).is_file(), f"extension: missing {name}; restore the sidecar and retry")
+        need(name in ext, f"extension: missing {name}; restore the sidecar and retry")
     for name in ("extension.md", "record.md", "skill-prd.md"):
-        doc = (ext / name).read_text(encoding="utf-8")
+        doc = ext[name].decode("utf-8").replace("\r\n", "\n")
         for linked in re.findall(r"\]\(([^\s()/#:]+\.(?:md|py|json))\)", doc):
-            need((ext / linked).is_file(), f"extension: {name} cannot open {linked}; restore the sidecar and retry")
+            need(linked in ext, f"extension: {name} cannot open {linked}; restore the sidecar and retry")
     text = files[ENTRY].decode("utf-8")
     match = re.fullmatch(r"(---\r?\n.*?\r?\n---\r?\n(?:\r?\n)?)(.*)", text, re.S)
     need(match, "entry: malformed frontmatter; retain the previous workspace")
@@ -116,7 +117,7 @@ def candidate(files, ext):
     # Do not inject a second route when a helper gains an extension or other loader.
     for name in ("grilling/SKILL.md", "domain-modeling/SKILL.md"):
         need(b"skill-extensions" not in files[name], f"dependency: inspect new extension route in {name} before updating")
-    blocks = re.findall(BLOCK, (ext / "reintegrate.md").read_text(encoding="utf-8"), re.S)
+    blocks = re.findall(BLOCK, ext["reintegrate.md"].decode("utf-8").replace("\r\n", "\n"), re.S)
     need(len(blocks) == 1 and blocks[0].count(link) == blocks[0].count(TARGET) == 1,
          "extension: cannot recover the single documented integration block")
     # Reuse a recognized upstream route only when the *remaining* stages match.
@@ -141,15 +142,14 @@ def adopt(area, revision, source, extension):
     skills = home / "skills"
     sidecar = home / "skill-extensions/grill-with-docs-coverage"
     if existing:
-        need(receipt.is_file() and all(p.resolve() == p for p in (receipt, home, skills, sidecar)), "isolation: use a new directory or an existing upgrade workspace")
+        need(receipt.is_file() and not any(redirected(p) for p in (home, receipt, skills, sidecar.parent, sidecar)), "isolation: use a new directory or an existing upgrade workspace")
         old = json.loads(receipt.read_text(encoding="utf-8"))
         installed_files = {}
         for name in NAMES:
-            need((skills / name).resolve() == skills / name, f"isolation: redirected package {name}")
             installed_files.update({name + "/" + k: v for k, v in snapshot(skills / name).items()})
         need(old.get("schema") == 1 and hashes(installed_files) == old.get("installed_sha256"),
              "isolation: installed skills changed; preserve this workspace and use a fresh one")
-    ext = sidecar if existing else extension
+    ext = snapshot(sidecar if existing else extension)
     installed, mode = candidate(source, ext)
     differences = sorted(k for k in source if source[k] != installed[k])
     result = {"schema": 1, "repository": REPO, "revision": revision,
@@ -167,7 +167,7 @@ def adopt(area, revision, source, extension):
         next_receipt = next_area / RECEIPT
         next_receipt.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         if not existing:
-            write(next_area / ".agents/skill-extensions/grill-with-docs-coverage", snapshot(ext))
+            write(next_area / ".agents/skill-extensions/grill-with-docs-coverage", ext)
             next_area.rename(area)
         else:
             replaced = []

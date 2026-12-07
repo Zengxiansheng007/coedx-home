@@ -12,6 +12,12 @@ import sys
 import tempfile
 from urllib.parse import quote
 
+if __package__:
+    from .local_paths import redirected, unredirected
+else:
+    from local_paths import redirected, unredirected
+
+
 SOURCE_DIRS = {
     "test-point-discovery": "skills/test-point-discovery",
     "test-case-authoring": ".agents/skills/test-case-authoring",
@@ -57,13 +63,13 @@ def _root(repo, skill):
     repo = Path(repo).resolve(strict=True)
     require((repo / ".git").exists() and skill in SOURCE_DIRS, "a supported source checkout is required")
     _source_checkout(repo, skill)
-    target = repo / SOURCE_DIRS[skill]
-    require(target.resolve() == target and (target / "SKILL.md").is_file(), "missing or redirected source skill")
+    target = unredirected(repo / SOURCE_DIRS[skill])
+    require(not redirected(target / "SKILL.md") and (target / "SKILL.md").is_file(), "missing or redirected source skill")
     refs = target / "references"
-    require(refs.resolve() == refs and refs.is_dir(), "missing or redirected references")
+    require(not redirected(refs) and refs.is_dir(), "missing or redirected references")
     for ext in (".json", ".md"):
         doc = refs / (STEM + ext)
-        require(doc.resolve() == doc, "redirected index")
+        require(not redirected(doc), "redirected index")
     return target
 
 
@@ -115,7 +121,7 @@ def package_revision(folder, index_data=None):
         rel = path.relative_to(folder)
         if "__pycache__" in rel.parts or path.suffix == ".pyc" or rel.as_posix() == f"references/{STEM}.md":
             continue
-        require(not path.is_symlink() and path.resolve() == path.absolute(), "redirected package entry")
+        require(not redirected(path), "redirected package entry")
         if not path.is_file():
             continue
         data = index_data if index_data is not None and rel.as_posix() == f"references/{STEM}.json" else path.read_bytes()
