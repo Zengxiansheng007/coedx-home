@@ -8,6 +8,7 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 |---|---|---|---|---|---|
+| 2026-12-07 | CR-20261207-239 | 受管交还 | changed | 在原记录契约中说明何时交还独立结果或受管结果。 | validated |
 | 2026-12-07 | CR-20261207-233 | 格式及材料 | changed | 保留既有三路分流，增加可移植说明与主题及状态核对办法。 | validated |
 
 ## Detailed Records
@@ -20,3 +21,10 @@
 - Why 与 Impact 见详情对应的小节。
 - Validation 涵盖原入口链、历史三类样例和无效引用场景。
 - [完整记录](../entries/2026/2026-12/CR-20261207-233-original-entry.md)
+
+### CR-20261207-239 受管访谈回传
+
+- Section changed 为受管双稿交付。
+- Before 升级后的通用结果可能缺少接收端需要的访谈声明。
+- After 与 Impact 为在原记录契约中说明何时交还独立结果或受管结果。
+- Why 和 Validation 见[完整记录](../entries/2026/2026-12/CR-20261207-239-managed-return.md)。

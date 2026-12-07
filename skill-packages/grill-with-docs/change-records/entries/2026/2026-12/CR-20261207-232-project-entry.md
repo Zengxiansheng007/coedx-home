@@ -28,7 +28,7 @@
 
 ## Validation Evidence
 
-tests/grill-with-docs-coverage/test_reader.py 的入口测试在修复前分别复现三个入口缺少覆盖引用。修复后从项目目录、包镜像及新临时项目中独立复制的包读取同一组资产，逐文件比对实际字节。tests/grill-upgrade 验证助手无法加载时保留旧版。未进行外部发布。
+tests/grill-with-docs-coverage/test_reader.py 的入口测试在修复前分别复现三个入口缺少覆盖引用。修复后从项目目录、包镜像及新临时项目中独立复制的包读取同一组资产，逐文件比对实际字节。tests/grill-upgrade 验证助手无法加载时保留旧版。已从合入 #239 的源目录核对 12 个运行及变更资产的原始字节，包含实际受管交接脚本。项目镜像校验通过。对该技能目录的凭据模式扫描未发现匹配。通用 create-skill 检查器的既有五项提示仍需单独评审，涉及描述、章节命名和两个已经由同级 develop-system 提供的引用；此次没有新增变更记录提示，也未进行外部发布。
 
 ## Safety And Privacy
 
