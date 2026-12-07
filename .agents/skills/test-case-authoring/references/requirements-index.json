@@ -1,5 +1,176 @@
 {
   "schema_version": 1,
   "skill": "test-case-authoring",
-  "versions": []
+  "versions": [
+    {
+      "topic_id": "test-authoring-modes-and-evidence",
+      "version": "v0.1",
+      "source": {
+        "visibility": "restricted",
+        "id": "ui-test-authoring-v01-archive",
+        "sha256": "a7d8b5e8ed1d37fadc0dd5ae31a0955d87e0eae5d328153086bc53d72d38b1c0"
+      },
+      "clauses": [
+        {
+          "id": "REQ-001",
+          "anchor": "scope",
+          "status": "active"
+        },
+        {
+          "id": "REQ-002",
+          "anchor": "scope",
+          "status": "active"
+        },
+        {
+          "id": "REQ-003",
+          "anchor": "scope",
+          "status": "active"
+        },
+        {
+          "id": "REQ-004",
+          "anchor": "scope",
+          "status": "active"
+        },
+        {
+          "id": "REQ-005",
+          "anchor": "p1",
+          "status": "active"
+        },
+        {
+          "id": "REQ-006",
+          "anchor": "p1",
+          "status": "active"
+        },
+        {
+          "id": "REQ-007",
+          "anchor": "review",
+          "status": "active"
+        },
+        {
+          "id": "REQ-008",
+          "anchor": "review",
+          "status": "active"
+        },
+        {
+          "id": "REQ-009",
+          "anchor": "review",
+          "status": "active"
+        },
+        {
+          "id": "REQ-010",
+          "anchor": "review",
+          "status": "active"
+        },
+        {
+          "id": "REQ-011",
+          "anchor": "review",
+          "status": "active"
+        },
+        {
+          "id": "REQ-012",
+          "anchor": "delivery",
+          "status": "active"
+        },
+        {
+          "id": "AC-001",
+          "anchor": "acceptance",
+          "status": "active"
+        },
+        {
+          "id": "AC-002",
+          "anchor": "acceptance",
+          "status": "active"
+        },
+        {
+          "id": "AC-003",
+          "anchor": "acceptance",
+          "status": "active"
+        },
+        {
+          "id": "AC-004",
+          "anchor": "acceptance",
+          "status": "active"
+        },
+        {
+          "id": "AC-005",
+          "anchor": "acceptance",
+          "status": "active"
+        },
+        {
+          "id": "AC-006",
+          "anchor": "acceptance",
+          "status": "active"
+        },
+        {
+          "id": "AC-007",
+          "anchor": "acceptance",
+          "status": "active"
+        },
+        {
+          "id": "AC-008",
+          "anchor": "acceptance",
+          "status": "active"
+        },
+        {
+          "id": "AC-009",
+          "anchor": "acceptance",
+          "status": "active"
+        },
+        {
+          "id": "AC-010",
+          "anchor": "acceptance",
+          "status": "active"
+        },
+        {
+          "id": "AC-011",
+          "anchor": "acceptance",
+          "status": "active"
+        },
+        {
+          "id": "AC-012",
+          "anchor": "acceptance",
+          "status": "active"
+        }
+      ],
+      "change_records": [],
+      "deliveries": [
+        {
+          "service": "github",
+          "repository": "zengxiansheng007/coedx-home",
+          "kind": "issue",
+          "number": 231,
+          "id": 6825189056,
+          "url": "https://github.com/Zengxiansheng007/coedx-home/issues/231",
+          "title": "测试点与功能用例的任务模式、现场取证和双轴评审增量规格 v0.1",
+          "state": "open",
+          "clauses": [
+            "AC-001",
+            "AC-002",
+            "AC-003",
+            "AC-004",
+            "AC-005",
+            "AC-006",
+            "AC-007",
+            "AC-008",
+            "AC-009",
+            "AC-010",
+            "AC-011",
+            "AC-012",
+            "REQ-001",
+            "REQ-002",
+            "REQ-003",
+            "REQ-004",
+            "REQ-005",
+            "REQ-006",
+            "REQ-007",
+            "REQ-008",
+            "REQ-009",
+            "REQ-010",
+            "REQ-011",
+            "REQ-012"
+          ]
+        }
+      ]
+    }
+  ]
 }

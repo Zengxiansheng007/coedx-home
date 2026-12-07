@@ -1,5 +1,7 @@
 """Maintain the reader index in a source checkout. Never contacts a remote service."""
+from contextlib import contextmanager
 import argparse
+import html
 import hashlib
 import json
 import os
@@ -48,6 +50,31 @@ def load_index(repo, skill):
     require(index["schema_version"] == 1 and index["skill"] == skill and isinstance(index["versions"], list),
             "wrong index identity or format")
     return index
+
+
+def delivery_link(record):
+    title = re.sub(r"([\\\[\]*_\x60~])", r"\\\1", html.escape(record["title"], quote=False))
+    link = f"[{title}]({record['url']})"
+    if "repository" in record and "kind" in record:
+        kind = "议题" if record["kind"] == "issue" else "PR"
+        return f"{link}　{record['repository']} {kind} #{record['number']}"
+    return link
+
+
+@contextmanager
+def _lock(path):
+    # A stable OS advisory lock is released on process death. Keep its inode across users of the lock.
+    key = hashlib.sha256(os.fsencode(os.path.normcase(str(path.resolve())))).hexdigest()
+    lock = Path(tempfile.gettempdir()) / ("coedx-requirement-" + key + ".lock")
+    with lock.open("a+b") as handle:
+        handle.seek(0)
+        if os.name == "nt":
+            import msvcrt
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        yield
 
 
 def safe_public_link(url):
@@ -127,7 +154,7 @@ def render_index(index, revision):
         for stage, label in (("release", "发布"), ("install", "安装")):
             evidence = [f"[{r['id']}]({r['url']})" for r in receipts if r["stage"] == stage]
             lines += [label + "　" + ("、".join(evidence) or "尚无已登记依据。"), ""]
-        lines.extend([f"- [{r['title']}]({r['url']})　{r['state']}" for r in item["deliveries"]]
+        lines.extend([f"- {delivery_link(r)}　{r['state']}" for r in item["deliveries"]]
                      or ["尚无已登记的远端规格或 PR。"])
         lines.append("")
     if index.get("link_checks"):
@@ -262,7 +289,8 @@ def main():
     args = parser.parse_args()
     try:
         if args.action == "refresh":
-            save_index(args.repo, args.skill, load_index(args.repo, args.skill))
+            with _lock(_root(args.repo, args.skill) / "references" / (STEM + ".json")):
+                save_index(args.repo, args.skill, load_index(args.repo, args.skill))
             skills = [args.skill]
         else:
             skills = confirm(args.repo, json.loads(args.packet.read_text(encoding="utf-8-sig")), args.packet.resolve().parent)

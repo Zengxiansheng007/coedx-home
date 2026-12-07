@@ -1,11 +1,11 @@
 ---
 name: to-spec
-description: "Turn the current conversation into a spec and publish it to the project issue tracker: no interview, just synthesis of what you've already discussed."
+description: "Use when turning the current conversation into a spec for the project issue tracker, including registering an observed GitHub spec issue for confirmed Skill requirements."
 ---
 
 ## Codex执行约定
 
-按 [Codex统一执行协议](../develop-system/references/codex-runtime.md) 解析真实文件与使用实际工具。处于显式启动的 develop-system 流程内时，所有结果先回流总路由，辅助结果经检查后恢复父任务；流程外按本技能正文独立执行并交还调用方。
+按 [develop-system](../develop-system/SKILL.md) 所链接的 Codex 统一执行协议（`codex-runtime.md`） 解析真实文件与使用实际工具。处于显式启动的 develop-system 流程内时，所有结果先回流总路由，辅助结果经检查后恢复父任务；流程外按本技能正文独立执行并交还调用方。
 
 This skill takes the current conversation context and codebase understanding and produces a spec. Do NOT interview the user; just synthesize what you already know.
 
@@ -19,7 +19,17 @@ The issue tracker and triage label vocabulary should have been provided to you. 
 
 Check with the user that these seams match their expectations.
 
-3. Write the spec using the template below, then publish it to the project issue tracker. Apply the `ready-for-agent` triage label - no need for additional triage.
+3. Write the spec using the template below, keep its local source and publish to the project issue tracker only within the current authorization. Apply the `ready-for-agent` triage label when authorized.
+
+4. For a confirmed Skill requirement, after an actual GitHub issue creation or identity-specific readback, execute [规格发布回执交接](references/publication-receipt.md) before returning. Report the remote object and each source index result separately. A local draft keeps its local path. An unknown remote result requires readback before any registration or retry.
+
+## Validation
+
+For a local draft, return the project source path. After authorized publication, open the observed issue and verify that each indexed skill entry resolves to its title and URL. Report any pending reader separately.
+
+## Safety
+
+Use read-only identity checks when the outcome of a publish attempt is unknown. Never retry remote creation to repair a local index. Keep private responses outside distributed sources.
 
 <spec-template>
 

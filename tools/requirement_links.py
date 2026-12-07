@@ -41,9 +41,11 @@ def check_link(repo, skill, url, *, opener=None):
         error.close()
     except (OSError, HTTPException, URLError):
         pass
-    idx.setdefault("link_checks", {})[url] = {
-        "status":status, "http_status":http_status, "checked_at":datetime.now(timezone.utc).isoformat(timespec="seconds")}
-    ri.save_index(repo, skill, idx)
+    with ri._lock(ri._root(repo, skill) / "references" / (ri.STEM + ".json")):
+        idx = ri.load_index(repo, skill)
+        idx.setdefault("link_checks", {})[url] = {
+            "status":status, "http_status":http_status, "checked_at":datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        ri.save_index(repo, skill, idx)
     return status
 
 
