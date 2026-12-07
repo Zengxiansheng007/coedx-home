@@ -1,9 +1,9 @@
 # 在隔离项目升级原访谈命令
 
-从仓库根目录执行以下命令。目标是一个尚不存在的项目路径，或本工具以前建立的项目。选择完整的 Matt Pocock 官方提交号。工具只读获取该提交中的三个技能，不使用任何分支名作为版本。
+从仓库根目录执行以下命令。示例会在仓库的 .scratch 子目录中创建隔离项目。目标须为尚不存在的路径或本工具以前建立的项目。若同名目录已被其他项目占用，请换用另一个未占用的子目录。选择完整的 Matt Pocock 官方提交号。工具只读获取该提交中的三个技能，不使用任何分支名作为版本。
 
 ```powershell
-python tools/upgrade_grill.py --revision 3e16bfae7f8810fc16e49adce5e7fe0773c79762 --isolation ../interview-upgrade
+python tools/upgrade_grill.py --revision 3e16bfae7f8810fc16e49adce5e7fe0773c79762 --isolation .scratch/interview-upgrade
 ```
 
 首次创建项目时，工具把仓库内的包外扩展部署到项目的 `.agents/skill-extensions/grill-with-docs-coverage/`。以后在同一位置运行同一条命令，会核对现有包的摘要，沿用已有包外规则，更新原入口及其两项上游依赖。同版内容已一致时直接返回 `unchanged`。既有项目里的访谈文档与其他技能都留在原处。该命令不会安装到用户的全局技能目录。已有可信的官方 Git 对象库时可以加 `--objects <目录>` 进行离线重放。使用离线模式前请从官方记录独立核对提交身份。

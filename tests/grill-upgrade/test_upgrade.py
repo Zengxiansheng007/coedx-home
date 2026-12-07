@@ -1,5 +1,7 @@
 """Public upgrade operation, isolated from the network and installed skills."""
 import importlib.util
+import re
+import shlex
 import tempfile
 import unittest
 from pathlib import Path
@@ -33,6 +35,17 @@ class UpgradeTest(unittest.TestCase):
 
     def apply(self):
         return upgrade.adopt(self.area, PIN, self.package, self.ext)
+
+    def test_quickstart_target_creates_a_new_project(self):
+        doc = (SCRIPT.parents[1] / "docs/development/grill-official-upgrade.md").read_text("utf8")
+        command = re.search(r"^python tools/upgrade_grill[.]py .*", doc, re.M)[0]
+        args = shlex.split(command)
+        target = Path(self.temp.name) / args[args.index("--isolation") + 1]
+        self.assertTrue(target.resolve().is_relative_to(Path(self.temp.name).resolve()))
+        self.assertFalse(target.exists())
+        result = upgrade.adopt(target, args[args.index("--revision") + 1], self.package, self.ext)
+        self.assertEqual(result["result"], "created")
+        self.assertTrue((target / result["entry"]).is_file())
 
     def test_original_command_after_same_upgrade_twice(self):
         first = self.apply()
