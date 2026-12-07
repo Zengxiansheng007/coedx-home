@@ -50,13 +50,51 @@ def load_index(repo, skill):
     return index
 
 
-def render_index(index):
+def safe_public_link(url):
+    return isinstance(url, str) and bool(re.fullmatch(
+        r"https://github\.com/[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+/(?:blob/[0-9a-f]{40}/[a-zA-Z0-9./_%~-]+|(?:issues|pull)/[1-9]\d*|releases/tag/[a-zA-Z0-9_.-]+)",
+        url)) and ".." not in url.split("/") and not re.search(r"%2[ef]|%5c|%25", url, re.I)
+
+
+def package_revision(folder, index_data=None):
+    """Hash relative names and content; the derived page cannot hash itself."""
+    folder = Path(folder)
+    result = hashlib.sha256()
+    payload = sorted(folder.rglob("*"), key=lambda p: p.relative_to(folder).as_posix())
+    for path in payload:
+        rel = path.relative_to(folder)
+        if "__pycache__" in rel.parts or path.suffix == ".pyc" or rel.as_posix() == f"references/{STEM}.md":
+            continue
+        require(not path.is_symlink() and path.resolve() == path.absolute(), "redirected package entry")
+        if not path.is_file():
+            continue
+        data = index_data if index_data is not None and rel.as_posix() == f"references/{STEM}.json" else path.read_bytes()
+        if path.suffix.lower() in {".md", ".py", ".json", ".yaml", ".yml", ".txt"}:
+            data = data.replace(b"\r\n", b"\n")
+        result.update(rel.as_posix().encode("utf8") + b"\0" + hashlib.sha256(data).digest())
+    return result.hexdigest()
+
+
+def check_package(folder, skill):
+    folder = Path(folder)
+    idx = json.loads((folder / "references" / (STEM + ".json")).read_text(encoding="utf8"))
+    require(idx["schema_version"] == 1 and idx["skill"] == skill, "wrong installed index")
+    page = (folder / "references" / (STEM + ".md")).read_text(encoding="utf8")
+    require(render_index(idx, package_revision(folder)) == page, "stale installed requirement index")
+
+
+def render_index(index, revision):
     lines = ["# 需求索引", "", "本页由同目录 JSON 生成，随技能版本交付。需求确认与交付证据分别列示。", ""]
+    source_path = SOURCE_DIRS[index["skill"]]
+    lines += [f"技能包版本（内容 SHA-256）　`{revision}`", "",
+              f"[公开源码入口](https://github.com/Zengxiansheng007/coedx-home/tree/main/{source_path})（主分支入口，内容可能随后更新）。", ""]
     if not index["versions"]:
         lines.append("尚无已登记的确认版本。")
     for item in index["versions"]:
         src = item["source"]
         lines += [f"## {item['topic_id']} · {item['version']}", "", "需求状态　已确认", ""]
+        if src["visibility"] == "restricted":
+            require(set(src) == {"id", "visibility", "sha256"}, "restricted source contains undisclosable fields")
         if src["visibility"] == "public":
             lines.append(f"固定原稿　[{src['id']}]({src['url']})")
         else:
@@ -74,9 +112,31 @@ def render_index(index):
         lines += ["", "### 现有变更依据", ""]
         lines.extend([f"- [{r['id']}]({r['path']})" for r in item["change_records"]] or ["尚无已登记的变更依据。"])
         lines += ["", "### 实施规格与交付证据", ""]
+        pulls = [r for r in item["deliveries"] if r.get("kind") == "pull"]
+        labels = {"draft":"草稿", "open":"已打开", "closed":"已关闭", "merged":"已合并"}
+        def pr_ref(r):
+            return f"{r['repository']}#{r['number']}"
+        lines += ["PR　" + ("、".join(pr_ref(r) + " " + labels[r["state"]] for r in pulls) or "尚无已登记依据。"),
+                  "","合并　" + ("、".join(pr_ref(r) for r in pulls if r["state"] == "merged") or "尚无已登记依据。"), ""]
+        receipts = item.get("milestones", [])
+        for receipt in receipts:
+            require(set(receipt) == {"stage", "id", "url"} and receipt["stage"] in ("release", "install")
+                    and safe_public_link(receipt["url"]),
+                    "invalid disclosure-safe milestone receipt")
+            ident(receipt["id"])
+        for stage, label in (("release", "发布"), ("install", "安装")):
+            evidence = [f"[{r['id']}]({r['url']})" for r in receipts if r["stage"] == stage]
+            lines += [label + "　" + ("、".join(evidence) or "尚无已登记依据。"), ""]
         lines.extend([f"- [{r['title']}]({r['url']})　{r['state']}" for r in item["deliveries"]]
                      or ["尚无已登记的远端规格或 PR。"])
         lines.append("")
+    if index.get("link_checks"):
+        lines += ["", "### 已检查的历史链接", "",
+                  "匿名访问结果只说明当次能否打开地址。原交付记录及当时的状态仍保留。", ""]
+        for url, check in sorted(index["link_checks"].items()):
+            require(safe_public_link(url), "unsafe recorded link")
+            status = "可打开" if check["status"] == "reachable" else "未核实"
+            lines.append(f"- <{url}>　{status}（{check['checked_at']}，HTTP {check['http_status'] or '无响应'}）")
     return "\n".join(lines).rstrip() + "\n"
 
 
@@ -101,8 +161,9 @@ def _write(path, data):
 def save_index(repo, skill, index):
     root = _root(repo, skill) / "references"
     require(index["skill"] == skill and index["schema_version"] == 1, "invalid destination")
-    markdown = render_index(index)
-    _write(root / (STEM + ".json"), json.dumps(index, ensure_ascii=False, indent=2) + "\n")
+    data = json.dumps(index, ensure_ascii=False, indent=2) + "\n"
+    markdown = render_index(index, package_revision(root.parent, data.encode("utf8")))
+    _write(root / (STEM + ".json"), data)
     _write(root / (STEM + ".md"), markdown)
 
 
@@ -191,12 +252,20 @@ def confirm(repo, packet, private):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    cmd = parser.add_subparsers(dest="action", required=True).add_parser("confirm")
+    sub = parser.add_subparsers(dest="action", required=True)
+    refresh = sub.add_parser("refresh", help="regenerate the reader page from the current package and source index")
+    refresh.add_argument("--repo", type=Path, required=True)
+    refresh.add_argument("--skill", choices=SOURCE_DIRS, required=True)
+    cmd = sub.add_parser("confirm")
     cmd.add_argument("--repo", type=Path, required=True)
     cmd.add_argument("--packet", type=Path, required=True)
     args = parser.parse_args()
     try:
-        skills = confirm(args.repo, json.loads(args.packet.read_text(encoding="utf-8-sig")), args.packet.resolve().parent)
+        if args.action == "refresh":
+            save_index(args.repo, args.skill, load_index(args.repo, args.skill))
+            skills = [args.skill]
+        else:
+            skills = confirm(args.repo, json.loads(args.packet.read_text(encoding="utf-8-sig")), args.packet.resolve().parent)
     except (ValueError, OSError, KeyError, TypeError, AttributeError) as exc:
         # Paths, quotes and bodies may be private. Do not echo OS filenames.
         print(str(exc) if isinstance(exc, (ValueError, KeyError)) else type(exc).__name__, file=sys.stderr)

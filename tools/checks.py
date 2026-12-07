@@ -96,6 +96,7 @@ def main():
         ('verification-tests', [sys.executable, '-B', '-m', 'unittest', 'discover', '-s', str(ROOT / 'tools/verification'), '-p', 'test_*.py', '-v']),
         ('authoring-tests', [sys.executable, '-B', '-m', 'unittest', 'discover', '-s', str(ROOT / '.agents/skills/test-case-authoring/scripts'), '-p', 'test_*.py', '-v']),
         ('jmeter-writer-tests', [sys.executable, '-B', '-m', 'unittest', 'discover', '-s', str(ROOT / 'tests/jmeter-tps-writer'), '-v']),
+        ('installed-requirement-index', [sys.executable, '-B', '-m', 'unittest', 'discover', '-s', str(ROOT / 'tests'), '-p', 'test_installed_requirement_index.py', '-v']),
         ('skill-format', stage_command('format')),
         ('registry', stage_command('registry')),
         ('copies', stage_command('copies')),

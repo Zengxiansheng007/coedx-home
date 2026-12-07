@@ -37,3 +37,13 @@ python tools/requirement_index.py confirm --repo <source-checkout> --packet <pri
 - 各技能以 `references/requirements-index.json` 为登记数据，`references/requirements-index.md` 为生成的读者入口。只在正常源码交付时同步包镜像。不要手工分别写两份结论。
 
 仓库回执适配器通过 `tools.requirement_index.load_index(repo, skill)` 读取，按 `topic_id` 和 `version` 找到版本，在自己的真实回执处理完成后调用 `save_index(repo, skill, index)`。首次登记的 `deliveries` 为空。状态、版本、适用条款及原件均与远端交付证据分开。读者可直接从技能说明进入生成页。
+
+## 单个安装包如何回查
+
+安装者可单独复制完整的 `skills/test-point-discovery` 或 `skill-packages/test-case-authoring` 到隔离项目的 `.agents/skills/`，从包内技能说明打开需求索引。页首显示本包内容的 SHA-256 和可公开浏览的源码目录。源码入口指向主分支，不能证明当前包已经推送或发布。固定需求原稿及适用条款另有其所在版本。受限原件及答复留在资料所属项目。
+
+技能包内容包括索引数据、脚本和变更记录。版本计算按相对路径排序并分别摘要，文本文件统一换行，忽略生成的索引页和 Python 字节码缓存。正常交付前运行 `python -B tools/requirement_index.py refresh --repo . --skill <技能名>`，同步测试用例技能的变动到已有包镜像，再运行 `python -B -m unittest discover -s tests -p test_installed_requirement_index.py`。安装时不需要运行脚本或连接网络。仅有安装副本时无需试图更新源码记录。
+
+每个版本单列 PR、合并、发布、安装依据。没有登记只说明缺少相应证据。草稿 PR 不能作为合并、发布或安装的依据。发布或安装已有可披露回执时，源码维护者可在该确认版的 `milestones` 数组登记 `{"stage":"release","id":"版本或回执标识","url":"公开固定回执地址"}`。安装使用 `install`，标识使用 ASCII 字母、数字、点、横线或下划线。先核实回执确实覆盖本需求、相应版本与阶段，再按资料归属确认可以披露。允许的地址为公开 GitHub 固定提交文件、发布标签或记录回执的议题和 PR。单独复制包不会写入安装依据。
+
+已登记的公开地址需要复查时，在源码工作树显式运行 `python -B tools/requirement_links.py --repo . --skill <技能名> --url <原记录地址>`。只对已出现的 GitHub 地址尝试匿名 HEAD，不跟随重定向，不读取响应正文，不使用凭据。返回 0 表示当次可打开，2 表示已记为未核实，1 表示未能登记。本地重定向、权限不足、404 或连接故障都不能证明记录从未发生。原记录保持原样，仅保存时间、结果和 HTTP 状态。页面打开、包生成和常规检查不访问外网。

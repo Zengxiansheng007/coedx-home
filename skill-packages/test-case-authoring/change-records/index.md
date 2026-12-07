@@ -343,3 +343,7 @@ Candidate-only whole-claim comparison and simple data display. Detail: [CR-20261
 - [CR-20261130-205](entries/2026/2026-11/CR-20261130-205-product-target.md) 校验产品位置并生成总功能测试用例。
 
 - [CR-20261207-234](entries/2026/2026-12/CR-20261207-234-requirements-index.md)　确认稿、适用范围及条款历史。
+
+### CR-20261207-235 - 单个安装包的需求索引
+
+安装者可核对本包版本、公开来源与各阶段交付依据。查看[文件变更及验证](entries/2026/2026-12/CR-20261207-235-installed-index.md)。
