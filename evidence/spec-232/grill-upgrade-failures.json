@@ -1,0 +1,33 @@
+{
+  "official_baseline": "3e16bfae7f8810fc16e49adce5e7fe0773c79762",
+  "inputs": "The missing file and both incompatible Git trees are synthetic faults.",
+  "cases": [
+    {
+      "case": "extension",
+      "exit": 1,
+      "message": "Upgrade interrupted: extension: missing record.md; restore the sidecar and retry",
+      "packages_unchanged": 8,
+      "receipt_unchanged": true,
+      "interview_unchanged": true,
+      "pinned_replay_after_recovery": "unchanged"
+    },
+    {
+      "case": "dependency",
+      "exit": 1,
+      "message": "Upgrade interrupted: dependency: missing grilling/SKILL.md; retain the previous workspace",
+      "packages_unchanged": 8,
+      "receipt_unchanged": true,
+      "interview_unchanged": true,
+      "pinned_replay_after_recovery": "unchanged"
+    },
+    {
+      "case": "stage",
+      "exit": 1,
+      "message": "Upgrade interrupted: interview stage: unreviewed upstream entry or duplicate route; retain previous version and review its stages",
+      "packages_unchanged": 8,
+      "receipt_unchanged": true,
+      "interview_unchanged": true,
+      "pinned_replay_after_recovery": "unchanged"
+    }
+  ]
+}
