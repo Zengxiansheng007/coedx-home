@@ -5,7 +5,7 @@
 
 这里保存当前定制版本：develop-system 调度器、20 个注册执行技能，以及 ask-matt、writing-for-agents、wait-what、handoff，合计 25 个技能目录。相关引用、脚本、调用策略和许可证随目录保存。
 
-另外提供独立的 [test-case-authoring](.agents/skills/test-case-authoring/README.md)，用于录制或完整手写 P0 的编写、按批澄清、评审和用户启动的 P1/P2 隔离增量合并。这项技能与下列 Writer 都可独立使用。加上这两项，仓库共有 27 个技能目录。使用 `$test-case-authoring` 直接进入，详见包内使用说明。正式 ui-test 接收、同步、P0 合并与真实联合验收仍待后续接入。
+另外提供独立的 [test-case-authoring](.agents/skills/test-case-authoring/README.md)，用于录制或完整手写 P0 的编写、按批澄清、评审和用户启动的 P1/P2 隔离增量合并。这项技能与下列 Writer 都可独立使用。使用 `$test-case-authoring` 直接进入，详见包内使用说明。正式 ui-test 接收、同步、P0 合并与真实联合验收仍待后续接入。
 
 独立技能 [jmeter-tps-writer](.agents/skills/jmeter-tps-writer/SKILL.md) 将浏览器 cURL 转为可编辑的中文 JMX，在 Windows JMeter 5.6.3 分轮验证访客或登录请求，并交付最终轮原生 Dashboard。[回环测试](tests/jmeter-tps-writer/README.md) · [脱敏验收](evidence/jmeter-tps-writer/README.md)
 
@@ -15,6 +15,13 @@
 - 开发与测试：implement、implement-spec、tdd、diagnosing-bugs、code-review。
 - 交付与复盘：pr、wizard、retro。
 - 配套辅助：writing-for-agents、wait-what、handoff。
+
+### 固定格式输出
+
+[create-skill](.agents/skills/create-skill/SKILL.md) 支持为新 Skill 配齐模板生成和校验程序。
+普通对话要求固定栏目时也可直接使用同一入口，只检查约定的业务区块。
+参见[约定与运行示例](.agents/skills/create-skill/references/fixed-output.md)。
+源包和 skill-packages 中的分发副本同步维护。文件与回复各自校验，格式通过不能证明业务结论。
 
 ### 安装与调用
 
