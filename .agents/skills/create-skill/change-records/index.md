@@ -4,6 +4,7 @@
 
 | Date | Change ID | Summary | Status |
 |---|---|---|---|
+| 2026-12-12 | [CR-20261212-002](entries/2026/2026-12/CR-20261212-002-validation-boundaries.md) | Check empty metadata, Markdown examples and adapter diagnostics. | validated |
 | 2026-12-12 | [CR-20261212-001](entries/2026/2026-12/CR-20261212-001-fixed-output.md) | Prepare and validate fixed-format files and reply blocks. | validated |
 | 2026-09-28 | CR-20260928-001 | Separate candidate validation from trusted gate acceptance and add a mandatory-gate contract. | validated |
 | 2026-08-09 | CR-20260809-001 | Add traceable change-record requirements, validation, and self-records to `create-skill`. | validated |

@@ -61,13 +61,15 @@ def parse_frontmatter(skill_file: Path, findings: list[Finding]) -> tuple[dict[s
     if not text.startswith("---\n"):
         add(findings, "P0", "frontmatter-missing", skill_file, "SKILL.md is missing YAML frontmatter.", "Add name and description frontmatter.")
         return None, text
-    end = text.find("\n---\n", 4)
+    end = text.find("\n---\n", 3)
     if end == -1:
         add(findings, "P0", "frontmatter-unclosed", skill_file, "YAML frontmatter is not closed.", "Close frontmatter with --- on its own line.")
         return None, text
     raw = text[4:end]
     try:
-        data = yaml.safe_load(raw) or {}
+        data = yaml.safe_load(raw)
+        if data is None:
+            data = {}
     except yaml.YAMLError as error:
         add(findings, "P0", "frontmatter-invalid", skill_file, f"YAML parse failed: {error}", "Fix YAML syntax.")
         return None, text
@@ -91,7 +93,7 @@ def validate(root: Path, require_gate_contract: bool = False) -> dict[str, Any]:
         return result(root, None, findings)
 
     frontmatter, text = parse_frontmatter(skill_file, findings)
-    if frontmatter:
+    if frontmatter is not None:
         name = frontmatter.get("name")
         description = frontmatter.get("description")
         if not isinstance(name, str) or not NAME_RE.fullmatch(name):

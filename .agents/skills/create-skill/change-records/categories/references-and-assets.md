@@ -8,11 +8,22 @@ Record changes that affect `references/`, `assets/`, reusable templates, rubrics
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 |---|---|---|---|---|---|
+| 2026-12-12 | CR-20261212-002 | Fixed output procedure | fixed | Specify the diagnostic stream and how comments differ from code samples. | validated |
 | 2026-12-12 | CR-20261212-001 | Brief, quality and delivery | changed | Preserve free-form summaries and exact user contracts. | validated |
 | 2026-09-28 | CR-20260928-001 | Mandatory gate / brief / quality / artifact references | governance | Add gate declaration and host acceptance guidance. | validated |
 | 2026-08-09 | CR-20260809-001 | references/change-record-traceability.md | added | Add the detailed traceability contract and Markdown templates. | validated |
 
 ## Detailed Records
+
+### CR-20261212-002 - validation-boundaries
+
+- Section changed: Fixed output procedure.
+- Before: The adapter diagnostic format and comment handling were implicit.
+- After: Specify the diagnostic stream and how comments differ from code samples.
+- Why: Address reproduced findings from PR #259.
+- Impact: Package checks and newly generated output workflows.
+- Validation: See the regression evidence in the detail record.
+- Detail record: [CR-20261212-002](../entries/2026/2026-12/CR-20261212-002-validation-boundaries.md)
 
 ### CR-20261212-001 - fixed-output
 

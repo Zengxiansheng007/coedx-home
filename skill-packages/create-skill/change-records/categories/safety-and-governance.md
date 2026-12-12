@@ -8,11 +8,22 @@ Record changes that affect approval gates, sensitive-data handling, forbidden ac
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 |---|---|---|---|---|---|
+| 2026-12-12 | CR-20261212-002 | Private diagnostics | fixed | Route a bounded rejection message to private stderr and suppress successful adapter output. | validated |
 | 2026-12-12 | CR-20261212-001 | Delivery boundary | changed | Avoid changing the authority of the Agent or host. | validated |
 | 2026-09-28 | CR-20260928-001 | Acceptance and runtime enforcement boundary | governance | Reserve acceptance for trusted host and deny missing or stale protected-action decisions. | validated |
 | 2026-08-09 | CR-20260809-001 | Traceability contract / final response contract | governance | Add explicit incomplete/blocked behavior when records or validation cannot be completed. | validated |
 
 ## Detailed Records
+
+### CR-20261212-002 - validation-boundaries
+
+- Section changed: Private diagnostics.
+- Before: The runner discarded both streams and directed the operator to missing evidence.
+- After: Route a bounded rejection message to private stderr and suppress successful adapter output.
+- Why: Address reproduced findings from PR #259.
+- Impact: Package checks and newly generated output workflows.
+- Validation: See the regression evidence in the detail record.
+- Detail record: [CR-20261212-002](../entries/2026/2026-12/CR-20261212-002-validation-boundaries.md)
 
 ### CR-20261212-001 - fixed-output
 

@@ -87,7 +87,26 @@ def template(spec):
     return "\n\n".join(f"## {key}\n\n{marker}" for key in names) + "\n"
 
 
-def markdown_fields(text):
+def without_comments(blocks, lines):
+    # Limit comment handling to HTML recognized by CommonMark. Preserve line
+    # offsets and leave fenced, indented and inline code examples visible.
+    def comment(part):
+        return part.type == "html_inline" and part.content.startswith("<!--")
+
+    body = lines.copy()
+    for block in blocks:
+        if block.type == "html_block" and block.content.lstrip().startswith("<!--"):
+            visible = re.sub(r"<!--.*?(?:-->|\Z)", "", block.content, flags=re.S)
+        elif block.type == "inline" and any(map(comment, block.children)):
+            visible = "".join(part.content for part in block.children if not comment(part))
+        else:
+            continue
+        start, end = block.map
+        body[start:end] = [visible] + [""] * (end - start - 1)
+    return body
+
+
+def markdown_fields(text, *, draft=False):
     # Use real block boundaries. Fenced examples and quoted headings are content.
     try:
         from markdown_it import MarkdownIt
@@ -96,6 +115,7 @@ def markdown_fields(text):
     blocks = MarkdownIt("commonmark").parse(text)
     headers = [b for b in blocks if b.type == "heading_open" and b.level == 0]
     lines = text.split("\n")
+    body = lines if draft or "<!--" not in text else without_comments(blocks, lines)
     values = {}
     for i, h in enumerate(headers):
         start, end = h.map
@@ -106,7 +126,7 @@ def markdown_fields(text):
         if key in values:
             raise Invalid(f"{key}: duplicate heading")
         stop = headers[i+1].map[0] if i+1 < len(headers) else len(lines)
-        values[key] = "\n".join(lines[end:stop]).strip()
+        values[key] = "\n".join(body[end:stop]).strip()
     if any(s.strip() for s in lines[:headers[0].map[0] if headers else len(lines)]):
         raise Invalid("content outside report sections")
     return values
@@ -139,12 +159,14 @@ def chat_fields(text):
     return values
 
 
-READERS = {"json": json_fields, "markdown": markdown_fields, "chat": chat_fields}
-
-
 def validate(spec, text, draft=False):
     fields = spec["fields"]
-    values = READERS[spec["format"]](text)
+    if spec["format"] == "markdown":
+        values = markdown_fields(text, draft=draft)
+    elif spec["format"] == "json":
+        values = json_fields(text)
+    else:
+        values = chat_fields(text)
     for name, field in fields.items():
         if name not in values and field.get("required", True):
             raise Invalid(f"{name}: missing required field")
@@ -155,8 +177,6 @@ def validate(spec, text, draft=False):
             if value != spec["marker"]:
                 raise Invalid(f"{name}: expected a fresh placeholder")
             continue
-        if spec["format"] == "markdown":
-            value = re.sub(r"<!--.*?(?:-->|\Z)", "", value, flags=re.S)
         if isinstance(value, str) and (not value.strip() or spec["marker"] in value):
             raise Invalid(f"{name}: empty or unfilled")
         if name in fields:
@@ -182,14 +202,21 @@ def require_program(program, role, expected):
 
 def provider(program, path, role, expected):
     require_program(program, role, expected)
+    stream = subprocess.PIPE if role == "validator" else subprocess.DEVNULL
     try:
         result = subprocess.run([sys.executable, "-B", "-X", "utf8", str(program.resolve()),
                                  str(path.absolute())], stdin=subprocess.DEVNULL,
-                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=15)
+                                stdout=stream, stderr=stream, timeout=15)
     except subprocess.TimeoutExpired as exc:
         raise Unavailable(f"{role}: timed out") from exc
     if result.returncode == 1 and role == "validator":
-        raise Invalid("validator rejected the artifact, inspect the reviewed validator diagnostics")
+        # Keep the adapter's first diagnostic private to the CLI error stream.
+        detail = result.stderr.strip() or result.stdout.strip()
+        if detail:
+            line = detail.decode("utf-8", errors="replace").splitlines()[0]
+            reason = "".join(c if c.isprintable() else " " for c in line[:512])
+            raise Invalid(f"validator: {reason}")
+        raise Invalid("validator rejected the artifact without a diagnostic")
     if result.returncode:
         raise Unavailable(f"{role}: exit {result.returncode}")
 

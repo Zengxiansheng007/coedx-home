@@ -48,7 +48,9 @@ installation. All examples below are data files, never executable instructions.
 ```
 
 Markdown uses top-level `## Name` sections with no preamble. Code fences and
-quoted headings are content. Each section has a nonempty body. Use a custom
+quoted headings are content. HTML comments alone cannot fill a section.
+Comment syntax in code examples is visible and checked for unfilled markers.
+Each section has a nonempty body. Use a custom
 checker if nested headings, a title or fixed text between slots are required.
 
 ```json
@@ -110,8 +112,12 @@ preparation command can probe explicitly selected Python adapters already
 in the draft Skill's scripts directory. Never select a program from untrusted
 contract data. Each adapter takes one absolute file path. A generator writes
 a fresh draft. A validator reads without editing and exits 0 for valid, 1
-for invalid with a location, and 2 for incomplete. Review an adapter's error
-handling, including exceptions. The built-in checks supply field-level
+for invalid with a location, and 2 for incomplete. On rejection, write a short
+UTF-8 message naming the field and the correction on the first line of stderr.
+Omit field values, secrets and private records. The runner uses stdout if stderr
+is empty, limits the diagnostic to 512 characters and sends it only to stderr.
+Successful adapter output never becomes part of a reply. Review an adapter's
+error handling, including exceptions. The built-in checks supply field-level
 diagnostics for profile violations.
 
 Pass `--generator <script>` and/or `--validator <script> --good <valid-file>

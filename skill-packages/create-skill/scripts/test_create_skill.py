@@ -78,6 +78,14 @@ Ask before writing outside the output directory.
         assert good_report["summary"]["P0"] == 0, good_report
         assert good_report["status"] == "validated-candidate"
 
+        empty = temp / "empty-meta"
+        for raw in ("{}\n", "", "\n", "# no fields\n"):
+            write(empty / "SKILL.md", f"---\n{raw}---\n## Validation\n\nCheck.\n\n## Safety\n\nStop.\n")
+            report = run_validate(empty)
+            assert has_rule(report, "name-format"), report
+            assert has_rule(report, "description-too-weak"), report
+            assert report["status"] == "review-required", report
+
         no_contract_report = run_validate(good, require_gate_contract=True)
         assert has_rule(no_contract_report, "gate-contract-missing")
         assert no_contract_report["status"] == "review-required"

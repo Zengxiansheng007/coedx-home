@@ -208,6 +208,51 @@ class OutputTests(unittest.TestCase):
             self.call(runner, "check", self.spec, self.file, code=1)
             self.assertEqual(self.file.read_text(encoding="utf8"), wrong)
 
+    def test_markdown_comment_boundaries(self):
+        self.rules_for("markdown", ["证据"])
+        self.prepare()
+        def check(body, code):
+            self.file.write_text("## 证据\n\n" + body, encoding="utf8")
+            return self.call(self.tool, "check", self.rules, self.file, code=code)
+
+        for body in ("~~~html\n<!-- {{TODO}} -->\n~~~",
+                     "~~~html\n<!--\n~~~\n\n{{TODO}}",
+                     "    <!-- {{TODO}} -->",
+                     "示例 `<!-- {{TODO}} -->`",
+                     "<!-- hidden -->\n\n<!-- hidden -->"):
+            with self.subTest(body=body):
+                self.assertIn("证据", check(body, 1))
+        for body in ("~~~html\n<!-- example -->\n~~~", "    <!-- example -->",
+                     "完成 <!-- {{TODO}} -->", "<!-- {{TODO}} -->\n\n可见结果"):
+            with self.subTest(body=body):
+                self.assertIn("VALID", check(body, 0))
+
+    def test_reviewed_validator_diagnostics(self):
+        self.rules_for("json", [{"name": "count", "type": "integer"}])
+        scripts = self.skill / "scripts"
+        scripts.mkdir()
+        checker = scripts / "limit.py"
+        checker.write_text(
+            "import json, sys\nfrom pathlib import Path\n"
+            "v = json.loads(Path(sys.argv[1]).read_bytes())['count']\n"
+            "if type(v) is not int or v > 5:\n"
+            "    print('count: must be an integer at most 5', "
+            "file=sys.stdout if v == 11 else sys.stderr)\n"
+            "    raise SystemExit(1)\n"
+            "print('private success message')\n", encoding="utf8")
+        good, bad = self.work / "ok.json", self.work / "bad.json"
+        good.write_text('{"count":1}', encoding="utf8")
+        bad.write_text('{"count":"1"}', encoding="utf8")
+        self.prepare("--validator", checker, "--good", good, "--bad", bad)
+        for count in (10, 11):
+            with self.subTest(count=count):
+                self.file.write_text(json.dumps({"count": count}), encoding="utf8")
+                error = self.call(self.tool, "check", self.rules, self.file,
+                                  "--validator", checker, code=1)
+                self.assertIn("count: must be an integer at most 5", error)
+        result = self.call(self.tool, "check", self.rules, good, "--validator", checker)
+        self.assertNotIn("private success message", result)
+
     def test_invalid_and_optional_fields(self):
         self.rules_for("json", [{"name":"count", "type":"integer"},
                                 {"name":"note", "required":False}])
