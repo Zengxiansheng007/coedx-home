@@ -9,7 +9,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ('develop-system', 'grill-with-docs')
-REPOSITORY_SKILLS = (*SKILLS, 'test-case-authoring', 'jmeter-tps-writer', 'test-grill-me')
+REPOSITORY_SKILLS = (*SKILLS, 'test-case-authoring', 'jmeter-tps-writer', 'test-grill-me', 'create-skill')
 SCRIPTS = ROOT / '.agents/skills/develop-system/scripts'
 sys.path.insert(0, str(SCRIPTS))
 from record_check import run_record
@@ -90,12 +90,18 @@ def main():
     extra = ['--installed', args.installed] if args.installed else []
     def stage_command(name):
         return [sys.executable, '-B', str(Path(__file__).resolve()), '--stage', name, *extra]
+    creator = ROOT / '.agents/skills/create-skill'
     commands = [
         ('dependencies', stage_command('dependencies')),
         ('workflow-tests', [sys.executable, '-B', '-m', 'unittest', 'discover', '-s', str(SCRIPTS), '-p', 'test_*.py', '-v']),
         ('verification-tests', [sys.executable, '-B', '-m', 'unittest', 'discover', '-s', str(ROOT / 'tools/verification'), '-p', 'test_*.py', '-v']),
         ('authoring-tests', [sys.executable, '-B', '-m', 'unittest', 'discover', '-s', str(ROOT / '.agents/skills/test-case-authoring/scripts'), '-p', 'test_*.py', '-v']),
         ('jmeter-writer-tests', [sys.executable, '-B', '-m', 'unittest', 'discover', '-s', str(ROOT / 'tests/jmeter-tps-writer'), '-v']),
+        ('creator-contract', [sys.executable, '-B', str(creator / 'scripts/validate_create_skill.py'),
+                              str(creator), '--require-change-records', '--require-gate-contract']),
+        ('creator-tests', [sys.executable, '-B', str(creator / 'scripts/test_create_skill.py')]),
+        ('fixed-output', [sys.executable, '-B', '-m', 'unittest', 'discover',
+                          '-s', str(creator / 'scripts'), '-p', 'test_fixed_output.py', '-v']),
         ('skill-format', stage_command('format')),
         ('registry', stage_command('registry')),
         ('copies', stage_command('copies')),
