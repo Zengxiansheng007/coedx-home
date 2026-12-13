@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+- [CR-20261213-273 按业务主题读写和审阅需求](entries/2026/2026-12/CR-20261213-273-chapter-review.md)
+
 - [CR-20261207-232 原访谈入口与独立交付](entries/2026/2026-12/CR-20261207-232-project-entry.md)
 
 ## Category Index
