@@ -119,7 +119,8 @@ class ReaderTests(unittest.TestCase):
                     delivery = actual / 'references/requirements-delivery.md'
                     self.assertIn(delivery, linked_files(actual / 'SKILL.md'))
                     guides = linked_files(delivery)
-                    for name in ('scenario-writing.md', 'clause-tracing.md', 'review-checklist.md'):
+                    for name in ('scenario-writing.md', 'examples-and-figures.md',
+                                 'clause-tracing.md', 'review-checklist.md'):
                         guide = delivery.parent / name
                         self.assertIn(guide, guides)
                         self.assertTrue(guide.is_file(), guide)
