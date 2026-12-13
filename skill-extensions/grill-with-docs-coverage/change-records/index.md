@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+- [CR-20261213-277 保留条款原文与同版引用](entries/2026/2026-12/CR-20261213-277-clause-links.md)
+
 [CR-20261207-239 受管访谈回传](entries/2026/2026-12/CR-20261207-239-managed-return.md)
 
 [CR-20261207-233 同版人工稿和附册](entries/2026/2026-12/CR-20261207-233-original-entry.md) · [关联工单](https://github.com/Zengxiansheng007/coedx-home/issues/233)

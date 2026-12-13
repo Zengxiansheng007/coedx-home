@@ -50,7 +50,8 @@ class Anchors(HTMLParser):
                 fence = mark[1]
                 self.feed('\n')
             else:
-                self.feed(line)
+                # Ignore literal anchors in single-line Markdown code spans.
+                self.feed(re.sub(r'(?<!`)(`+)(?!`).*?(?<!`)\1(?!`)', ' ', line))
         self.close()
 
     def handle_starttag(self, tag, attrs):
@@ -58,7 +59,7 @@ class Anchors(HTMLParser):
             return
         attrs = dict(attrs)
         for name in {attrs.get('id'), attrs.get('name')} - {None, ''}:
-            self.items.setdefault(name, []).append((self.getpos()[0], attrs))
+            self.items.setdefault(name, []).append((self.getpos(), attrs))
 
 
 def resolve(base, location, where):
@@ -85,13 +86,20 @@ def read(path, topic=None, version=None, status=None):
     body = raw.decode('utf-8-sig')
     anchors = Anchors(body).items
 
-    def ref(value, where):
+    # An anchor may be reused within a role. Aliases (id/name, URL escapes)
+    # on the same element cannot make it both a requirement and an acceptance.
+    roles = {}
+
+    def ref(value, where, role):
         dest, mark = resolve(base, value, where)
         require(dest == source and mark and len(anchors.get(mark, [])) == 1,
                 f'{where}: missing, ambiguous or wrong-document reference {value}')
-        return anchors[mark][0]
+        position, attrs = anchors[mark][0]
+        previous, first_use = roles.setdefault(position, (role, where))
+        require(previous == role, f'{where}: {value} already used by {first_use}')
+        return position[0], attrs
 
-    line, attrs = ref(human['status_ref'], 'human_prd.status_ref')
+    line, attrs = ref(human['status_ref'], 'human_prd.status_ref', 'status_ref')
     # Historic 1.0 documents use a status anchor followed by the visible declaration.
     block = next((s.strip() for s in body.splitlines()[line:] if s.strip()), '')
     declaration = re.match(r'^\s*\*{0,2}([^\s·*]+)\s*·\s*(需重新确认|待确认|已确认|待审|草稿)(?=[\s*·（(]|$)', block)
@@ -119,7 +127,7 @@ def read(path, topic=None, version=None, status=None):
             if field.endswith('_refs'):
                 require(values, f'{cid}.{field} must be nonempty')
                 for value in values:
-                    ref(value, f'{cid}.{field}')
+                    ref(value, f'{cid}.{field}', field)
         relations.append({k: check[k] for k in ('check_id', 'requirement_refs', 'acceptance_refs')})
     return {'format_version': '1.0', 'document_id': human['document_id'],
             'topic_verified': topic is not None or declared_id is not None,
