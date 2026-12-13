@@ -46,7 +46,7 @@ Load `grilling` and `domain-modeling` as helper skills using the Codex loading g
 
 ## 文档与完成
 
-开始起草需求文档、收尾审阅或恢复已有文档时，读取并应用 [需求文档与结束交付](references/requirements-delivery.md) 中的模板、质量检查、版本确认和明确清单。
+开始起草需求文档、收尾审阅或恢复已有文档时，读取并应用 [需求文档与结束交付](references/requirements-delivery.md) 中的业务分章模板、导航规则、质量检查、版本确认和明确清单。
 
 访谈中可以起草；访谈收尾必须形成供人阅读的需求文档。先保存可审阅版本，再请用户确认其准确性；已有对同一版本的明确确认直接复用。默认中文 Markdown，沿用目标项目约定，无约定时使用 `docs/requirements/<主题>.md`；用户指定的语言、格式与位置优先。
 
