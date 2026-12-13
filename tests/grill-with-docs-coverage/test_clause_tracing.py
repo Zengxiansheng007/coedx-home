@@ -9,6 +9,8 @@ import sys
 import tempfile
 import unittest
 
+from markdown_it import MarkdownIt
+
 from appendix_pairs import clause_pairs
 
 HERE = Path(__file__).resolve().parent
@@ -67,7 +69,7 @@ class ClauseTracingTests(unittest.TestCase):
     def read(self, version='v0.2', status='待确认'):
         self.appendix.write_text(json.dumps(self.data), encoding='utf-8')
         return subprocess.run(
-            [sys.executable, '-X', 'utf8', str(READER), str(self.appendix),
+            [sys.executable, '-S', '-X', 'utf8', str(READER), str(self.appendix),
              '--document-id', 'inventory-compare', '--content-version', version, '--status', status],
             capture_output=True, encoding='utf-8')
 
@@ -93,6 +95,14 @@ class ClauseTracingTests(unittest.TestCase):
                 self.assert_invalid(self.read(), 'CHK-001.' + field, '#' + chapter)
                 refs[0] = original
 
+    def test_comment_before_numbered_chapter_does_not_make_it_a_clause(self):
+        source = self.source.read_text('utf-8')
+        body = source.replace('## 1 改动概览', '<!-- 编辑提示\n续行 -->\n\n## 1 改动概览')
+        self.source.write_bytes(body.encode())
+        self.refresh_digest()
+        self.data['checks'][0]['requirement_refs'][0] = '../inventory-compare.md#overview'
+        self.assert_invalid(self.read(), 'CHK-001.requirement_refs', '#overview')
+
     def test_alias_is_still_the_same_status_anchor(self):
         body = self.source.read_text('utf-8').replace('id="review-status"', 'id="review-status" name="alias"')
         self.source.write_bytes(body.encode())
@@ -117,6 +127,21 @@ class ClauseTracingTests(unittest.TestCase):
                 self.source.write_bytes(source.replace(ac, replacement).encode())
                 self.refresh_digest()
                 self.assert_invalid(self.read(), 'CHK-001.acceptance_refs', '#AC-001')
+
+    def test_code_in_lists_and_continued_paragraphs_has_no_rendered_target(self):
+        ac = '<a id="AC-003"></a>'
+        source = self.source.read_text('utf-8')
+        for example in (
+            f'- ~~~html\n  {ac}\n  ~~~',
+            f'> - ```html\n>   {ac}\n>   ```',
+            f'`示例\n    续行\n{ac}`',
+        ):
+            with self.subTest(example=example):
+                body = source.replace(ac, example)
+                self.assertNotIn(ac, MarkdownIt().render(body))
+                self.source.write_bytes(body.encode())
+                self.refresh_digest()
+                self.assert_invalid(self.read(), 'CHK-003.acceptance_refs', '#AC-003')
 
     def test_literal_backticks_do_not_hide_a_custom_anchor(self):
         ac = '<a name="checked-items"></a>'

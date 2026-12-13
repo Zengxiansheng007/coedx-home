@@ -29,7 +29,7 @@ skill-prd.md 说明技能特有的请求、等待与产物判定。validate_appe
 
 ## Detailed Change
 
-保留格式 1.0 的自定义锚点。读取程序拒绝数字章标题前的目录锚点、同一元素承担多种用途及不同元素重复的目标。忽略缩进、围栏和段内代码中的示例标签，保留转义反引号之间的实际锚点。
+保留格式 1.0 的自定义锚点。读取程序拒绝数字章标题前的目录锚点、同一元素承担多种用途及不同元素重复的目标。忽略缩进、围栏和段内代码中的示例标签，保留转义反引号之间的实际锚点。复审覆盖列表及引用内的围栏、跨行代码的缩进续行和章标题前的 HTML 注释。
 
 ## Impact Analysis
 
@@ -37,7 +37,7 @@ skill-prd.md 说明技能特有的请求、等待与产物判定。validate_appe
 
 ## Validation Evidence
 
-在源码仓库执行 `python -B -m unittest discover -s tests/grill-with-docs-coverage`，集成复核 29 项通过。旧版样例可读。正文重排后旧摘要报错，按最终字节更新后通过。变造引用并更新摘要后，`test_clause_tracing.py` 验证错误落在对应检查项与字段。`python -B tools/checks.py --stage copies` 通过。`test_reader.py` 核对包外扩展与两个运行副本，字节一致。
+在源码仓库执行 `python -B -m unittest discover -s tests/grill-with-docs-coverage`，集成复核 31 项通过。旧版样例可读。正文重排后旧摘要报错，按最终字节更新后通过。变造引用并更新摘要后，`test_clause_tracing.py` 用 Markdown 渲染器核对代码示例没有实际锚点，另用 `python -S` 运行独立读取程序，核对错误落在对应检查项与字段。`python -B tools/checks.py --stage copies` 通过。`test_reader.py` 核对包外扩展与两个运行副本，字节一致。
 
 ## Safety And Privacy
 

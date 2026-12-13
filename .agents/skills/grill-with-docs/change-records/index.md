@@ -10,6 +10,8 @@
 
 - [入口与交付](categories/core-skill-md.md)
 - [资料与打包](categories/references-and-assets.md)
+- [确认与交付边界](categories/safety-and-governance.md)
+- [脚本与验证](categories/scripts-and-validation.md)
 
 ## Open Risks
 

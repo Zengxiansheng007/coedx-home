@@ -4,8 +4,8 @@
 |---|---|
 | Status | validated |
 | Target Skill | grill-with-docs |
-| Change Type | changed / validation |
-| Scope | core-skill-md / references-and-assets |
+| Change Type | changed / governance / validation |
+| Scope | core-skill-md / references-and-assets / safety-and-governance / scripts-and-validation |
 | Author | Codex |
 | Related Records | CR-20261213-277 |
 | Baseline | 8ba784c |
@@ -29,7 +29,7 @@
 
 ## Detailed Change
 
-`SKILL.md` 在汇总确认后才进入写稿。`requirements-delivery.md` 给出章、节与目录示例，链接场景写法、实例与图表、条款来源和交付前审阅四份参考。短文可合并相近内容。
+`SKILL.md` 在汇总确认后才进入写稿。`requirements-delivery.md` 给出章、节与目录示例，链接场景写法、实例与图表、条款来源和交付前审阅四份参考。短文可合并相近内容。源码仓库的 `tests/grill-with-docs-coverage/` 增加文稿阅读、导航与引用回归。
 
 ## Impact Analysis
 
@@ -37,7 +37,7 @@
 
 ## Validation Evidence
 
-在源码仓库运行 `python -B -m unittest discover -s tests/grill-with-docs-coverage`，集成复核 29 项通过。`python -B tools/checks.py --stage copies` 核对项目入口与分发包 26 个文件，字节一致。入口演练与 #193 九题对读见 `evidence/prd-reading-273/`，两份交付稿均保留原有 13 处关联。
+在源码仓库运行 `python -B -m unittest discover -s tests/grill-with-docs-coverage`，集成复核 31 项通过。`python -B tools/checks.py --stage copies` 核对项目入口与分发包 28 个文件，字节一致。入口演练与 #193 九题对读见 `evidence/prd-reading-273/`，两份交付稿均保留原有 13 处关联。
 
 ## Safety And Privacy
 

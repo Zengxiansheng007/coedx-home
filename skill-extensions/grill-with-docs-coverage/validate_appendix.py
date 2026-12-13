@@ -35,6 +35,7 @@ def text_field(obj, field, where):
 def prose_lines(body):
     """Blank out code blocks while preserving HTMLParser line numbers."""
     fence = None
+    paragraph = False
     for line in body.splitlines():
         expanded = line.expandtabs(4)
         quote = re.match(r'(?: {0,3}> ?)*', expanded)[0]
@@ -42,6 +43,9 @@ def prose_lines(body):
         content = expanded[len(quote):]
         if fence and depth < fence_depth:
             fence = None
+        if not fence:
+            # A fence can open immediately after a list marker, also in quotes.
+            content = re.sub(r'^ {0,3}(?:[-*+]|\d{1,9}[.)]) {1,4}', '', content)
         mark = re.match(r'^ {0,3}(`{3,}|~{3,})(.*)$', content)
         if fence:
             if depth == fence_depth and mark and not mark[2].strip() and mark[1].startswith(fence):
@@ -49,11 +53,19 @@ def prose_lines(body):
             yield ''
         elif mark and (mark[1][0] == '~' or '`' not in mark[2]):
             fence, fence_depth = mark[1], depth
+            paragraph = False
             yield ''
-        elif content.startswith('    '):
+        elif content.startswith('    ') and not paragraph:
             yield ''
         else:
+            # Indentation alone cannot interrupt a paragraph or its code spans.
+            paragraph = bool(content.strip()) and not re.match(r'^ {0,3}#{1,6}\s', content)
             yield line
+
+
+def blank(match):
+    """Remove invisible markup without shifting the lines of later anchors."""
+    return ' ' + '\n' * match[0].count('\n')
 
 
 class Anchors(HTMLParser):
@@ -68,7 +80,7 @@ class Anchors(HTMLParser):
         # Escaped backslashes and literal opening brackets do not start markup.
         prose = re.sub(r'\\[\\<]', '  ', '\n'.join(prose_lines(body)))
         for block in re.split(r'(\n(?:[ \t]*\n)+)', prose):
-            self.feed(span.sub(lambda m: ' ' + '\n' * m[0].count('\n'), block))
+            self.feed(span.sub(blank, block))
         self.close()
 
     def handle_starttag(self, tag, attrs):
@@ -104,7 +116,8 @@ def read(path, topic=None, version=None, status=None):
     require(hashlib.sha256(raw).hexdigest() == human['sha256'].lower(), 'human_prd.sha256 mismatch')
     body = raw.decode('utf-8-sig')
     anchors = Anchors(body).items
-    lines = body.splitlines()
+    # An editorial comment between a target and its heading isn't visible.
+    lines = re.sub(r'<!--.*?-->', blank, body, flags=re.DOTALL).splitlines()
 
     # An anchor may be reused within a role. Aliases (id/name, URL escapes)
     # on the same element cannot make it both a requirement and an acceptance.
