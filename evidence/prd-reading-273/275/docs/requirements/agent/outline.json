@@ -1,0 +1,94 @@
+{
+  "format_version": "1.0",
+  "human_prd": {
+    "document_id": "outline",
+    "content_version": "v0.1",
+    "path": "../outline.md",
+    "status_ref": "../outline.md#doc-status",
+    "sha256": "e88cd65bc46a7e7d2aa3583f09051cd31b733df7e8299b61f09de81cf4481425"
+  },
+  "checks": [
+    {
+      "check_id": "wording",
+      "requirement_refs": [
+        "../outline.md#REQ-002",
+        "../outline.md#REQ-003"
+      ],
+      "acceptance_refs": [
+        "../outline.md#AC-002"
+      ],
+      "inputs": [
+        "同一份文件上传资料和合格树",
+        "两条请求原文，另取一份归属不清的树"
+      ],
+      "method": [
+        "分别从原入口提交，核对当前范围与版本，比较两条出稿路径的确认时点。"
+      ],
+      "capture": [
+        "请求及程序判定",
+        "对话和文件差异"
+      ]
+    },
+    {
+      "check_id": "resume",
+      "requirement_refs": [
+        "../outline.md#REQ-001"
+      ],
+      "acceptance_refs": [
+        "../outline.md#AC-005"
+      ],
+      "inputs": [
+        "历史八阶段记录",
+        "同一请求与同一范围的两种确认状态"
+      ],
+      "method": [
+        "固定其余前提，核对两次接续的校验输入和判定，再检查实际进度。"
+      ],
+      "capture": [
+        "程序输入和判定",
+        "确认记录",
+        "聊天和文件变化"
+      ]
+    },
+    {
+      "check_id": "scope",
+      "requirement_refs": [
+        "../outline.md#REQ-004"
+      ],
+      "acceptance_refs": [
+        "../outline.md#AC-006"
+      ],
+      "inputs": [
+        "已采用的上传大纲和原正文",
+        "增、删、细化请求"
+      ],
+      "method": [
+        "在展示差异时及获准修订后各保留一版，对照改动位置和发生时间。"
+      ],
+      "capture": [
+        "大纲差异和确认记录",
+        "校验结果",
+        "前后稿件"
+      ]
+    },
+    {
+      "check_id": "quality",
+      "requirement_refs": [
+        "../outline.md#REQ-005"
+      ],
+      "acceptance_refs": [
+        "../outline.md#AC-007"
+      ],
+      "inputs": [
+        "鸿蒙相册选图数量规则",
+        "入口生成的测试点"
+      ],
+      "method": [
+        "沿父子节点阅读数量规则，对照原资料核查上限与提示。"
+      ],
+      "capture": [
+        "大纲路径及稿件节选"
+      ]
+    }
+  ]
+}
