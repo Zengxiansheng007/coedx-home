@@ -1,0 +1,96 @@
+{
+  "format_version": "1.0",
+  "human_prd": {
+    "document_id": "outline",
+    "content_version": "v1.1-project",
+    "path": "../outline.md",
+    "status_ref": "../outline.md#doc-status",
+    "sha256": "c57a4234e21ead8d4e76953eecb51b4508197ec67eca346cb0be52fbcef9bd69"
+  },
+  "checks": [
+    {
+      "check_id": "outline-1",
+      "requirement_refs": [
+        "../outline.md#REQ-001",
+        "../outline.md#REQ-002"
+      ],
+      "acceptance_refs": ["../outline.md#AC-001"],
+      "inputs": ["仅有上传资料的两条出稿路径"],
+      "method": ["分别跟踪入口、等待与继续时的变化"],
+      "capture": ["程序输入和判定、聊天、文件差异"]
+    },
+    {
+      "check_id": "outline-2",
+      "requirement_refs": [
+        "../outline.md#REQ-002",
+        "../outline.md#REQ-003"
+      ],
+      "acceptance_refs": ["../outline.md#AC-002"],
+      "inputs": ["同一树的指定、示例、缩进歧义三种输入"],
+      "method": ["对照三次采用和出稿时机"],
+      "capture": ["原树、整理稿、对话与文件差异"]
+    },
+    {
+      "check_id": "outline-3",
+      "requirement_refs": ["../outline.md#REQ-003"],
+      "acceptance_refs": ["../outline.md#AC-003"],
+      "inputs": ["标题、缺一种方式的树及业务资料"],
+      "method": ["对照层级判定和业务补齐记录"],
+      "capture": ["阻断原因、补全前后大纲及确认记录"]
+    },
+    {
+      "check_id": "outline-4",
+      "requirement_refs": [
+        "../outline.md#REQ-001",
+        "../outline.md#REQ-003"
+      ],
+      "acceptance_refs": ["../outline.md#AC-004"],
+      "inputs": ["上传与下载的不同准备状态"],
+      "method": ["按模块比对放行结论和实际落稿"],
+      "capture": ["模块、判定、各自的稿件变化"]
+    },
+    {
+      "check_id": "outline-5",
+      "requirement_refs": ["../outline.md#REQ-001"],
+      "acceptance_refs": ["../outline.md#AC-005"],
+      "inputs": ["阶段 6 同一请求，两种确认状态"],
+      "method": ["固定其他阶段前提并比较两次接续"],
+      "capture": ["程序记录、对话与文件差异"]
+    },
+    {
+      "check_id": "outline-6",
+      "requirement_refs": ["../outline.md#REQ-004"],
+      "acceptance_refs": ["../outline.md#AC-006"],
+      "inputs": ["增加、移除、细化三个修订请求"],
+      "method": ["比对大纲版本及确认前后受影响部分"],
+      "capture": ["差异稿、确认时点和正文变更"]
+    },
+    {
+      "check_id": "outline-7",
+      "requirement_refs": ["../outline.md#REQ-005"],
+      "acceptance_refs": ["../outline.md#AC-007"],
+      "inputs": ["鸿蒙数量配置及生成节点"],
+      "method": ["按层级读出数量规则并对照原文"],
+      "capture": ["父节点和数量分支"]
+    },
+    {
+      "check_id": "outline-8",
+      "requirement_refs": [
+        "../outline.md#REQ-005",
+        "../outline.md#REQ-006"
+      ],
+      "acceptance_refs": ["../outline.md#AC-008"],
+      "inputs": ["鸿蒙地址输入、两种方式与用例"],
+      "method": ["按输入、方式交叉对照正文与执行覆盖"],
+      "capture": ["分支原文及各输入的用例位置"]
+    },
+    {
+      "check_id": "outline-9",
+      "requirement_refs": ["../outline.md#REQ-007"],
+      "acceptance_refs": ["../outline.md#AC-009"],
+      "inputs": ["鸿蒙单图节点、执行用例与映射"],
+      "method": ["独立读出正文判据并回查执行材料"],
+      "capture": ["节点、各格式样图及比对方法所在用例、编号映射"]
+    }
+  ]
+}
