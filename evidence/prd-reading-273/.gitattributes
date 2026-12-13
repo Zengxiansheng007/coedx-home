@@ -1,0 +1,3 @@
+# Format 1.0 binds a PRD to its final bytes on every checkout.
+*.md text eol=lf
+*.json text eol=lf

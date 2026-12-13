@@ -32,33 +32,82 @@ def text_field(obj, field, where):
     return value
 
 
+def prose_lines(body):
+    """Blank out code blocks while preserving HTMLParser line numbers."""
+    fence = None
+    columns = [0]  # Root, then each open list item's content column.
+    paragraph = False
+    for line in body.splitlines():
+        expanded = line.expandtabs(4)
+        quote = re.match(r'(?: {0,3}> ?)*', expanded)[0]
+        depth = quote.count('>')
+        content = expanded[len(quote):]
+        if fence and depth < fence_depth:
+            fence = None
+        # Dedenting closes only the exited list items and their code fence.
+        if content.strip():
+            indent = len(content) - len(content.lstrip(' '))
+            while columns[-1] and (depth != list_depth or indent < columns[-1]):
+                columns.pop()
+                fence = None
+                paragraph = False
+        content = content[columns[-1]:]
+        # Multiple markers can start on the same line, relative to their parent.
+        while not fence:
+            if re.fullmatch(r' {0,3}([-*_])(?: *\1){2,} *', content):
+                content = line = ''  # A thematic break ends the paragraph.
+                break
+            marker = re.match(r'^ {0,3}(?:[-*+]|\d{1,9}[.)]) {1,4}', content)
+            if not marker:
+                break
+            columns.append(columns[-1] + marker.end())
+            list_depth = depth
+            content = content[marker.end():]
+        mark = re.match(r'^ {0,3}(`{3,}|~{3,})(.*)$', content)
+        if fence:
+            if depth == fence_depth and mark and not mark[2].strip() and mark[1].startswith(fence):
+                fence = None
+            yield ''
+        elif mark and (mark[1][0] == '~' or '`' not in mark[2]):
+            fence, fence_depth = mark[1], depth
+            paragraph = False
+            yield ''
+        elif content.startswith('    ') and not paragraph:
+            yield ''
+        else:
+            # Indentation alone cannot interrupt a paragraph or its code spans.
+            paragraph = bool(content.strip()) and not re.match(r'^ {0,3}#{1,6}\s', content)
+            yield line
+
+
+def blank(match):
+    """Remove invisible markup without shifting the lines of later anchors."""
+    return ' ' + '\n' * match[0].count('\n')
+
+
 class Anchors(HTMLParser):
     """Index explicit HTML anchors, independent of heading text and section order."""
 
     def __init__(self, body):
         super().__init__()
         self.items = {}
-        # A fenced Markdown example containing an anchor is not a rendered target.
-        fence = None
-        for line in body.splitlines(keepends=True):
-            mark = re.match(r'^ {0,3}(\x60{3,}|~{3,})(.*)$', line.rstrip())
-            if fence:
-                if mark and not mark[2].strip() and mark[1][0] == fence[0] and len(mark[1]) >= len(fence):
-                    fence = None
-                self.feed('\n')
-            elif mark:
-                fence = mark[1]
-                self.feed('\n')
-            else:
-                self.feed(line)
+        # Code spans may wrap lines within a paragraph. Only an unescaped
+        # backtick run opens a span, and its closer must be the same width.
+        span = re.compile(r'(?<![\\`])(`+)(?!`).*?(?<!`)\1(?!`)', re.DOTALL)
+        # Escaped backslashes and literal opening brackets do not start markup.
+        prose = re.sub(r'\\[\\<]', '  ', '\n'.join(prose_lines(body)))
+        for block in re.split(r'(\n(?:[ \t]*\n)+)', prose):
+            self.feed(span.sub(blank, block))
         self.close()
 
     def handle_starttag(self, tag, attrs):
-        if tag != 'a':
-            return
+        # Any HTML id can collide with an explicit anchor.
         attrs = dict(attrs)
-        for name in {attrs.get('id'), attrs.get('name')} - {None, ''}:
-            self.items.setdefault(name, []).append((self.getpos()[0], attrs))
+        names = {attrs.get('id')}
+        if tag == 'a':
+            names.add(attrs.get('name'))
+        for name in names - {None, ''}:
+            self.items.setdefault(name, []).append((self.getpos(), attrs, tag))
 
 
 def resolve(base, location, where):
@@ -84,16 +133,28 @@ def read(path, topic=None, version=None, status=None):
     require(hashlib.sha256(raw).hexdigest() == human['sha256'].lower(), 'human_prd.sha256 mismatch')
     body = raw.decode('utf-8-sig')
     anchors = Anchors(body).items
+    # An editorial comment between a target and its heading isn't visible.
+    lines = re.sub(r'<!--.*?-->', blank, body, flags=re.DOTALL).splitlines()
 
-    def ref(value, where):
+    # An anchor may be reused within a role. Aliases (id/name, URL escapes)
+    # on the same element cannot make it both a requirement and an acceptance.
+    roles = {}
+
+    def ref(value, where, role):
         dest, mark = resolve(base, value, where)
         require(dest == source and mark and len(anchors.get(mark, [])) == 1,
                 f'{where}: missing, ambiguous or wrong-document reference {value}')
-        return anchors[mark][0]
+        position, attrs, tag = anchors[mark][0]
+        require(tag == 'a', f'{where}: missing explicit anchor {value}')
+        previous, first_use = roles.setdefault(position, (role, where))
+        require(previous == role, f'{where}: {value} already used by {first_use}')
+        # The chapter template reserves anchors immediately before numbered H2s.
+        # Historic 1.0 clauses may precede an unnumbered heading.
+        block = next((lines[i].strip() for i in range(position[0], len(lines)) if lines[i].strip()), '')
+        require(not re.match(r'^##\s+\d+\s+', block), f'{where}: chapter reference {value}')
+        return block, attrs
 
-    line, attrs = ref(human['status_ref'], 'human_prd.status_ref')
-    # Historic 1.0 documents use a status anchor followed by the visible declaration.
-    block = next((s.strip() for s in body.splitlines()[line:] if s.strip()), '')
+    block, attrs = ref(human['status_ref'], 'human_prd.status_ref', 'status_ref')
     declaration = re.match(r'^\s*\*{0,2}([^\s·*]+)\s*·\s*(需重新确认|待确认|已确认|待审|草稿)(?=[\s*·（(]|$)', block)
     require(declaration, 'human_prd.status_ref: missing version and review status at anchor')
     doc_version, doc_status = declaration.groups()
@@ -119,7 +180,7 @@ def read(path, topic=None, version=None, status=None):
             if field.endswith('_refs'):
                 require(values, f'{cid}.{field} must be nonempty')
                 for value in values:
-                    ref(value, f'{cid}.{field}')
+                    ref(value, f'{cid}.{field}', field)
         relations.append({k: check[k] for k in ('check_id', 'requirement_refs', 'acceptance_refs')})
     return {'format_version': '1.0', 'document_id': human['document_id'],
             'topic_verified': topic is not None or declared_id is not None,
