@@ -35,7 +35,7 @@ def text_field(obj, field, where):
 def prose_lines(body):
     """Blank out code blocks while preserving HTMLParser line numbers."""
     fence = None
-    list_indent = ''
+    columns = [0]  # Root, then each open list item's content column.
     paragraph = False
     for line in body.splitlines():
         expanded = line.expandtabs(4)
@@ -44,21 +44,25 @@ def prose_lines(body):
         content = expanded[len(quote):]
         if fence and depth < fence_depth:
             fence = None
-        # Fence indentation is relative to the list item's content column.
-        # Dedenting out of an item ends even an unclosed fence inside it.
-        if list_indent and content.strip() and (depth != list_depth or not content.startswith(list_indent)):
-            list_indent = ''
-            fence = None
-        if not fence and re.fullmatch(r' {0,3}([-*_])(?: *\1){2,} *', content[len(list_indent):]):
-            # A thematic break ends the paragraph before any indented code.
-            paragraph = False
-            yield ''
-            continue
-        if not fence and not list_indent:
+        # Dedenting closes only the exited list items and their code fence.
+        if content.strip():
+            indent = len(content) - len(content.lstrip(' '))
+            while columns[-1] and (depth != list_depth or indent < columns[-1]):
+                columns.pop()
+                fence = None
+                paragraph = False
+        content = content[columns[-1]:]
+        # Multiple markers can start on the same line, relative to their parent.
+        while not fence:
+            if re.fullmatch(r' {0,3}([-*_])(?: *\1){2,} *', content):
+                content = line = ''  # A thematic break ends the paragraph.
+                break
             marker = re.match(r'^ {0,3}(?:[-*+]|\d{1,9}[.)]) {1,4}', content)
-            if marker:
-                list_indent, list_depth = ' ' * marker.end(), depth
-        content = content[len(list_indent):]
+            if not marker:
+                break
+            columns.append(columns[-1] + marker.end())
+            list_depth = depth
+            content = content[marker.end():]
         mark = re.match(r'^ {0,3}(`{3,}|~{3,})(.*)$', content)
         if fence:
             if depth == fence_depth and mark and not mark[2].strip() and mark[1].startswith(fence):

@@ -134,6 +134,9 @@ class ClauseTracingTests(unittest.TestCase):
         for example in (
             f'---\n    {ac}',
             f'- ~~~html\n  {ac}\n  ~~~',
+            f'- item\n  - ~~~html\n    {ac}\n    ~~~',
+            f'- - ~~~html\n    {ac}\n    ~~~',
+            f'- item\n  - nested\n    1. ~~~html\n       {ac}\n       ~~~',
             f'> - ```html\n>   {ac}\n>   ```',
             f'`示例\n    续行\n{ac}`',
         ):
@@ -153,6 +156,8 @@ class ClauseTracingTests(unittest.TestCase):
             f'10. ~~~html\n    {ac}\n    ~~~\n\n{ac}',
             f'10. ~~~html\n    {ac}\n\n{ac}',
             f'10. ~~~html\n    {ac}\n    ~~~\n    {ac}',
+            f'- item\n  - ~~~html\n    {ac}\n  {ac}',
+            f'- - ~~~html\n    {ac}\n    ~~~\n  {ac}',
         ):
             with self.subTest(context=context):
                 body = source.replace('<a id="AC-001"></a>', context)
