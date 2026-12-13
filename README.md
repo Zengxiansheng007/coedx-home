@@ -3,7 +3,7 @@
 
 ## Codex 开发流程技能
 
-这里保存当前定制版本：develop-system 调度器、20 个注册执行技能，以及 ask-matt、writing-for-agents、wait-what、handoff，合计 25 个技能目录。相关引用、脚本、调用策略和许可证随目录保存。
+这里保存当前定制版本：develop-system 调度器、21 个注册执行技能，以及 ask-matt、writing-for-agents、wait-what、handoff，合计 26 个技能目录。相关引用、脚本、调用策略和许可证随目录保存。
 
 另外提供独立的 [test-case-authoring](.agents/skills/test-case-authoring/README.md)，用于录制或完整手写 P0 的编写、按批澄清、评审和用户启动的 P1/P2 隔离增量合并。这项技能与下列 Writer 都可独立使用。使用 `$test-case-authoring` 直接进入，详见包内使用说明。正式 ui-test 接收、同步、P0 合并与真实联合验收仍待后续接入。
 
@@ -11,7 +11,7 @@
 
 - 导航：ask-matt。只推荐流程与技能。
 - 准备：setup-matt-pocock-skills。
-- 需求与设计：triage、grill-with-docs、grilling、research、domain-modeling、wayfinder、prototype、codebase-design、improve-codebase-architecture、to-spec、to-tickets。
+- 需求与设计：triage、grill-with-docs、grilling、matt-research、research、domain-modeling、wayfinder、prototype、codebase-design、improve-codebase-architecture、to-spec、to-tickets。
 - 开发与测试：implement、implement-spec、tdd、diagnosing-bugs、code-review。
 - 交付与复盘：pr、wizard、retro。
 - 配套辅助：writing-for-agents、wait-what、handoff。
@@ -31,12 +31,12 @@
 
 使用 `$ask-matt` 获取导航建议；使用 `$develop-system` 启动/恢复流程。它只调度，专业技能执行实现、测试与评审，完成后回流调度器。没有后台唤醒或宿主完成钩子。
 
-直接复制完整的 `skill-packages/grill-with-docs` 时，入口能从包内读取访谈规则。独立复制包仍须按入口要求配置既有辅助技能。
+直接复制完整的 `skill-packages/grill-with-docs` 时，入口能从包内读取访谈规则。使用同级的 develop-system、grilling 和 domain-modeling。需要核实事实时使用 [matt-research](skill-packages/matt-research/SKILL.md)。部署时使用含该登记项的 develop-system。缺少依赖或调研失败时保留未决事实，不自动切换；其他技能原有的 research 路由保持不变。
 
 - 普通产品、Skill 和混合主题沿用同一个入口。共用的[分章模板](.agents/skills/grill-with-docs/references/requirements-delivery.md)和[审阅清单](.agents/skills/grill-with-docs/references/review-checklist.md)随项目入口维护，同步到分发包的相同位置。长文用章目录导航，需求和验收编号留在对应场景附近。
 - 覆盖扩展和 Skill 执行附册规则只在 [包外原件](skill-extensions/grill-with-docs-coverage/extension.md) 中维护。运行 `python -B tools/sync_grill_extension.py` 更新两个入口的 `references/coverage/`。用 `python -B tools/checks.py --stage copies` 和 `python -B -m unittest discover -s tests/grill-with-docs-coverage` 分别检查包间差异和实际接入。
 
-直接调用 grill-with-docs：澄清 → 保存需求文档 → 用户确认当前版本 → 展示 to-spec / implement → 等待用户选择。受管根访谈回流后，由 develop-system 按明确条件自动选路。
+独立访谈逐轮保存问答，汇总确认后统一更新需求、术语及必要的 ADR。用户确认成稿后，清理临时区并回读，交付清单后展示 to-spec / implement，等待用户选择。受管根访谈回流后，由 develop-system 按明确条件自动选路。
 
 在具体开发项目首次使用时，调用 `$setup-matt-pocock-skills` 配置该项目；GitHub 凭据保留在用户本机或连接器中。
 

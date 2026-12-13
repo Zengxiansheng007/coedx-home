@@ -8,10 +8,13 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 |---|---|---|---|---|---|
+| 2026-12-13 | CR-20261213-interview | 访谈与交付 | changed | 延后写入和调研分派 | implemented |
 | 2026-12-13 | CR-20261213-273 | 文档与完成 | changed | 汇总确认后才写稿，保留独立成稿确认。 | validated |
 | 2026-12-07 | CR-20261207-232 | 原入口与独立交付 | changed | 项目原入口随独立包携带相同覆盖规则 | validated |
 
 ## Detailed Records
+
+[CR-20261213-interview 延后写入和调研分派](../entries/2026/2026-12/CR-20261213-interview.md)
 
 [CR-20261207-232 变更与核验](../entries/2026/2026-12/CR-20261207-232-project-entry.md)。原方案仅在隔离升级后能进入规则，普通交付缺少引用。
 

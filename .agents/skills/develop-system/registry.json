@@ -115,6 +115,20 @@
       ]
     },
     {
+      "id": "matt-research",
+      "stage": "requirements-design",
+      "role": "auxiliary",
+      "enabled": true,
+      "return_to": "develop-system",
+      "fallback": "blocked",
+      "when": "grill-with-docs 访谈需要核实影响选择的事实",
+      "done_when": "已保存带一手来源的研究结论，列出适用条件和未决事实",
+      "requires": [],
+      "outputs": [
+        "带引用的调研结论"
+      ]
+    },
+    {
       "id": "research",
       "stage": "requirements-design",
       "role": "auxiliary",

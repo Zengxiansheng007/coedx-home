@@ -8,11 +8,14 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 |---|---|---|---|---|---|
+| 2026-12-13 | CR-20261213-record | 记录与恢复 | changed | 在单份记录中保留阶段和问题状态 | implemented |
 | 2026-12-13 | CR-20261213-277 | 场景与追踪 | changed | 在人工稿就地显示来源，保持锚点独立。 | validated |
 | 2026-12-07 | CR-20261207-239 | 受管交还 | changed | 在原记录契约中说明何时交还独立结果或受管结果。 | validated |
 | 2026-12-07 | CR-20261207-233 | 格式及材料 | changed | 保留既有三路分流，增加可移植说明与主题及状态核对办法。 | validated |
 
 ## Detailed Records
+
+[CR-20261213-record 在单份记录中保留阶段和问题状态](../entries/2026/2026-12/CR-20261213-record.md)
 
 ### CR-20261207-233 同版人工稿和附册
 
