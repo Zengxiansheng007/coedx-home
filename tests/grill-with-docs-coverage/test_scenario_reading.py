@@ -8,6 +8,8 @@ from pathlib import Path
 
 from markdown_it import MarkdownIt
 
+from appendix_pairs import clause_pairs
+
 ROOT = Path(__file__).resolve().parents[2]
 PROJECT = ROOT / ".agents/skills/grill-with-docs"
 DRAFT = ROOT / "evidence/prd-reading-273/275/docs/requirements/outline.md"
@@ -68,10 +70,9 @@ class ScenarioReadingTests(unittest.TestCase):
         self.assertEqual(process.returncode, 0, process.stderr)
         checks = json.loads(process.stdout)["checks"]
         self.assertCountEqual(
-            [(ac.split("#")[1], req.split("#")[1]) for check in checks
-             for ac in check["acceptance_refs"] for req in check["requirement_refs"]],
-            [("AC-002", "REQ-002"), ("AC-002", "REQ-003"), ("AC-005", "REQ-001"),
-             ("AC-006", "REQ-004"), ("AC-007", "REQ-005")],
+            clause_pairs(checks),
+            [("REQ-002", "AC-002"), ("REQ-003", "AC-002"), ("REQ-001", "AC-005"),
+             ("REQ-004", "AC-006"), ("REQ-005", "AC-007")],
         )
         examples = re.findall("^> (.+)$", self.scenario("AC-007"), re.M)
         self.assertEqual(examples, ["最多可选 9 张图，选第 10 张提示「至多可支持 9 个文件」"])

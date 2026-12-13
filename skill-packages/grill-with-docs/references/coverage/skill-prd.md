@@ -48,4 +48,6 @@
 
 使用同目录的 [格式 1.0 读取程序](validate_appendix.py)。在本地运行 Python 3，以 JSON 文件为参数。依据访谈记录另传 `--document-id`、`--content-version` 和 `--status`，例如 `python validate_appendix.py agent/example.json --document-id example --content-version v0.1 --status 待确认`。执行时使用实际程序位置、附册位置和待核对的值。输出按检查项保留需求和验收的全部原文引用。错误返回非零退出码并指出字段、检查项、锚点或摘要。
 
+读取程序核对显式 `<a>` 的 `id` 或 `name`。按模板写作时，数字章标题前的锚点留给目录。其他元素的同名 `id` 会造成歧义。缩进代码、围栏代码与段内代码示例中的标签不能用作引用。程序只覆盖常见 Markdown 写法。两个有效锚点是否指向预期条款，还要在目标阅读器逐项对照原文和段末编号。
+
 正文状态锚点后第一段写成 `**v0.1 · 待确认**`，用户明确确认该版后改为相应的已确认状态并重新计算摘要。新写文档在该锚点上增加 `data-document-id="稳定主题标识"`。例如 `<a id="doc-status" data-document-id="example"></a>`。既有 1.0 人工稿没有该属性时，传入访谈中的主题标识核对；两处都未提供则程序只回显标识，输出 `topic_verified: false`。程序读到“已确认”只说明正文如此标记，真实答复与具体版本仍须从访谈记录核实。

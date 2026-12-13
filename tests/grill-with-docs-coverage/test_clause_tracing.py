@@ -9,6 +9,8 @@ import sys
 import tempfile
 import unittest
 
+from appendix_pairs import clause_pairs
+
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 READER = ROOT / 'skill-extensions/grill-with-docs-coverage/validate_appendix.py'
@@ -49,9 +51,7 @@ class ReviewDrafts(unittest.TestCase):
                     def refs(items):
                         return {c['check_id']: (c['requirement_refs'], c['acceptance_refs']) for c in items}
                     self.assertEqual(refs(checks), refs(prior))
-                    self.assertCountEqual(pairs, [
-                        (req.split('#')[1], ac.split('#')[1]) for check in checks
-                        for req in check['requirement_refs'] for ac in check['acceptance_refs']])
+                    self.assertCountEqual(pairs, clause_pairs(checks))
         self.assertFalse((DRAFTS / 'agent/library-renew.json').exists())
 
 
@@ -84,6 +84,15 @@ class ClauseTracingTests(unittest.TestCase):
                 self.data['checks'][1]['acceptance_refs'] = ['../inventory-compare.md#' + fragment]
                 self.assert_invalid(self.read(), 'CHK-002.acceptance_refs', fragment)
 
+    def test_numbered_chapter_is_not_a_clause(self):
+        for field, chapter in [('requirement_refs', 'overview'), ('acceptance_refs', 'review')]:
+            with self.subTest(field=field):
+                refs = self.data['checks'][0][field]
+                original = refs[0]
+                refs[0] = '../inventory-compare.md#' + chapter
+                self.assert_invalid(self.read(), 'CHK-001.' + field, '#' + chapter)
+                refs[0] = original
+
     def test_alias_is_still_the_same_status_anchor(self):
         body = self.source.read_text('utf-8').replace('id="review-status"', 'id="review-status" name="alias"')
         self.source.write_bytes(body.encode())
@@ -97,11 +106,28 @@ class ClauseTracingTests(unittest.TestCase):
     def test_missing_or_ambiguous_targets_even_with_current_digest(self):
         source = self.source.read_text('utf-8')
         ac = '<a id="AC-001"></a>'
-        for replacement in ('', f'{ac}\n{ac}', f'示例 `{ac}`', f'~~~html\n{ac}\n~~~'):
+        span = '<span id="AC-001"></span>'
+        for replacement in (
+            '', rf'\{ac}', f'{ac}\n{ac}', span, f'{span}\n{ac}',
+            f'示例 `{ac}`', f'~~~html\n{ac}\n~~~',
+            f'示例 ``标签\n{ac}\n``', f'`示例\n{ac}`',
+            f'    {ac}', f'\t{ac}', f'> ```html\n> {ac}\n> ```',
+        ):
             with self.subTest(replacement=replacement):
                 self.source.write_bytes(source.replace(ac, replacement).encode())
                 self.refresh_digest()
                 self.assert_invalid(self.read(), 'CHK-001.acceptance_refs', '#AC-001')
+
+    def test_literal_backticks_do_not_hide_a_custom_anchor(self):
+        ac = '<a name="checked-items"></a>'
+        source = self.source.read_text('utf-8')
+        self.data['checks'][0]['acceptance_refs'] = ['../inventory-compare.md#checked-items']
+        for context in (rf'\` {ac} \`', f'`示例\n\n{ac}\n\n`', f'> ```html\n> {ac}\n\n{ac}'):
+            with self.subTest(context=context):
+                self.source.write_bytes(source.replace('<a id="AC-001"></a>', context).encode())
+                self.refresh_digest()
+                result = self.read()
+                self.assertEqual(result.returncode, 0, result.stderr)
 
     def edit_and_refresh(self, body, version='v0.2'):
         self.source.write_bytes(body.encode())

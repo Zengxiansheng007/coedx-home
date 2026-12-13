@@ -4,6 +4,10 @@
 |---|---|
 | Status | validated |
 | Target Skill | grill-with-docs |
+| Change Type | changed / validation |
+| Scope | core-skill-md / references-and-assets |
+| Author | Codex |
+| Related Records | CR-20261213-277 |
 | Baseline | 8ba784c |
 | Source | [#273](https://github.com/Zengxiansheng007/coedx-home/issues/273) |
 
@@ -23,15 +27,21 @@
 
 章号可随阅读顺序调整，条款编号保持稳定。共用规则由两类交付沿用，避免新增命令和重复原文。
 
+## Detailed Change
+
+`SKILL.md` 在汇总确认后才进入写稿。`requirements-delivery.md` 给出章、节与目录示例，链接场景写法、实例与图表、条款来源和交付前审阅四份参考。短文可合并相近内容。
+
 ## Impact Analysis
 
 普通产品只交人工稿。混合主题的附册只覆盖技能和实际依赖。原有项目格式、汇总确认、具体成稿审阅和交接边界继续适用。
 
 ## Validation Evidence
 
-运行 `python -B -m unittest discover -s tests/grill-with-docs-coverage`。另见源码仓库 `evidence/prd-reading-273/` 的入口演练与 #193 九题对读。目录、文字与引用分别核对。
+在源码仓库运行 `python -B -m unittest discover -s tests/grill-with-docs-coverage`，集成复核 29 项通过。`python -B tools/checks.py --stage copies` 核对项目入口与分发包 26 个文件，字节一致。入口演练与 #193 九题对读见 `evidence/prd-reading-273/`，两份交付稿均保留原有 13 处关联。
 
 ## Safety And Privacy
+
+对比 `8ba784c`，用仓库 `validate_create_skill.py` 的 `SECRET_RE` 扫描本次变更文件，另查常见个人绝对路径、GitHub 令牌及私钥标记。均未命中。
 
 历史原件和私人问答保留在原项目。交付的演练稿不改变原项目的确认记录。
 

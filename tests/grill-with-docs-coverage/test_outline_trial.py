@@ -11,6 +11,8 @@ from xml.etree import ElementTree
 
 from markdown_it import MarkdownIt
 
+from appendix_pairs import clause_pairs
+
 
 ROOT = Path(__file__).resolve().parents[2]
 TRIAL = ROOT / 'evidence/prd-reading-273/279'
@@ -78,9 +80,7 @@ class OutlineTrial(unittest.TestCase):
 
     def check_draft(self, body, result, resume):
         self.assertEqual(0, result.returncode, result.stderr)
-        self.assertCountEqual(
-            [(r.split('#')[1], a.split('#')[1]) for c in json.loads(result.stdout)['checks']
-             for r in c['requirement_refs'] for a in c['acceptance_refs']], PAIRS)
+        self.assertCountEqual(clause_pairs(json.loads(result.stdout)['checks']), PAIRS)
         doc = ElementTree.fromstring('<article>' + MarkdownIt().enable('table').render(body) + '</article>')
         self.check_navigation(doc, resume)
         self.assertEqual([e.text for e in doc.findall('pre/code')], EXAMPLES)
