@@ -7,8 +7,17 @@ import sys
 import tempfile
 import unittest
 
+from markdown_it import MarkdownIt
+
 HERE = Path(__file__).resolve().parent
 SCRIPT = HERE.parents[1] / 'skill-extensions/grill-with-docs-coverage/validate_appendix.py'
+
+
+def linked_files(page):
+    """Follow actual Markdown links, ignoring examples inside code fences."""
+    return [page.parent / child.attrGet('href')
+            for token in MarkdownIt().parse(page.read_text(encoding='utf8'))
+            for child in token.children or [] if child.type == 'link_open']
 
 
 class ReaderTests(unittest.TestCase):
@@ -103,6 +112,16 @@ class ReaderTests(unittest.TestCase):
                         return {f.relative_to(path).as_posix(): f.read_bytes() for f in path.rglob("*")
                                 if f.is_file() and "__pycache__" not in f.parts}
                     self.assertEqual(tree(ext.parent), tree(SCRIPT.parent))
+
+                    # The common review path must also work for a product-only
+                    # author with just the distributed folder and no sidecar.
+                    delivery = actual / 'references/requirements-delivery.md'
+                    self.assertIn(delivery, linked_files(actual / 'SKILL.md'))
+                    for name in ('review-checklist.md',):
+                        guide = delivery.parent / name
+                        self.assertIn(guide, linked_files(delivery))
+                        self.assertTrue(guide.is_file(), guide)
+                        self.assertEqual(guide.read_bytes(), (source / 'references' / name).read_bytes())
 
 
 if __name__ == '__main__':
