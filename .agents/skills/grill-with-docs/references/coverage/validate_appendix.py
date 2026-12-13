@@ -35,6 +35,7 @@ def text_field(obj, field, where):
 def prose_lines(body):
     """Blank out code blocks while preserving HTMLParser line numbers."""
     fence = None
+    list_indent = ''
     paragraph = False
     for line in body.splitlines():
         expanded = line.expandtabs(4)
@@ -43,9 +44,21 @@ def prose_lines(body):
         content = expanded[len(quote):]
         if fence and depth < fence_depth:
             fence = None
-        if not fence:
-            # A fence can open immediately after a list marker, also in quotes.
-            content = re.sub(r'^ {0,3}(?:[-*+]|\d{1,9}[.)]) {1,4}', '', content)
+        # Fence indentation is relative to the list item's content column.
+        # Dedenting out of an item ends even an unclosed fence inside it.
+        if list_indent and content.strip() and (depth != list_depth or not content.startswith(list_indent)):
+            list_indent = ''
+            fence = None
+        if not fence and re.fullmatch(r' {0,3}([-*_])(?: *\1){2,} *', content[len(list_indent):]):
+            # A thematic break ends the paragraph before any indented code.
+            paragraph = False
+            yield ''
+            continue
+        if not fence and not list_indent:
+            marker = re.match(r'^ {0,3}(?:[-*+]|\d{1,9}[.)]) {1,4}', content)
+            if marker:
+                list_indent, list_depth = ' ' * marker.end(), depth
+        content = content[len(list_indent):]
         mark = re.match(r'^ {0,3}(`{3,}|~{3,})(.*)$', content)
         if fence:
             if depth == fence_depth and mark and not mark[2].strip() and mark[1].startswith(fence):

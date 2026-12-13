@@ -132,6 +132,7 @@ class ClauseTracingTests(unittest.TestCase):
         ac = '<a id="AC-003"></a>'
         source = self.source.read_text('utf-8')
         for example in (
+            f'---\n    {ac}',
             f'- ~~~html\n  {ac}\n  ~~~',
             f'> - ```html\n>   {ac}\n>   ```',
             f'`示例\n    续行\n{ac}`',
@@ -143,13 +144,20 @@ class ClauseTracingTests(unittest.TestCase):
                 self.refresh_digest()
                 self.assert_invalid(self.read(), 'CHK-003.acceptance_refs', '#AC-003')
 
-    def test_literal_backticks_do_not_hide_a_custom_anchor(self):
+    def test_code_examples_do_not_hide_a_custom_anchor(self):
         ac = '<a name="checked-items"></a>'
         source = self.source.read_text('utf-8')
         self.data['checks'][0]['acceptance_refs'] = ['../inventory-compare.md#checked-items']
-        for context in (rf'\` {ac} \`', f'`示例\n\n{ac}\n\n`', f'> ```html\n> {ac}\n\n{ac}'):
+        for context in (
+            rf'\` {ac} \`', f'`示例\n\n{ac}\n\n`', f'> ```html\n> {ac}\n\n{ac}',
+            f'10. ~~~html\n    {ac}\n    ~~~\n\n{ac}',
+            f'10. ~~~html\n    {ac}\n\n{ac}',
+            f'10. ~~~html\n    {ac}\n    ~~~\n    {ac}',
+        ):
             with self.subTest(context=context):
-                self.source.write_bytes(source.replace('<a id="AC-001"></a>', context).encode())
+                body = source.replace('<a id="AC-001"></a>', context)
+                self.assertEqual(MarkdownIt().render(body).count(ac), 1)
+                self.source.write_bytes(body.encode())
                 self.refresh_digest()
                 result = self.read()
                 self.assertEqual(result.returncode, 0, result.stderr)
