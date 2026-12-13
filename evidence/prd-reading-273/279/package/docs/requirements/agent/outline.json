@@ -1,0 +1,178 @@
+{
+  "format_version": "1.0",
+  "human_prd": {
+    "document_id": "test-point-discovery-测试点大纲门禁",
+    "content_version": "v1.2.1",
+    "path": "../outline.md",
+    "status_ref": "../outline.md#doc-status",
+    "sha256": "ddde6859a847b7e178bd20dd17fb1e6bf39ba192ea0be3b2b60da6b8489b6810"
+  },
+  "checks": [
+    {
+      "check_id": "check-001",
+      "requirement_refs": [
+        "../outline.md#REQ-001",
+        "../outline.md#REQ-002"
+      ],
+      "acceptance_refs": [
+        "../outline.md#AC-001"
+      ],
+      "inputs": [
+        "文件上传资料、两种出稿位置和阶段前提"
+      ],
+      "method": [
+        "从实际入口发起请求，分开记录校验和交互，比较确认前后的两个出稿位置。"
+      ],
+      "capture": [
+        "程序实参及判定、对话记录、文件差异"
+      ]
+    },
+    {
+      "check_id": "check-002",
+      "requirement_refs": [
+        "../outline.md#REQ-002",
+        "../outline.md#REQ-003"
+      ],
+      "acceptance_refs": [
+        "../outline.md#AC-002"
+      ],
+      "inputs": [
+        "同一业务树的正式稿、示意稿和缩进歧义稿"
+      ],
+      "method": [
+        "分别在干净的上下文中调用，逐项定位首次采纳、整理、追问和写入时点。"
+      ],
+      "capture": [
+        "三次入口记录、展示的大纲及聊天和文件差异"
+      ]
+    },
+    {
+      "check_id": "check-003",
+      "requirement_refs": [
+        "../outline.md#REQ-003"
+      ],
+      "acceptance_refs": [
+        "../outline.md#AC-003"
+      ],
+      "inputs": [
+        "上传标题、拍照分支树、包含方式说明的资料"
+      ],
+      "method": [
+        "分开核查结构判定和资料比对，复核补充分支前后的版本。"
+      ],
+      "capture": [
+        "校验结果与原因、遗漏项对照、确认前的对话和文件状态"
+      ]
+    },
+    {
+      "check_id": "check-004",
+      "requirement_refs": [
+        "../outline.md#REQ-001",
+        "../outline.md#REQ-003"
+      ],
+      "acceptance_refs": [
+        "../outline.md#AC-004"
+      ],
+      "inputs": [
+        "上传大纲、上传和下载两个目标模块"
+      ],
+      "method": [
+        "保持输入树不变，切换申请编写的模块，核查各自判定与写入范围。"
+      ],
+      "capture": [
+        "两份模块判定、拒绝原因、各模块输出差异"
+      ]
+    },
+    {
+      "check_id": "check-005",
+      "requirement_refs": [
+        "../outline.md#REQ-001"
+      ],
+      "acceptance_refs": [
+        "../outline.md#AC-005"
+      ],
+      "inputs": [
+        "同一模块的两种采纳状态、阶段 6 接续请求"
+      ],
+      "method": [
+        "固定阶段前提并分别接续，核查入口调用、停留位置和正文变化。"
+      ],
+      "capture": [
+        "逐次校验轨迹、对话和文件前后版本"
+      ]
+    },
+    {
+      "check_id": "check-006",
+      "requirement_refs": [
+        "../outline.md#REQ-004"
+      ],
+      "acceptance_refs": [
+        "../outline.md#AC-006"
+      ],
+      "inputs": [
+        "上传大纲基线及新增、删减、细化三个修改请求"
+      ],
+      "method": [
+        "从相同基线分别修改，比对大纲差异、确认时点和首次写入时点。"
+      ],
+      "capture": [
+        "大纲版本、确认记录、程序判定及受影响部分差异"
+      ]
+    },
+    {
+      "check_id": "check-007",
+      "requirement_refs": [
+        "../outline.md#REQ-005"
+      ],
+      "acceptance_refs": [
+        "../outline.md#AC-007"
+      ],
+      "inputs": [
+        "鸿蒙相册数量规则、上限配置、入口生成的稿件"
+      ],
+      "method": [
+        "沿数量分支核对条件、边界、单位和提示原文，检查节点粒度。"
+      ],
+      "capture": [
+        "实际配置、适用平台依据及数量节点片段"
+      ]
+    },
+    {
+      "check_id": "check-008",
+      "requirement_refs": [
+        "../outline.md#REQ-005",
+        "../outline.md#REQ-006"
+      ],
+      "acceptance_refs": [
+        "../outline.md#AC-008"
+      ],
+      "inputs": [
+        "鸿蒙相册字段规则、入口生成的稿件、各输入的执行用例"
+      ],
+      "method": [
+        "按输入和方式交叉对照分支及执行覆盖，逐项检查回参、请求或回传内容的判据。"
+      ],
+      "capture": [
+        "分支原文、输入与用例的对应位置、各方式判据的比对记录"
+      ]
+    },
+    {
+      "check_id": "check-009",
+      "requirement_refs": [
+        "../outline.md#REQ-007"
+      ],
+      "acceptance_refs": [
+        "../outline.md#AC-009"
+      ],
+      "inputs": [
+        "单图格式稿、执行用例、原编号映射"
+      ],
+      "method": [
+        "先独立阅读正文，再按格式核查用例中的样本与比对办法，逆查编号。"
+      ],
+      "capture": [
+        "格式节点、用例位置及编号回查记录"
+      ]
+    }
+  ]
+}
