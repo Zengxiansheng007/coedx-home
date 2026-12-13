@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+- [CR-20261213-record 在单份记录中保留阶段和问题状态](entries/2026/2026-12/CR-20261213-record.md)
+
 - [CR-20261213-277 保留条款原文与同版引用](entries/2026/2026-12/CR-20261213-277-clause-links.md)
 
 [CR-20261207-239 受管访谈回传](entries/2026/2026-12/CR-20261207-239-managed-return.md)
