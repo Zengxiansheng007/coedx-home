@@ -17,7 +17,8 @@ def linked_files(page):
     """Follow actual Markdown links, ignoring examples inside code fences."""
     return [page.parent / child.attrGet('href')
             for token in MarkdownIt().parse(page.read_text(encoding='utf8'))
-            for child in token.children or [] if child.type == 'link_open']
+            for child in token.children or []
+            if child.type == 'link_open' and child.attrGet('href').endswith('.md')]
 
 
 class ReaderTests(unittest.TestCase):
@@ -117,9 +118,10 @@ class ReaderTests(unittest.TestCase):
                     # author with just the distributed folder and no sidecar.
                     delivery = actual / 'references/requirements-delivery.md'
                     self.assertIn(delivery, linked_files(actual / 'SKILL.md'))
-                    for name in ('review-checklist.md',):
+                    guides = linked_files(delivery)
+                    for name in ('scenario-writing.md', 'clause-tracing.md', 'review-checklist.md'):
                         guide = delivery.parent / name
-                        self.assertIn(guide, linked_files(delivery))
+                        self.assertIn(guide, guides)
                         self.assertTrue(guide.is_file(), guide)
                         self.assertEqual(guide.read_bytes(), (source / 'references' / name).read_bytes())
 
