@@ -9,7 +9,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ('develop-system', 'grill-with-docs')
-REPOSITORY_SKILLS = (*SKILLS, 'matt-research', 'test-case-authoring', 'jmeter-tps-writer', 'test-grill-me', 'create-skill')
+REPOSITORY_SKILLS = (*SKILLS, 'matt-research', 'test-case-authoring', 'jmeter-tps-writer', 'test-grill-me', 'create-skill', 'xmind-native')
 SCRIPTS = ROOT / '.agents/skills/develop-system/scripts'
 sys.path.insert(0, str(SCRIPTS))
 from record_check import run_record
@@ -97,6 +97,7 @@ def main():
         ('verification-tests', [sys.executable, '-B', '-m', 'unittest', 'discover', '-s', str(ROOT / 'tools/verification'), '-p', 'test_*.py', '-v']),
         ('authoring-tests', [sys.executable, '-B', '-m', 'unittest', 'discover', '-s', str(ROOT / '.agents/skills/test-case-authoring/scripts'), '-p', 'test_*.py', '-v']),
         ('jmeter-writer-tests', [sys.executable, '-B', '-m', 'unittest', 'discover', '-s', str(ROOT / 'tests/jmeter-tps-writer'), '-v']),
+        ('xmind-native-tests', [sys.executable, '-B', '-m', 'unittest', 'discover', '-s', str(ROOT / 'tests/xmind-native'), '-v']),
         ('creator-contract', [sys.executable, '-B', str(creator / 'scripts/validate_create_skill.py'),
                               str(creator), '--require-change-records', '--require-gate-contract']),
         ('creator-tests', [sys.executable, '-B', str(creator / 'scripts/test_create_skill.py')]),
