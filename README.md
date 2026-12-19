@@ -9,6 +9,8 @@
 
 独立技能 [jmeter-tps-writer](.agents/skills/jmeter-tps-writer/SKILL.md) 将浏览器 cURL 转为可编辑的中文 JMX，在 Windows JMeter 5.6.3 分轮验证访客或登录请求，并交付最终轮原生 Dashboard。[回环测试](tests/jmeter-tps-writer/README.md) · [脱敏验收](evidence/jmeter-tps-writer/README.md)
 
+独立技能 [xmind-native](.agents/skills/xmind-native/SKILL.md) 提取原生导图的层级文本，支持离线新建、按主题 ID 预演改名和局部另存。读取和结构检查只需 Python 3.10+。写入前需[准备 xmind-cli-lite](.agents/skills/xmind-native/references/engine.md)。
+
 - 导航：ask-matt。只推荐流程与技能。
 - 准备：setup-matt-pocock-skills。
 - 需求与设计：triage、grill-with-docs、grilling、matt-research、research、domain-modeling、wayfinder、prototype、codebase-design、improve-codebase-architecture、to-spec、to-tickets。
