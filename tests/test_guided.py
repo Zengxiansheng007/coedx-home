@@ -18,6 +18,17 @@ def topic(key, prompt, **extra):
 
 
 class Guidance(unittest.TestCase):
+    def test_followup_preserves_visible_order_and_business_basis(self):
+        turn = guided.start(self.enter(), [topic('card', '何时已读？'),
+            topic('list', '列表是否同步？', requires=['card'])])
+        turn = guided.answer(turn, 'card', '打开详情')
+        title = topic('title', '上限及超限处理？', parts=['上限', '超限处理'])
+        title['basis'] = '模拟规则未注明。'
+        turn = guided.start(turn, [title])
+        turn = guided.answer(turn, 'title', '最多20字', parts={'上限': '最多20字'})
+        self.assertEqual(turn['shown'], ['list', 'title'])
+        self.assertNotIn('。，', turn['dialogue'])
+
     def test_only_pending_parts_are_asked_in_followup(self):
         question = topic('title', '标题上限和超限处理如何规定？', parts=['上限', '超限处理'])
         guided.apply_reply(question, '最多 20 字', parts={'上限': '最多 20 字'})
