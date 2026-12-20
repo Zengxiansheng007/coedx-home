@@ -30,6 +30,27 @@ test-grill-me，按[阶段适配](stage-adapter.md)传入当前任务、报告�
 
 ## 公开读取适配
 
+分阶段问答先在阶段 4 调用 `reconcile_stage(location, catalog, baseline,
+report_paths, request, authorized_paths=..., mode='production', selected_paths=None)`。
+参数沿用下方读取入口，location 是当前报告阶段的已打开记录。用最初批准的整轮范围，
+即使已有单条 P1 的直接依赖，仍核实全部 P0。先保存实际选择和启动原话，再核对。
+阅读本阶段的中文结果，只追问剩余歧义，按原题记录答复。漏项及暂定继续分开判断。
+
+模拟公告示例中，关联公告缺少观察附件就停在阶段 4。补齐后仅“确认并继续”
+仍停在阶段 4。用户明确说“启动公告 P1/P2 扩写”且各项资格通过后，才进入
+阶段 5。启动措辞检查只用于排除不明确的请求，Agent 必须先确认实际语义、
+范围和授权。疑问、否定、转述、示例及后续撤回都不能充当授权。
+
+阶段 5 用 `enter_stage(extension, location)` 引用阶段 4。调用
+`advance_record(extension, 'start_extension', payload)` 时传入
+`source_ref=location['path']`、同一模式、当前完整总稿、批准基线、
+`result['reports']` 和原请求，沿用已有 design 和 questions 契约。
+须仍有原件读取授权。核对后原件或选择有变化，返回阶段 4 重新核对，
+再按更新版本开阶段 5。新增答复只在阶段 5 记录。阶段 3 批准具体稿后等待，
+阶段 7 收到单独合并指令才用 `record_actions` 留原话，按其版本和选区调用
+`merge_reviewed(..., target_kind='isolated')`。仅记录请求不会自动合并；
+执行还要另获授权，由 ui-test 承接。
+
 `scripts/report_reconciliation.py` 提供 `reconcile_reports(catalog, baseline,
 report_paths, request, authorized_paths=..., mode='production', selected_paths=None)`。
 传入当前已确认目标的 request.tested_version；未明确时不猜最新版本。
