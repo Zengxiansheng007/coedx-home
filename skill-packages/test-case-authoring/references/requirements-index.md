@@ -2,7 +2,7 @@
 
 本页由同目录 JSON 生成，随技能版本交付。需求确认与交付证据分别列示。
 
-技能包版本（内容 SHA-256）　`11c2cb48deb767ddaf4c28297eddf5f548a55d266d3b3f142741391845659063`
+技能包版本（内容 SHA-256）　`d7695cc82d5f7b07401ae4877eff959bd2d6a54065e8e0e1e48605a911be8aec`
 
 [公开源码入口](https://github.com/Zengxiansheng007/coedx-home/tree/main/.agents/skills/test-case-authoring)（主分支入口，内容可能随后更新）。
 
