@@ -135,9 +135,14 @@ def merge(location, replies=(), *, bulk=''):
     if bulk and 'shown' not in location:
         raise ValueError('请先核对本轮展示版本')
     _check(location, current, [*shown, *(r['id'] for r in replies)])
-    if any(q.get('case_question') for q in questions.values()):
-        return _case(current, questions, hand, replies, bulk, shown)
     topics = guided._local(current, 'topics')
+    case_ids = {key for key, q in questions.items() if q.get('case_question')}
+    if case_ids:
+        requested = set(shown if bulk else ()) | {r['id'] for r in (*hand, *replies)}
+        if requested.intersection(case_ids) and requested.intersection(topics):
+            raise ValueError('请分别核对用例答复与影响裁决，保留原话后分开接续')
+        if not requested.intersection(topics):
+            return _case(current, questions, hand, replies, bulk, shown)
     entries = _inputs(hand, replies, bulk, shown, {k: q.get('requires', []) for k, q in topics.items()})
     for item in entries:
         key = item['id']

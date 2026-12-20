@@ -104,7 +104,9 @@ def chat(location, state):
     # Only questions actually opened here have a file-local number.
     current, _, _ = open_stage(location)
     numbers = {q['id']: q['number'] for q in _selected(current['record'], current['candidate'])}
-    return '\n\n'.join(f"第 {numbers[q['id']]} 题　{_prompt(q)}"
+    from impact import summary
+    links = summary(current['record'], current['candidate'])
+    return (links + '\n\n' if links else '') + '\n\n'.join(f"第 {numbers[q['id']]} 题　{_prompt(q)}"
                        for q in state['round_questions'] if q['id'] in numbers)
 
 

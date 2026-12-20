@@ -1,6 +1,6 @@
 """Stage-scoped, source-grounded questions. Business interpretation belongs to the Skill."""
 from copy import deepcopy
-from stage_records import ask, save
+from stage_records import ask, save, question_label
 
 
 def remaining(question):
@@ -79,6 +79,9 @@ def audit(location, required=(), dependencies=None):
     qs = _local(location, 'questions')
     topics = _local(location, 'topics')
     needs = {k: list(t.get('requires', [])) for k, t in topics.items()}
+    holds = _local(location, 'legacy_holds')
+    for key in holds:
+        needs.setdefault(key, [])
     for key, parents in (dependencies or {}).items():
         needs.setdefault(key, []).extend(parents)
     required = dict.fromkeys([*required, *needs, *(p for parents in needs.values() for p in parents)])
@@ -92,7 +95,9 @@ def audit(location, required=(), dependencies=None):
         for key in ready:
             unresolved.remove(key)
             blocked = [p for p in needs[key] if p not in report['formal']]
-            if blocked:
+            if key in holds:
+                report['blocked'][key] = [holds[key]['message']]
+            elif blocked:
                 report['blocked'][key] = blocked
             elif key in topics:
                 q = qs.get(key, topics[key])
@@ -116,9 +121,10 @@ def _present(location):
     conflicts = [key for key in shown if questions[key].get('conflict')]
     shown = conflicts or shown
     messages = [base]
+    messages.extend(h['message'] for h in _local(location, 'legacy_holds').values())
     for key in shown:
         q = questions[key]
-        messages.append(f"第 {q['number']} 题　{render(q)}")
+        messages.append(f"{question_label(q)}　{render(q)}")
     return dict(location, intro=base, dialogue='\n\n'.join(messages), shown=shown, review=report, conflicts=conflicts)
 
 
@@ -134,10 +140,18 @@ def resume(location, *, _checked=False):
     questions = _local(location, 'questions')
     topics = _local(location, 'topics')
     new = [dict(topics[k], body=render(topics[k]), active_recommendation=topics[k]['recommendation']) for k in audit(location)['pending'] if k not in questions]
-    return _present(ask(location, new) if new else location)
+    if new:
+        location = ask(location, new)
+    if location['record'].get('changes'):
+        from stage_records import locate
+        refreshed = locate(location['root'], [location['candidate']])
+        if refreshed.get('revision') != location['revision']:
+            raise ValueError('变更记录已更新，请重新接续')
+        location = dict(location, intro=refreshed['dialogue'])
+    return _present(location)
 
 
-def start(location, topics):
+def start(location, topics, *, _changed=False):
     if location['status'] != 'ready':
         return location
     updated = deepcopy(location)
@@ -168,7 +182,7 @@ def start(location, topics):
                 raise ValueError('原编号已占用')
             updated['record'].setdefault('topics', []).append(item)
     audit(updated)
-    return resume(save(updated) if updated != location else location)
+    return resume(save(updated) if _changed or updated != location else location)
 
 
 def answer(location, qid, raw, **kwargs):
