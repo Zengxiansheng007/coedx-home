@@ -34,7 +34,12 @@ class StageCases(unittest.TestCase):
     def test_switch_and_return(self):
         for scope in ('创建', '编辑'):
             first = self.locate(scope, 2)
-            qa.start_record(first, '模拟公告', self.batch, self.questions)
+            opened = qa.start_record(first, '模拟公告', self.batch, self.questions)
+            self.assertIn('第 1 题' if scope == '创建' else '第 3 题', opened['chat'])
+            for text in (opened['chat'], Path(first['path']).read_text(encoding='utf-8')):
+                self.assertNotIn('Q1：', text)
+                self.assertNotIn("['模拟需求第1条']", text)
+                self.assertIn('模拟需求第1条', text)
             qa.advance_record(first, 'respond', [dict(question_id='Q1', decision='formal',
                 actual_reply='模拟确认' + scope, source_ref='模拟用户第1轮', interpretation='仅本批次')])
             review = self.locate(scope, 3)
@@ -54,6 +59,97 @@ class StageCases(unittest.TestCase):
         self.assertEqual(current['questions'][0]['history'][0]['actual_reply'], '模拟确认创建')
         self.assertNotIn('模拟确认创建', Path(review['path']).read_text(encoding='utf-8'))
         self.assertIn(path.name, Path(review['path']).read_text(encoding='utf-8'))
+
+
+    def test_report_extension_and_handoff(self):
+        from test_extension import expansion
+        from extension import build_extension
+        source = self.locate('创建', 1)
+        qa.start_record(source, '模拟公告', self.batch, self.questions)
+        report = self.locate('创建', 4)
+        qa.enter_stage(report, source)
+        qa.advance_record(report, 'record_note', dict(actual_reply='模拟选择本轮完整报告', source_ref='模拟用户'))
+        extension = self.locate('创建', 5)
+        qa.enter_stage(extension, report)
+        args = expansion()
+        batch = build_extension(*args, mode='simulation')['batch']
+        questions = [dict(q, id='EXT' + str(i), depends_on=[], options=['P1', 'P2'],
+                          recommendation='P1', rationale='模拟风险', example='模拟公告',
+                          affected_checks=['LOW-CHECK'], target_paths=q['suggested_target_paths'],
+                          evidence=['模拟扩写设计'], boundary='仅当前扩写', example_kind='hypothetical')
+                     for i, q in enumerate(batch['questions'])]
+        envelope = dict(zip(('catalog', 'baseline', 'reports', 'entry_request', 'design'), args))
+        payload = dict(mode='simulation', questions=questions, source_ref='模拟扩写')
+        before = Path(extension['path']).read_bytes()
+        with self.assertRaises(ValueError):
+            qa.advance_record(extension, 'start_extension', dict(payload, envelope=dict(envelope, reports=[])))
+        self.assertEqual(Path(extension['path']).read_bytes(), before)
+        state = qa.advance_record(extension, 'start_extension', dict(payload, envelope=envelope))
+        self.assertEqual(state['prior_stages'][0]['questions'][0]['id'], 'Q1')
+        self.assertEqual(qa.read_notes(extension)[0]['payload']['actual_reply'], '模拟选择本轮完整报告')
+        candidate = self.root / '扩写.json'
+        candidate.write_text(json.dumps(state['batch']), encoding='utf-8')
+        evidence = self.root / '报告.json'
+        evidence.write_text(json.dumps(dict(zip(('catalog', 'baseline', 'reports', 'request'), args[:4]),
+                                            mode='simulation')), encoding='utf-8')
+        qa.checkpoint_record(extension, 'p1-p2', candidate, [dict(path=self.root / '创建.md', question_ids=['Q1'])],
+                             '模拟等待用户确认', extension_evidence=evidence)
+        self.assertEqual(qa.resume_record(extension)['conflicts'], [])
+        target = stages.locate(self.root, [dict(extension['candidate'], stage=7, draft='扩写.json')])
+        self.assertEqual(qa.enter_stage(target, extension)['batch'], state['batch'])
+        self.assertEqual(len(list(Path(target['path']).parent.glob('*.md'))), 4)
+        evidence.write_text('{}', encoding='utf-8')
+        self.assertTrue(qa.resume_record(target)['conflicts'])
+
+    def test_manual_and_drift(self):
+        loc = self.locate('创建', 2)
+        qa.start_record(loc, '模拟公告', self.batch, self.questions)
+        path = Path(loc['path'])
+        def answer(raw):
+            return qa.advance_record(loc, 'respond', [dict(question_id='Q1', decision='formal',
+                actual_reply=raw, source_ref='手填第1题', interpretation='仅本批次')])
+        path.write_text(path.read_text(encoding='utf-8').replace('**我的答复**', '**我的答复**\n\n模拟手填', 1), encoding='utf-8')
+        before = path.read_bytes()
+        with self.assertRaises(ValueError):
+            answer('错误覆盖')
+        self.assertEqual(path.read_bytes(), before)
+        saved = answer('模拟手填')
+        self.assertEqual(path.read_text(encoding='utf-8').count('模拟手填'), 1)
+        ref = saved['questions'][0]['history'][0]['qa_ref']
+        self.assertIn(ref.split('#')[1], path.read_text(encoding='utf-8'))
+        downstream = self.locate('创建', 3)
+        qa.enter_stage(downstream, loc)
+        with self.assertRaises(ValueError):
+            qa.advance_record(downstream, 'start_feedback', {})
+        before = path.read_bytes()
+        meta = path.with_suffix('.json')
+        original = meta.read_bytes()
+        for file, old in ((path, before), (meta, original), (self.root / '创建.json', (self.root / '创建.json').read_bytes()),
+                          (self.root / '创建.md', (self.root / '创建.md').read_bytes())):
+            changed = old.replace('模拟手填'.encode(), '改写原答复'.encode(), 1) if old in (before, original) else old + b' '
+            file.write_bytes(changed)
+            with self.assertRaises(ValueError):
+                qa.read_record(downstream)
+            self.assertEqual(file.read_bytes(), changed)
+            file.write_bytes(old)
+        self.assertEqual(qa.read_record(loc), saved)
+
+    def test_path_compatibility(self):
+        path = self.root / '历史问答.md'
+        from clarification import start_grill
+        first = dict(action='start', task_id='旧任务', path=str(path.resolve()), batch=self.batch,
+                     questions=self.questions, display=start_grill(self.batch, self.questions)['chat'])
+        raw = '# 任务问答记录\n\n实际答复以本文件事件原文为准；候选及程序状态由此推导。\n\n## 记录 1 · start\n\n' + first['display'] + '\n\n```tca-event\n' + json.dumps(first, ensure_ascii=False, sort_keys=True) + '\n```\n'
+        path.write_text(raw, encoding='utf-8')
+        self.assertEqual(qa.read_record(path)['batch'], self.batch)
+        path.write_text(raw.replace('公告保存', '改写原题', 1), encoding='utf-8')
+        with self.assertRaises(ValueError):
+            qa.read_record(path)
+        path = self.root / '兼容新问答.md'
+        qa.start_record(path, '模拟公告', self.batch, self.questions)
+        qa.advance_record(path, 'record_note', dict(actual_reply='模拟意见', source_ref='模拟用户'))
+        self.assertNotIn('tca-event', path.read_text(encoding='utf-8'))
+        self.assertEqual(qa.read_notes(path)[0]['payload']['actual_reply'], '模拟意见')
 
 
 if __name__ == '__main__':

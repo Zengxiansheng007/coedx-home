@@ -67,9 +67,51 @@ def _render(events):  # Human text and machine payload share one authoritative f
     return '\n'.join(lines)  # Deterministic representation detects manual divergence.
 
 
+def _sidecar(path):
+    return path.with_suffix(path.suffix + '.events.json')
+
+
+def _plain(events):
+    # Old path callers without a stage descriptor still get a clean business document.
+    lines = ['# 任务问答记录', '']
+    for event in events:
+        payload = event.get('payload')
+        if isinstance(payload, dict) and 'recovery' in payload:
+            continue
+        if event.get('record_anchor'):
+            lines.append(f'<a id="{event["record_anchor"]}"></a>')
+        if event.get('display'):
+            lines.extend([event['display'], ''])
+        if event['action'] == 'respond':
+            for reply in payload:
+                lines.extend([f'<a id="{reply["question_id"]}-A{reply["answer_version"]}"></a>',
+                              '原话：' + reply['actual_reply'], '来源：' + reply['source_ref'],
+                              '归纳：' + reply['interpretation'], ''])
+        elif isinstance(payload, dict) and payload.get('actual_reply') and not event.get('display'):
+            lines.extend(['原话：' + payload['actual_reply'], ''])
+    return '\n'.join(lines)
+
+
+def _event_bytes(events):
+    raw = json.dumps(events, ensure_ascii=False, sort_keys=True)
+    return json.dumps(dict(events=events, digest=hashlib.sha256(raw.encode()).hexdigest()),
+                      ensure_ascii=False, sort_keys=True).encode()
+
+
+def _business(path, events):
+    return _plain(events) if _sidecar(path).exists() else _render(events)
+
+
 def _load(path, *, permanent=None):  # Read and check both prose and payload before any transition.
     if permanent is None:
         permanent, _ = _document(path)  # Separate bounded disposable rows from permanent events.
+    if _sidecar(path).exists():
+        raw = _sidecar(path).read_bytes()
+        events = json.loads(raw)['events']
+        if (not events or raw != _event_bytes(events) or _plain(events) != permanent
+                or events[0]['path'] != str(path.resolve())):
+            raise ValueError('Q&A record differs from its source; reconcile before updating')
+        return events
     events = [json.loads(value) for value in re.findall(r'^```tca-event\n(.*?)\n```$', permanent, re.M | re.S)]  # Explicit record format.
     if not events or _render(events) != permanent or events[0]['path'] != str(path.resolve()):  # Refuse changed sources or copied task records.
         raise ValueError('Q&A record differs from its source; reconcile before updating')  # Keep conflicting evidence intact.
@@ -91,6 +133,8 @@ def enter_stage(location, previous):
 def _project(path, events):
     state = _replay(events)
     if isinstance(path, dict):
+        from case_stages import chat
+        state['chat'] = chat(path, state)
         state['qa_record'].update(path=path['path'], stage=path['candidate']['stage'],
                                   scope=path['candidate']['scope'], version=path['candidate']['version'])
     return state
@@ -236,8 +280,12 @@ def start_record(path, task_id, batch, questions):  # Save complete questions be
     _credential_guard(events)  # Check metadata as well as candidate text.
     if location is not None:
         return publish(current, session, events[0], state)
+    if path.exists() or _sidecar(path).exists():
+        raise FileExistsError(path)
+    with _sidecar(path).open('xb') as stream:
+        stream.write(_event_bytes(events))
     with path.open('x', encoding='utf-8', newline='\n') as stream:  # Never overwrite an existing task.
-        stream.write(_render(events))  # Save before returning any user-facing question.
+        stream.write(_plain(events))  # Save before returning any user-facing question.
     return read_record(path)  # Read-back failure stops the conversation transition.
 
 
@@ -245,7 +293,7 @@ def advance_record(path, action, payload=None, *, _expected_record=None, _expect
     location = path if isinstance(path, dict) else None
     if location is not None:
         from case_stages import open_stage, publish, digest
-        current, session, events = open_stage(location)
+        current, session, events = open_stage(location, replies=payload if action == 'respond' else ())
         path = current['path']
         if action in ('review', 'start_extension', 'start_feedback') and current['candidate']['stage'] != {'review': 3, 'start_extension': 5, 'start_feedback': 6}[action]:
             raise ValueError('请先进入对应工作阶段')
@@ -335,12 +383,22 @@ def advance_record(path, action, payload=None, *, _expected_record=None, _expect
     try:  # Failed writes leave the old source available.
         descriptor, temporary = tempfile.mkstemp(dir=path.parent, suffix='.tmp')  # Same-volume atomic publication.
         with os.fdopen(descriptor, 'w', encoding='utf-8', newline='\n') as stream:  # Close before replace on Windows.
-            stream.write(_render(new_events) + _temporary_text(temporary_rows))  # Permanent events and bounded working rows.
+            stream.write(_business(path, new_events) + _temporary_text(temporary_rows))  # Permanent events and bounded working rows.
         if _expected_artifact is not None and _expected_artifact[0].read_bytes() != _expected_artifact[1]:
             raise ValueError('Saved candidate changed before closure evidence save; read it again')  # 候选稿变化后须重新核对永久依据。
         if path.read_bytes() != original_bytes:  # Detect concurrent event or temporary-row edits.
             raise ValueError('Q&A changed during update; read it again')  # Do not overwrite newer answers.
-        os.replace(temporary, path)  # Publish a complete record.
+        if _sidecar(path).exists():
+            if _sidecar(path).read_bytes() != _event_bytes(events):
+                raise ValueError('Q&A events changed during update')
+            descriptor, staged = tempfile.mkstemp(dir=path.parent, suffix='.tmp')
+            try:
+                with os.fdopen(descriptor, 'wb') as data:
+                    data.write(_event_bytes(new_events))
+                os.replace(staged, _sidecar(path))
+            finally:
+                Path(staged).unlink(missing_ok=True)
+        os.replace(temporary, path)  # Incomplete publication fails the next read-back.
     except OSError as error:  # Preserve the failed action for truthful recovery reporting.
         error.pending_payload = copy.deepcopy(payload)  # Exact attempted content, not an invented saved answer.
         error.record_path = str(path)  # Stable resume location.
@@ -551,7 +609,7 @@ def close_record_scope(path, candidate_path, case_ids, branch_ids, *, scope_bind
     try:
         descriptor, temporary = tempfile.mkstemp(dir=path.parent, suffix='.tmp')  # Same-volume atomic replacement.
         with os.fdopen(descriptor, 'w', encoding='utf-8', newline='\n') as stream:
-            stream.write(_render(events) + _temporary_text(remaining))  # Permanent events are byte-identical.
+            stream.write(_business(path, events) + _temporary_text(remaining))  # Permanent events are byte-identical.
         if candidate_path.read_bytes() != candidate_bytes or path.read_bytes() != before:
             raise ValueError('Record or artifact changed during cleanup')  # No stale overwrite.
         os.replace(temporary, path)  # Only bounded temporary projection is removed.

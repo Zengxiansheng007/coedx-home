@@ -1,4 +1,36 @@
-# 同一任务的问答记录
+# 按任务与阶段接续用例问答
+
+在宿主已解析的 test-grill-me 和 test-case-authoring 脚本目录中，使用
+`stage_records.locate(root, candidates, request, pending)`。候选提供任务、用例入口、
+批次、实际来源、输入稿、版本、停点和返回目标。先确定业务归属，歧义时原样保留
+待答内容并列出差异。只在 ready 后保存。下文 `qa_path` 默认传完整定位结果。
+
+| 实际工作 | 阶段 | 本轮保存内容 |
+| --- | --- | --- |
+| P0 输入与候选转译 | 1 | 核对输入范围与来源 |
+| 批次澄清与覆盖复核 | 2 | 规则、未决与适用范围 |
+| 编写及具体评审 | 3 | 具体版次、用例和实际结论 |
+| P0 报告核对与漏项裁决 | 4 | 实选报告和缺口处置 |
+| P1/P2 编写 | 5 | 通过准入后扩写与范围核对 |
+| 反馈、产品结论及上下游影响 | 6 | 改动意见及实际影响 |
+| 已授权合并与交接 | 7 | 授权范围与交接位置 |
+
+可直接进入符合条件的分支。首次以实际输入调用 `start_record`。同阶段按原定位
+`resume_record`，跨阶段首次调用 `enter_stage(本阶段定位, 上游定位)`，核对同任务、
+同批次的原始事件和真实输入稿。阶段切换本身不授予改稿、合并或执行权限。
+例如公告创建与编辑分别进入阶段 2，文件中的第 1、2 题与第 3、4 题分节连续；
+前往阶段 3 评审、阶段 6 反馈，再回阶段 2 用原批次和版本接续。按范围定位原题，
+不要把另一个批次的同名 Q1 当作本题。答复版本有独立锚点。
+
+每阶段 Markdown 只写业务内容。程序在同名 JSON 保存事件、引用和恢复位置。
+人只填原题的“我的答复”，也可在对话回复。手填原话核对后按原 `respond` 契约
+提交，保留原有答复并追加本次文本。当前批次存在未核对编辑时，不覆盖原件。
+保持输入稿与来源可回读，修改后将实际新候选另存并 checkpoint，下一阶段以更新
+后的实稿进入。原来源、内容、版本或引用不符时先核对受影响范围。
+
+兼容调用仍可传既有单文件路径。旧版内嵌事件继续按原格式逐字核对，旧路径
+调用新建的业务文档旁另存 `.events.json`。仅路径调用不推断批次或跨阶段归属。
+新任务使用上述定位结果，勿把阶段 Markdown 路径单独传给历史读取入口。
 
 ## 跨阶段保存与新上下文恢复
 
@@ -13,7 +45,7 @@
 stage 为 `p0/report/p1-p2/review`；sources 是实际文件路径及其影响问题的
 `question_ids` 列表，例如 `[{"path": "source.md", "question_ids": ["Q1"]}]`。
 阶段级事实允许空列表，不能把空列表解释为无影响。脚本实际读取文件并
-保存来源摘要、候选定位及下一步到同一 MD；候选必须与当前回放完整一致。
+将来源摘要、候选定位及下一步保存到程序记录。候选必须与当前回放完整一致。
 来源身份摘要不是业务结论，仍需读取原文核对具体含义、版本和适用范围。
 
 P1/P2 候选还必须传 `extension_evidence=实际证据JSON路径`。该文件沿用
@@ -24,19 +56,19 @@ P1/P2 候选还必须传 `extension_evidence=实际证据JSON路径`。该文件
 历史未再引用的定义继续留存，不作为活动依赖阻塞。没有当前证据的历史
 P1/P2 checkpoint 仍可恢复问答，但不能宣称交接核对通过。
 
-接收方读取同一问答 MD、候选 JSON、来源文件及上述证据文件，核对
+接收方读取本阶段问答及上游引用、候选 JSON、来源文件及上述证据文件，核对
 `conflicts` 为空后使用瞬时 `complete_batch`；不落盘人工维护展开版。
 证据变动、缺失或还原失败时 `complete_batch` 为空，返回具体冲突。
 该结果保留原审批状态，不授予合并或执行权限，也不证明下游 UI-Test
 已支持当前契约或业务测试通过。未知规则继续原澄清，默认反馈仅影响当前用例。
 
-报告核对继续使用 record_context/record_note，不新建批次问答。实际进入
+报告核对在阶段 4 使用 record_context/record_note。实际进入
 P1/P2时用 `advance_record(qa_path, 'start_extension', payload)`，payload 包含
 既有 build_extension 的 `envelope`（catalog、baseline、reports、entry_request、
 design）、完整新问题 `questions` 和实际 `source_ref`；仅合成验收显式传
 `mode: simulation`，真实任务沿用默认 production。它重新调用既有完整P0
 门和候选编写入口，不靠阶段名称、用户选报告或已保存 checkpoint 放行。
-已保存的报告选择、范围/排除与规则决定从同一 MD 读取并在设计中引用，
+沿阶段引用回读已保存的报告选择、范围、排除与规则决定，在设计中引用，
 不得要求用户重复未变答案。旧阶段状态保留在 `prior_stages` 投影及原事件，
 旧未决与暂定条件保留其影响，不自动判为解决。新阶段新问题使用未用过的
 Q编号；相关旧决定发生变化时保留原Q及答复来源，在新问题说明改变与依赖。
@@ -58,8 +90,7 @@ advance_record 的写入 OSError 带 `pending_payload/pending_action/record_path
 供新上下文读取，聊天记忆、评分标准与预写成功答复不能充当交接材料。
 
 开始业务规则提问前，读取本任务已有问答 MD、当前候选和相关源文件。
-首次任务固定一个获授权的问答路径。报告选择、规则、评审回问及后续阶段
-继续使用它；阶段变化追加章节，不能另起一份答案。此处提供规则入口的
+按实际阶段进入对应路径。阶段内按批次分节，跨阶段引用上游决定。此处提供规则入口的
 最小记录契约，报告核对与覆盖的业务判断仍遵从各自契约。
 
 ## 对话与实际决定
@@ -110,11 +141,11 @@ checkpoint 使用实际 `source_catalog_path`。P1/P2 的当前 P0 证据仍必�
 也不要改 candidate 去迎合 checkpoint。
 
 `scripts/qa_record.py` 是对现有 clarification 纯 API 的薄适配。
-MD 内事件保存实际来源，技术状态按事件回放；不要另存可独立编辑的
+配套程序事件保存实际来源，技术状态按事件回放。不要另存可独立编辑的
 答案 JSON。返回候选里的 qa_ref 指向同一 MD 的 Q/答复版本。
 
 ```python
-from qa_record import start_record, read_record, advance_record
+from qa_record import start_record, read_record, advance_record, enter_stage
 session = start_record(qa_path, task_id, batch, questions)
 # 只有保存并回读成功，才全文发送 session['chat']，然后等待实际回复。
 session = advance_record(qa_path, 'respond', actual_replies)
@@ -125,7 +156,8 @@ session = advance_record(qa_path, 'summarize')
 # 只有确认且明确继续（或已有有效继续授权）才调用下一行；不可仅为保存确认而应用。
 session = advance_record(qa_path, 'apply_summary', actual_confirmation)
 # 展示更新后的完整用例，单独等待本版本完整评审。
-session = advance_record(qa_path, 'review', actual_review)
+enter_stage(review_location, qa_path)
+session = advance_record(review_location, 'review', actual_review)
 ```
 
 questions 沿用 clarification 字段，另需 evidence、boundary、example_kind
@@ -150,7 +182,7 @@ formal/provisional 需全部子项明确；deferred 可明确搁置未知内容�
 当前轮未答题保留，依赖等真实前提。改口只重开声明的后代，保留其历史，
 重新核对受影响子项；无关明确答复仍有效。不要把候选待汇总状态当成可执行。
 
-每次 advance_record 都先读取同一 MD，调用既有状态转换，原子保存再回读。
+每次 advance_record 先读取阶段问答和关联事件，调用既有状态转换，逐文件保存并回读。
 报告核对的事实和完整问题用 record_context 保存 display 和 basis，不伪造
 actual_reply；实际报告选择用 record_note，read_notes 从同一 MD 回读。
 这两类事件不改变候选规则；具体顺序见[报告核对](report-reconciliation.md)。
@@ -170,7 +202,7 @@ Repairs do not rewrite historical event payloads or confirmation hashes. Old tas
 
 ## 本范围收尾
 
-旧任务升级、具体稿保存后收尾、清理中断或局部变更时，执行 [范围收尾](scope-closure.md)。永久事件不删除；临时行只是同文件可丢弃投影。上游问答保留原路径与引用，不把跨Skill资料合并成新总账。
+旧任务升级、具体稿保存后收尾、清理中断或局部变更时，执行 [范围收尾](scope-closure.md)。永久事件不删除；旧路径的临时行只是可丢弃投影。上游问答保留原路径与引用，不把跨Skill资料合并成新总账。
 
 规则答复的 interpretation 表达实际规则/决定含义。复用来源与提问过程使用本 MD 的
 既有 note/qa_ref；分级及风险依据按实际用途定位，具体写法与逐项来源核对见
