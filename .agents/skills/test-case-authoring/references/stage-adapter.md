@@ -1,6 +1,6 @@
 # TCA stage adapter to test-grill-me
 
-This is a steps-only mapping onto existing public entries. It adds no business
+Use the [stage record entry](qa-record-contract.md) and the existing professional transitions. It adds no business
 state machine, mandatory JSON package, second interview or independently editable
 answer source. Load test-grill-me by the host's same-name Skill resolution, never
 an installed absolute path or assumed sibling directory depth. If unavailable,
@@ -8,7 +8,7 @@ report the missing shared capability and preserve the current task.
 
 ## Parent input and return
 
-Before invoking the shared Skill, read the actual candidate, sole Q&A MD and
+Before invoking the shared Skill, read the actual candidate, stage Q&A and its upstream references and
 applicable source/version. Pass task identity, current stage, batch/case scope,
 source and draft locations/versions, effective decisions and unresolved impacts,
 professional check findings, eligible next phases, existing continuation authority
@@ -22,10 +22,10 @@ A shared return is not a professional qualification or a new approval receipt.
 
 | Entry | TCA checks before shared questioning | Existing persisted/public entry after return |
 | --- | --- | --- |
-| Recording / complete handwritten P0 | Read source text, privacy, whole input, complete operation/data/expectation and provenance; never execute recording | authoring.build_batch; start_record on the task MD; clarification field mapping |
+| Recording / complete handwritten P0 | Read source text, privacy, whole input, complete operation/data/expectation and provenance; never execute recording | authoring.build_batch; start_record at the located stage; clarification field mapping |
 | Batch rules / coverage | Read source semantics and coverage-review; enrich only unresolved business rules and field targets | append_questions, respond, record_coverage, summarize; then separately authorized apply_summary |
 | Report reconciliation / missing P0 | Read reports and attachments before questions; check current versions and complete approved P0 scope, propose omissions for actual disposition | reconcile_reports and check_extension; report facts via record_context and actual choices via record_note |
-| P1/P2 start / priority / extra combinations | Explicit user start AND complete P0 qualification; separate provisional continuation; human checks and explicit include/defer/exclude | start_extension rechecks build_extension and check_extension; questions use the same task MD |
+| P1/P2 start / priority / extra combinations | Explicit user start AND complete P0 qualification; separate provisional continuation; human checks and explicit include/defer/exclude | start_extension rechecks build_extension and check_extension; questions belong to the P1/P2 stage |
 | Chat / Markdown / native XMind feedback | Read actual return and initial/latest candidate; preserve scope exclusions and undisplayed cases; local change defaults to current P1/P2 | start_feedback, respond, summarize, then authorized apply_feedback and exact-version review_feedback |
 | Product conclusion / dependency change | Read original provisional meaning and evidence applicability; keep history; identify only affected rules/cases | product reconciliation and existing feedback entries; no automatic retest or merge |
 | Draft ready / reviewed scope | Save and reread actual artifact; present version, case scope, changes and remaining blockers | direct review/review_feedback; recommend next phase and wait unless expressly authorized |
@@ -35,7 +35,7 @@ Manual report selection, deferred scope and shared stage choice never replace
 missing P0 evidence. Scope copies retain complete selected cases and are not full
 catalog replacements; omission from display is never deletion.
 
-## Confirmation mapping in the sole MD
+## Confirmation mapping in each stage
 
 - Rule answer: respond records formal/provisional/deferred with source and actual
   words. It does not approve a summary, draft, merge or execution.

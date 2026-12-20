@@ -17,7 +17,7 @@ def _selected(record, c):
             (q['scope'], q['version']) == (c['scope'], c['version'])]
 
 
-def open_stage(location, *, creating=False, seen=()):
+def open_stage(location, *, creating=False, seen=(), replies=()):
     if location.get('status') != 'ready' or location['candidate']['owner'] != stages.CASE:
         raise ValueError('请明确用例任务及批次')
     c = location['candidate']
@@ -44,6 +44,19 @@ def open_stage(location, *, creating=False, seen=()):
             or session['draft'] != str(c.get('draft', ''))):
         raise ValueError('来源或候选与原记录不同')
     expected = session.pop('binding')
+    # A handwritten addition is admissible only through the normal respond gate.
+    # Check the stored copy against events first; a changed event must not masquerade as a reply.
+    stored = json.loads(Path(current['path']).with_suffix('.json').read_bytes())
+    original = _selected(stored, c)
+    if digest([session, original]) != expected:
+        raise ValueError('程序事件与原答复存在差异，请核对来源')
+    incoming = {r['question_id']: r['actual_reply'] for r in replies}
+    for before, item in zip(original, _selected(record, c), strict=True):
+        if before['reply'] != item['reply']:
+            raw = incoming.get(item['id'])
+            if not raw or item['reply'] != (before['reply'] + '\n' + raw).strip():
+                raise ValueError('请先核对原题手填答复和本轮原话')
+            item['reply'] = before['reply']
     if digest([session, _selected(record, c)]) != expected:
         raise ValueError('程序事件与原答复存在差异，请先核对原题和来源')
     events = []
@@ -78,6 +91,23 @@ def enter_stage(location, previous):
     return publish(current, session, None, restored['state'])
 
 
+def _prompt(question):
+    single = deepcopy(question)
+    single['depends_on'] = []
+    single['stale'] = True
+    if isinstance(single.get('evidence'), list):
+        single['evidence'] = '、'.join(str(value) for value in single['evidence'])
+    return flow._presentation(dict(questions=[single]))['chat'].replace(single['id'] + '：', '', 1)
+
+
+def chat(location, state):
+    # Only questions actually opened here have a file-local number.
+    current, _, _ = open_stage(location)
+    numbers = {q['id']: q['number'] for q in _selected(current['record'], current['candidate'])}
+    return '\n\n'.join(f"第 {numbers[q['id']]} 题　{_prompt(q)}"
+                       for q in state['round_questions'] if q['id'] in numbers)
+
+
 def publish(current, session, event, state):
     import qa_record as qa
     c, record = current['candidate'], current['record']
@@ -107,10 +137,9 @@ def publish(current, session, event, state):
                 continue
             item = local[qid]
             if qid in state['round_ids'] or not item['body']:
-                single = deepcopy(q)
-                single['depends_on'] = []
-                single['stale'] = True
-                item['body'] = flow._presentation(dict(questions=[single]))['chat']
+                prompt = _prompt(q)
+                if prompt not in item['body']:
+                    item['body'] = (item['body'] + '\n\n' + prompt).strip()
             if qid in replies:
                 r = replies[qid]
                 anchor = r['qa_ref'].split('#')[-1]
