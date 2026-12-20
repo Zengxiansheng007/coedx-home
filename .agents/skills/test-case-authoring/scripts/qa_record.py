@@ -1,4 +1,4 @@
-"""One Markdown task record; technical state is replayed from its actual events."""
+"""Shared stage interviews and legacy single-document replay."""
 import copy  # Never alter caller data.
 import json  # Store lossless event payloads inside the sole Markdown source.
 import os  # Replace completed records atomically.
@@ -76,12 +76,32 @@ def _load(path, *, permanent=None):  # Read and check both prose and payload bef
     return events  # Events alone determine state.
 
 
+def _events(path):
+    if isinstance(path, dict):
+        from case_stages import open_stage
+        return open_stage(path)[2]
+    return _load(Path(path))
+
+
+def enter_stage(location, previous):
+    from case_stages import enter_stage as enter
+    return enter(location, previous)
+
+
+def _project(path, events):
+    state = _replay(events)
+    if isinstance(path, dict):
+        state['qa_record'].update(path=path['path'], stage=path['candidate']['stage'],
+                                  scope=path['candidate']['scope'], version=path['candidate']['version'])
+    return state
+
+
 def read_record(path):  # Public read-back boundary.
-    return _replay(_load(Path(path)))  # No separate session JSON required.
+    return _project(path, _events(path))  # No separate session JSON required.
 
 
 def read_notes(path):  # Report selection resumes from the same authoritative MD.
-    return copy.deepcopy([event for event in _load(Path(path)) if event['action'] in ('record_note', 'record_context')])  # Disposable source projection, not a second answer file.
+    return copy.deepcopy([event for event in _events(path) if event['action'] in ('record_note', 'record_context')])  # Disposable source projection, not a second answer file.
 
 
 def _handoff_meaning(batch, extension_evidence=None, *, base_path=None, source_catalog=None):  # Same reconstruction at outgoing and incoming boundaries.
@@ -151,8 +171,8 @@ def checkpoint_record(path, stage, candidate_path, sources, next_step, *, extens
 
 
 def resume_record(path):  # Fresh context reads actual MD, candidate and required sources.
-    events = _load(Path(path))  # Validate the sole record before trusting metadata.
-    state = _replay(events)  # Derived technical state has no independent business authority.
+    events = _events(path)  # Validate the sole record before trusting metadata.
+    state = _project(path, events)  # Derived technical state has no independent business authority.
     checkpoints = [e['payload']['recovery'] for e in events if e['action'] == 'record_context' and 'recovery' in e['payload']]  # Existing events remain compatible.
     if not checkpoints:  # Legacy records still have valid replay and notes.
         return dict(state=state, recovery=None, conflicts=[], needs_checkpoint=True)  # Agent must inspect actual candidate/sources before advancing.
@@ -195,6 +215,14 @@ def resume_record(path):  # Fresh context reads actual MD, candidate and require
 
 
 def start_record(path, task_id, batch, questions):  # Save complete questions before exposing chat.
+    location = path if isinstance(path, dict) else None
+    if location is not None:
+        from case_stages import open_stage, check_batch, publish
+        current, session, _ = open_stage(location, creating=True)
+        if task_id != current['candidate']['task']:
+            raise ValueError('任务不一致')
+        check_batch(current, batch)
+        path = current['path']
     path = Path(path).resolve()  # Bind one canonical path for the task.
     if not task_id or batch.get('qa_record'):  # Existing tasks must resume their bound record.
         raise ValueError('Use the existing task Q&A path')  # Avoid accidental second answer source.
@@ -206,20 +234,31 @@ def start_record(path, task_id, batch, questions):  # Save complete questions be
     state = flow.start_grill(batch, questions)  # Validate all existing graph and candidate constraints.
     events = [dict(action='start', task_id=task_id, path=str(path), batch=batch, questions=questions, display=state['chat'])]  # Only initial seed plus events.
     _credential_guard(events)  # Check metadata as well as candidate text.
+    if location is not None:
+        return publish(current, session, events[0], state)
     with path.open('x', encoding='utf-8', newline='\n') as stream:  # Never overwrite an existing task.
         stream.write(_render(events))  # Save before returning any user-facing question.
     return read_record(path)  # Read-back failure stops the conversation transition.
 
 
 def advance_record(path, action, payload=None, *, _expected_record=None, _expected_artifact=None):  # 收尾保存须绑定此前通过的校验。
+    location = path if isinstance(path, dict) else None
+    if location is not None:
+        from case_stages import open_stage, publish, digest
+        current, session, events = open_stage(location)
+        path = current['path']
+        if action in ('review', 'start_extension', 'start_feedback') and current['candidate']['stage'] != {'review': 3, 'start_extension': 5, 'start_feedback': 6}[action]:
+            raise ValueError('请先进入对应工作阶段')
     path = Path(path).resolve()  # Keep the task binding stable.
     if action not in ('start_extension', 'record_coverage', 'append_questions', 'record_context', 'record_note', 'respond', 'summarize', 'apply_summary', 'review', 'record_actions', 'start_feedback', 'apply_feedback', 'review_feedback', 'assess_review_projection', 'review_preparation_scope'):  # 显示与公共适用评估沿同一保存入口。
         raise ValueError('Unknown Q&A action')  # Refuse unsupported effects.
     original_bytes = path.read_bytes()  # 追加事件绑定重放所用的原始字节。
     if _expected_record is not None and original_bytes != _expected_record:
         raise ValueError('Q&A changed before closure evidence save; read it again')  # 按当前决定重新校验收尾范围。
-    permanent, temporary_rows = _document(path, snapshot=original_bytes)  # 用同一次读取重放事件并保留临时行。
-    events = _load(path, permanent=permanent)
+    if location is None:
+        permanent, temporary_rows = _document(path, snapshot=original_bytes)  # 用同一次读取重放事件并保留临时行。
+        events = _load(path, permanent=permanent)
+    prefix = digest([session['scope'], session['version']])[:12] + '-' if location is not None else ''
     state = _replay(events)  # Reconstruct existing technical state.
     closures = [event['payload']['scope_closure'] for event in events if event['action'] == 'record_context' and 'scope_closure' in event['payload']]  # Existing permanent metadata only.
     closed_questions = {identity for closure in closures for identity in closure.get('closed_question_ids', [])}  # Old anchors retain their original meaning.
@@ -253,9 +292,9 @@ def advance_record(path, action, payload=None, *, _expected_record=None, _expect
                 raise ValueError('Provisional authorization needs an explicit expectation')  # Product condition alone is insufficient.
             question = next(q for q in state['questions'] if q['id'] == reply['question_id'])  # Stable source identity.
             reply['answer_version'] = len(question['history']) + 1  # Retain every correction.
-            reply['qa_ref'] = f'{path}#{question["id"]}-A{reply["answer_version"]}'  # Candidate decisions cite this record.
+            reply['qa_ref'] = f'{path}#{prefix}{question["id"]}-A{reply["answer_version"]}'  # Candidate decisions cite this record.
     if action in ('review', 'review_feedback') and payload.get('actual_reply'):
-        payload['qa_ref'] = str(path) + '#tca-record-' + str(len(events) + 1)  # 只添加原话位置，不修改确认或权限。
+        payload['qa_ref'] = str(path) + '#' + prefix + 'tca-record-' + str(len(events) + 1)  # 只添加原话位置，不修改确认或权限。
     _credential_guard(payload)  # Protect actual replies and confirmation metadata.
     if action == 'start_extension':  # Keep new candidate and old questions in one task source.
         updated = _extension_stage(state, payload)  # Reuse the production P0 gate and existing extension builder.
@@ -274,7 +313,7 @@ def advance_record(path, action, payload=None, *, _expected_record=None, _expect
             updated['prior_stages'] = copy.deepcopy(state['prior_stages'])  # Replay uses the same retention rule.
     event = dict(action=action, payload=payload, display=updated['chat'] if action in ('start_extension', 'respond', 'append_questions') else '')  # Save newly eligible questions before sending.
     if action in ('review', 'review_feedback') and payload.get('qa_ref'):
-        event['record_anchor'] = 'tca-record-' + str(len(events) + 1)  # 与保存的实际评审原话同版绑定。
+        event['record_anchor'] = prefix + 'tca-record-' + str(len(events) + 1)  # 与保存的实际评审原话同版绑定。
     if action == 'record_context':  # Report-stage text remains visible in the sole task record.
         event['display'] = payload['display']  # Exactly the text to send after successful read-back.
     elif action == 'start_feedback':  # Same task, new review chapter with actual proposal and questions.
@@ -287,6 +326,8 @@ def advance_record(path, action, payload=None, *, _expected_record=None, _expect
         event['display'] = '原话：' + payload['actual_reply'] + '\n来源：' + payload['source_ref']  # Preserve real words and provenance.
     elif action == 'record_coverage':  # Keep source review readable beside its authoritative event.
         event['display'] = '覆盖复核：' + payload['conclusion'] + '\n' + '\n'.join(f"{b['id']}：{b['topic']}；{b['status']}；来源：{b['source']}；依据：{b['basis']}；下一步：{b['next_step']}" for b in payload['branches'])  # Unknowns remain visible.
+    if location is not None:
+        return publish(current, session, event, updated)
     new_events = events + [event]  # Preserve historical events unchanged.
     if action == 'record_coverage':  # Temporary display is derived from the permanent observation.
         temporary_rows = copy.deepcopy([branch for branch in payload['branches'] if branch['id'] not in closed_branches])  # No separate answer authority.
