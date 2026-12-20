@@ -330,3 +330,21 @@ CR004/005当前validated只登记上述原冻结的独立技术结论，整体�
 - Impact: 既有证据按来源版本解释。
 - Validation: 隔离四模式与大纲回流已验证，业务决定用模拟材料。
 - Detail record: [CR-20261212-242](../entries/2026/2026-12/CR-20261212-242-scope-evidence.md)
+
+## Outline · 2026-12-20
+
+| Date | Change ID | Section | Change Type | Summary | Status |
+|---|---|---|---|---|---|
+| 2026-12-20 | CR-20261220-002 | references-and-assets | changed | 逐模块澄清与收尾 | applied |
+
+## Detailed Records
+
+### CR-20261220-002 - 逐模块澄清与收尾
+
+- Section changed: references-and-assets
+- Before: 五阶段沿用一份总问答，难以按模块追查准入和通过范围。
+- After: 五阶段分别定位。同阶段跨模块编号，确认与继续分开，按稿件和范围回读收尾，变更按直接影响处理。
+- Why: 按实际阶段恢复并核对答复来源。
+- Impact: 正式测试点格式和交接职责保持。
+- Validation: 见详情中的隔离验收与回归。
+- Detail record: [CR-20261220-002](../entries/2026/2026-12/CR-20261220-002-stage-records.md)
