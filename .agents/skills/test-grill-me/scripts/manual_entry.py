@@ -17,7 +17,7 @@ def _load_parent(owner, module):
     raise ValueError(f"请先核对 {owner} 的可用入口")
 
 
-def enter(root, candidates, intent, request=None, pending="", *, topics=(), approved=()):
+def enter(root, candidates, intent, request=None, pending="", *, topics=(), approved=(), legacy=()):
     routes = {"p0-report": (CASE, 4), "execution-review": (MANUAL, 1),
               "business-rules": (POINT, 1)}
     if intent == "continue":
@@ -30,6 +30,11 @@ def enter(root, candidates, intent, request=None, pending="", *, topics=(), appr
     if loc["status"] != "ready":
         return loc
     c = loc["candidate"]
+    if legacy:
+        from legacy_questions import restore
+        if topics or c["owner"] == CASE or c["stage"] != 1:
+            raise ValueError("请先单独核对原澄清或独立复核记录")
+        return restore(loc, legacy)
     if c["owner"] == MANUAL:
         return guided.start(loc, topics)
     if c["owner"] == POINT:

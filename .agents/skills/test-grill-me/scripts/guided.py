@@ -1,6 +1,6 @@
 """Stage-scoped, source-grounded questions. Business interpretation belongs to the Skill."""
 from copy import deepcopy
-from stage_records import ask, save
+from stage_records import ask, save, question_label
 
 
 def remaining(question):
@@ -118,7 +118,7 @@ def _present(location):
     messages = [base]
     for key in shown:
         q = questions[key]
-        messages.append(f"第 {q['number']} 题　{render(q)}")
+        messages.append(f"{question_label(q)}　{render(q)}")
     return dict(location, intro=base, dialogue='\n\n'.join(messages), shown=shown, review=report, conflicts=conflicts)
 
 
