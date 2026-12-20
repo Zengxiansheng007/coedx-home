@@ -75,3 +75,5 @@ failures through check_extension. Run separately observed dialogue to test inten
 interpretation and routing; scripted replies are synthetic, not business approval.
 Range cleanup and recovery follow the existing qa-record contract and their own
 change scope, not a new mechanism in this adapter.
+
+When a rule changes, follow the test-grill-me stage-records.md section “当轮裁决变更影响”. Use impact.change and show its dialogue this turn. Reopen the linked decision before revising the affected cases. Keep unchanged approvals and historical results. Batch responses and impact replies use their respective public entries.
