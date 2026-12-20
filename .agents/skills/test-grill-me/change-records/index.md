@@ -17,3 +17,7 @@
 ## Open Risks
 
 两父入口的接入和联验由后续票完成。独立演练结果随验收证据交付。
+
+## 2026-12-20 · 阶段问答与接续
+
+[CR-20261220-001](entries/2026/2026-12/CR-20261220-001-stage-records.md) · applied · [core-skill-md](categories/core-skill-md.md)、[references-and-assets](categories/references-and-assets.md)、[scripts-and-validation](categories/scripts-and-validation.md)、[downstream-and-handoff](categories/downstream-and-handoff.md)、[safety-and-governance](categories/safety-and-governance.md)
