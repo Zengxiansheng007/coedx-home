@@ -4,6 +4,7 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-12 | CR-20261212-246 | scripts/executor_review.py、references/evidence-intake.md、references/p1-return.md、references/review-transfer.md | changed | 用例独立分遍评审、分级与执行回流 | applied |
 | 2026-11-19 | CR-20261119-145 | 原生回传 | changed | 基于版本的文件定位和问答记录恢复 | applied |
 
 [变更详情](../entries/2026/2026-11/CR-20261119-145-native-feedback.md)
@@ -690,3 +691,13 @@ CR-20261115-010: Document versioned source bindings and historical retention. De
 ### CR-20261207-240 - 历史试点登记
 
 登记受限原版的位置标识和回查过的实施规格。逐项关系及两个技能入口由回归检查覆盖。[变更详情](../entries/2026/2026-12/CR-20261207-240-historic-pilot.md)。
+
+### CR-20261212-246 - 用例独立分遍评审、分级与执行回流
+
+- Section changed: scripts/executor_review.py、references/evidence-intake.md、references/p1-return.md、references/review-transfer.md
+- Before: 先看评审答案会掩盖用例本身的执行信息缺口。
+- After: 先封存执行者读稿，再交业务材料。分别标明业务覆盖、可执行性和实跑。按四种请求、原件与完整大纲管理修订和启动。
+- Why: 让当前范围及实际结果可核对。
+- Impact: 既有证据按来源版本解释。
+- Validation: 独立首遍及第二遍回报已匹配，实跑与稳定性不继承书面结论。
+- Detail record: [CR-20261212-246](../entries/2026/2026-12/CR-20261212-246-executor-review.md)

@@ -10,7 +10,8 @@ def visible_review_ids(batch, selected, blocked=()):
 def case_references(case):
     from scoped_review import GROUPS, _references
 
-    return dict(steps={group: [step.get('id') for step in case[group]]
+    priority = {'priority': case['priority']} if case.get('priority') in ('P2', 'P3') else {}
+    return dict(**priority, steps={group: [step.get('id') for step in case[group]]
                        for group in GROUPS if case.get(group)},
                 data_refs=sorted(_references(case)))
 

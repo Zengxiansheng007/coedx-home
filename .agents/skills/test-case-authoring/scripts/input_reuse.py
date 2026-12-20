@@ -76,8 +76,8 @@ def _describe(batch, case_id, row, source_catalog):
             raise ValueError('P0 的完整父稿版本或摘要不符：' + row['p0_case_id'])
     source, source_step, source_data, source_number, source_label = _call(catalog, *(row[k] for k in fields[:3]))
     target, target_step, target_data, target_number, target_label = _call(batch, case_id, row['step_id'], row['data_id'])
-    if source['priority'] != 'P0' or target['priority'] not in ('P1', 'P2'):
-        raise ValueError('输入基准须为 P0，目标须为 P1 或 P2：' + case_id)
+    if source['priority'] != 'P0' or target['priority'] not in ('P1', 'P2', 'P3'):
+        raise ValueError('输入基准须为 P0，目标须为 P1、P2 或 P3：' + case_id)
     # An approved field edit changes the diff. Reassigning either box or changing its
     # use requires a fresh assessment. Neither side stores another copy of its payload.
     binding = _digest([[c['id'], c['module_path'], s['id'], s['operation'], d['id'], d.get('object_ref')]

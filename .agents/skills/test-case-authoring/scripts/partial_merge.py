@@ -1,4 +1,4 @@
-"""Apply reviewed P1/P2 deltas to an isolated full catalog, never formal assets."""
+"""Apply reviewed P1/P2/P3 deltas to an isolated full catalog, never formal assets."""
 import argparse
 import copy
 import json
@@ -85,7 +85,7 @@ def merge_reviewed(catalog, batch, instruction, *, target_kind):
         actions[cid] = action
         reason = None
         approval = c.get('final_review', {})
-        if c.get('priority') not in ('P1', 'P2'):
+        if c.get('priority') not in ('P1', 'P2', 'P3'):
             reason = 'P0_merge_belongs_to_ui_test'
         elif (c.get('review_status') != 'approved' or approval.get('approved') is not True
                 or approval.get('content_version') != batch['content_version']

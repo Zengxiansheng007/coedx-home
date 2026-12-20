@@ -4,6 +4,7 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-12 | CR-20261212-246 | 执行与回归检查 | changed | 用例独立分遍评审、分级与执行回流 | applied |
 | 2026-11-19 | CR-20261119-145 | 原生回传 | changed | 基于版本的文件定位和问答记录恢复 | applied |
 
 [变更详情](../entries/2026/2026-11/CR-20261119-145-native-feedback.md)
@@ -122,6 +123,7 @@ Trace rule Q&A changes in scripts-and-validation.
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 |---|---|---|---|---|---|
+| 2026-12-13 | [CR-20261213-002](../entries/2026/2026-12/CR-20261213-002-authoring-negative-fixtures.md) | 录制、澄清与手写稿负例 | fixed | 保留凭据拒绝测试的原始输入语义 | validated |
 | 2026-11-17 | CR-20261117-114 | 专业输入结构保留 | validation | 独立方面缺项及逐例理由/准备边界公开检查 | applied |
 | 2026-11-11 | CR-20261111-105 | Rule clarification | changed | Persist complete dialogue | applied |
 | 2026-11-11 | CR-20261111-201 | Source semantics | fixed | Goal-bounded authoring and retained constraints | applied |
@@ -137,6 +139,18 @@ Trace rule Q&A changes in scripts-and-validation.
 | 2026-11-17 | CR-20261117-109 | Complete data consumer impact | fixed | Full-parent ownership and application recheck | applied |
 
 ## Detailed Records
+
+### CR-20261213-002 - 保留凭据拒绝测试的原始输入语义
+
+| Field | Value |
+|---|---|
+| Section changed | 录制、澄清与手写稿负例 |
+| Before | 三个测试模块把拒绝用的示例值连同字段赋值或认证方案直接写在源码中。静态扫描按文件报告，每个文件只报告最先命中的行。 |
+| After | 嵌套字段按普通映射构造，标题和澄清答复共用仅供测试的认证格式，手写稿从字段名和值生成原始文本。 |
+| Why | 拒绝测试仍须让产品收到原来的不合规输入。以合成字段和具体格式构造样本，保留原始调用、异常类型、异常信息和引用正例。 |
+| Impact | 变更仅触及测试及对应维护记录。生产检查、引用渲染、编写流程和接口不变。 |
+| Validation | 17 项通过，拒绝和仅保留引用的断言均保留。在原测试函数调用处对比 5 组合成负例的序列化摘要与长度。 |
+| Detail record | [CR-20261213-002](../entries/2026/2026-12/CR-20261213-002-authoring-negative-fixtures.md) |
 
 ### CR-20261117-114 - 专业输入结构保留
 
@@ -728,3 +742,13 @@ CR-20261115-009 record correction: completed required metadata and sections from
 ### CR-20261207-240 - 历史试点登记
 
 登记受限原版的位置标识和回查过的实施规格。逐项关系及两个技能入口由回归检查覆盖。[变更详情](../entries/2026/2026-12/CR-20261207-240-historic-pilot.md)。
+
+### CR-20261212-246 - 用例独立分遍评审、分级与执行回流
+
+- Section changed: 执行与回归检查
+- Before: 先看评审答案会掩盖用例本身的执行信息缺口。
+- After: 先封存执行者读稿，再交业务材料。分别标明业务覆盖、可执行性和实跑。按四种请求、原件与完整大纲管理修订和启动。
+- Why: 让当前范围及实际结果可核对。
+- Impact: 既有证据按来源版本解释。
+- Validation: 独立首遍及第二遍回报已匹配，实跑与稳定性不继承书面结论。
+- Detail record: [CR-20261212-246](../entries/2026/2026-12/CR-20261212-246-executor-review.md)

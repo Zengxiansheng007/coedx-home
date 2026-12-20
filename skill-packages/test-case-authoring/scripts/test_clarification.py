@@ -3,7 +3,7 @@ import copy
 import unittest
 
 from authoring import build_batch
-from test_authoring import sample
+from test_authoring import sample, synthetic_bearer
 from clarification import start_grill, respond, summarize, apply_summary, review, record_actions
 
 
@@ -169,7 +169,7 @@ class ClarificationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             apply_summary(invalid, dict(confirmed=True, summary_id=invalid['summary']['id'], actual_reply='[SIMULATED] agree'))
         with self.assertRaisesRegex(ValueError, 'credential'):
-            respond(resumed, [dict(answer, actual_reply='Bearer synthetic-private-value')])
+            respond(resumed, [dict(answer, actual_reply=synthetic_bearer('synthetic-private-value'))])
 
 
 if __name__ == '__main__':

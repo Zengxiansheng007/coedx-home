@@ -497,6 +497,12 @@ def build_scoped_review(catalog, batch_id, selection, approved_validation_scope=
     data_refs = set().union(*[_references(c) for c in selected])
     baseline_refs = set().union(*[_references(c) for c in originals]) if originals else set()
     data = [d for key, d in revised_data.items() if key in data_refs]
+    selection = copy.deepcopy(selection)
+    for item, case in zip(selection, selected):
+        if item.get('priority', case.get('priority')) != case.get('priority'):
+            raise ValueError('Review selection changed priority: ' + case['id'])
+        if case.get('priority') in ('P2', 'P3'):
+            item['priority'] = case['priority']
     baseline = {'catalog_version': full['content_version'], 'catalog_digest': _digest(full),
                 'source_ref': full['source_ref'], 'cases': copy.deepcopy(selected),
                 'data': copy.deepcopy(data), 'selection': copy.deepcopy(selection),
@@ -538,7 +544,8 @@ def build_scoped_review(catalog, batch_id, selection, approved_validation_scope=
                 for key in ('operation', 'data_refs', 'expected', 'verification'):
                     if key not in step or (key != 'data_refs' and not step[key]):
                         questions.append({'case_id': case['id'], 'field': f'{group}/{i}/{key}', 'reason': '源记录缺失，待核对'})
-    batch = {'schema_version': 1, 'id': batch_id, 'stage': 'P1/P2', 'kind': 'scoped_review_copy',
+    stage = 'P1/P2/P3' if any(c.get('priority') == 'P3' for c in selected) else 'P1/P2'
+    batch = {'schema_version': 1, 'id': batch_id, 'stage': stage, 'kind': 'scoped_review_copy',
              'sources': [{'kind': 'existing_catalog', 'ref': full['source_ref'], 'sha256': _digest(full)}],
              'initial_copy_baseline': baseline, 'selection': copy.deepcopy(selection),
              'approved_validation_scope': scope, 'cases': selected, 'data': data, 'questions': questions}

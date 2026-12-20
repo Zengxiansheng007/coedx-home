@@ -1,9 +1,17 @@
 ---
 name: test-point-discovery
-description: 从 PRD 与用户测试思路梳理模块测试点。用户要求“梳理测试点”“分析模块范围”“先看模块关联”“继续模块澄清”“编写待评审测试点”、采购跨模块流程、生命周期、按用户权益梳理、用聊天/Markdown/XMind反馈修改、单文件交接或梳理导入/同步/通知的异步结果时使用；支持看板、信息维护、规则计算、流程与生命周期、用户权益及异步交换的规划、表图确认、澄清、局部评审、同一准确MD更新及用户决定范围的文档交接。
+description: Use when a user asks to design or review module test points from a PRD or test ideas. 用户要求“梳理测试点”“分析模块范围”“先看模块关联”“继续模块澄清”“编写待评审测试点”、采购跨模块流程、生命周期、按用户权益梳理、用聊天/Markdown/XMind反馈修改、单文件交接或梳理导入/同步/通知的异步结果时使用。支持看板、信息维护、规则计算、流程与生命周期、用户权益及异步交换的规划、表图确认、澄清、局部评审、同一准确MD更新及用户决定范围的文档交接。
 ---
 
 # 模块测试点梳理
+
+首稿交回或用户只评现稿时，主持人固定版次和有序选区，另派两位全新上下文只读评审员分别进入[格式分支](references/format-axis.md)与[需求分支](references/requirements-axis.md)。回报后按实际缺口决定局部复评与人工展示。设计覆盖时读[规则与落点](references/rule-design.md)。
+
+从[执行原件](references/evidence-intake.md)逐项回查历史，缺事实时按[P1 回流](references/p1-return.md)复核整个大纲。
+
+收到全量、仅变更、只评审或增量维护请求时，先按[本轮范围](references/task-scope.md)查询现场并核定原话、版次、完整选区和授权。只评现稿直接进入只读评审。
+
+选区确定即按[评审交接](references/review-transfer.md)展示临时 HTML。跟踪未决项，逐项确认并取得写回授权后，合入当版总稿并回读。
 
 查阅本技能已确认的需求、适用条款、历史版本及其交付依据，请打开[需求索引](references/requirements-index.md)。
 

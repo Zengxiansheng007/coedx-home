@@ -45,8 +45,8 @@ def select_reuse(catalog, candidates, candidate_data):
         selected = False
         for assessment in case.pop('reuse_assessments', []):
             group = assessment['group']
-            if group not in GROUPS or case.get('priority') not in ('P1', 'P2'):
-                raise ValueError('step reference needs a P1/P2 target and known group')
+            if group not in GROUPS or case.get('priority') not in ('P1', 'P2', 'P3'):
+                raise ValueError('step reference needs a P1/P2/P3 target and known group')
             if not all(assessment.get(key) for key in ('applicability', 'endpoint', 'source_basis')) or not all(isinstance(assessment.get('comparison', {}).get(key), str) and assessment['comparison'][key].strip() for key in ('operation', 'data', 'expected', 'verification')):
                 raise ValueError('step reference needs substantive four-part agent assessment')
             source = originals.get(assessment['p0_case_id'])
@@ -85,7 +85,7 @@ def resolve_step(batch, case, group, step):
     if 'step_reference' not in step:
         return copy.deepcopy(step), None  # Full candidates remain compatible.
     path = case['id'] + '/' + group + '/' + step.get('id', '?')
-    if set(step) != {'id', 'step_reference'} or case.get('priority') not in ('P1', 'P2'):
+    if set(step) != {'id', 'step_reference'} or case.get('priority') not in ('P1', 'P2', 'P3'):
         raise ValueError('step reference overrides or invalid target: ' + path)
     ref = step['step_reference']
     matches = [item for item in batch.get('step_definitions', []) if _digest(item) == ref.get('definition_digest')]

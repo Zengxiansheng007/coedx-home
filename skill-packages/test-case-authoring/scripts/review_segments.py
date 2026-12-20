@@ -51,7 +51,7 @@ def checked_range(row, case, source):
 def bind_case(case, assessment, catalog, data):
     row = copy.deepcopy(assessment)
     matches = [s for s in catalog['cases'] if s['id'] == row['p0_case_id']]
-    if len(matches) != 1 or matches[0]['priority'] != 'P0' or case['priority'] not in ('P1', 'P2'):
+    if len(matches) != 1 or matches[0]['priority'] != 'P0' or case['priority'] not in ('P1', 'P2', 'P3'):
         raise ValueError(CHECK)
     source = matches[0]
     checked_range(row, case, source)

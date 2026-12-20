@@ -131,8 +131,9 @@ class HandwrittenTests(unittest.TestCase):
         text, draft = handwritten_sample()
         with self.assertRaisesRegex(ValueError, 'unaccounted'):
             authoring.build_handwritten_batch(text + 'Additional verification\n', draft)
+        field, value = 'password', 'synthetic-only'
         with self.assertRaisesRegex(ValueError, 'credential'):
-            authoring.build_handwritten_batch(text + "password='synthetic-only'\n", draft)
+            authoring.build_handwritten_batch(text + f"{field}={value!r}\n", draft)
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             (root / 'p0.md').write_text(text, encoding='utf-8')

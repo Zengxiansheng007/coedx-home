@@ -254,6 +254,8 @@ def _patch(batch, update):
 
 
 def _validate_content(batch):
+    from priority_history import check_query_identity
+    check_query_identity(batch)
     from restoration import preflight  # Validate independent known cases while preserving blocked originals.
     batch = preflight(batch)['complete_batch']
     ids = [d['id'] for d in batch['data']]
@@ -407,9 +409,10 @@ def review(session, final_review, *, source_catalog=None):
         result.update(render_review_batch(result['batch'], source_catalog=source_catalog))
     else:
         result.update(render_batch(result['batch']))
-    result['next_step'] = ('Recommend user-started authoring merge of the reviewed P1/P2 scope; '
+    grades = '/'.join(dict.fromkeys(c['priority'] for c in batch['cases'] if c['id'] in selected))
+    result['next_step'] = (f'Recommend user-started authoring merge of the reviewed {grades} scope; '
                            'after merge recommend separately user-started ui-test. Cases remain unmerged and not run.'
-                           if batch['stage'] == 'P1/P2' else
+                           if batch['stage'] in ('P1/P2', 'P1/P2/P3') else
                            'Recommend ui-test for formal scripts and complete verification; user starts it separately. P0 remains unmerged.')
     return result
 
