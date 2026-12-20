@@ -27,7 +27,9 @@ For every stage entry, read [the TCA stage adapter](references/stage-adapter.md)
 Load the host-resolved **test-grill-me** Skill for shared questioning, coverage
 interaction, summary delivery and return. Pass the existing task/stage; do not
 ask the user to select it again. TCA owns professional checks and actual authoring.
-Keep its existing candidate and sole Q&A event record as the only authorities.
+先按实际任务、阶段、批次和版本调用共用定位。每个阶段保留一份人工问答，
+跨批次分节，跨阶段引用原决定。用[分阶段问答入口](references/qa-record-contract.md)
+核对候选、原始来源和程序记录。只在实际进入的阶段保存，不预建文件。
 
 编写或更新人工评审稿时，按[调用输入复用](references/input-reuse.md)分别核实 P0 输入与共同操作段，展示每次调用的全部字段变化与本例终点。
 
@@ -154,12 +156,12 @@ questions, actual replies and product impact before bounded temporary cleanup.
 
 When resuming a task or moving between P0, report reconciliation, P1/P2 and
 review, follow [cross-stage recovery](references/qa-record-contract.md) first:
-read the sole Q&A MD, actual candidate and sources; retain valid decisions and
+read the current stage Q&A and linked decisions, actual candidate and sources; retain valid decisions and
 continue only the work independent of unresolved source conflicts.
 
 Read [the clarification contract](references/clarification-contract.md) before
 starting or resuming questions, applying a summary, or recording final review.
-Read [the single Q&A record contract](references/qa-record-contract.md) for every
+Read [the stage Q&A record contract](references/qa-record-contract.md) for every
 questioning entry. Use its persisted public adapter for live conversations;
 the pure batch API remains a computation and regression seam. Business
 interpretation remains your responsibility.
@@ -264,7 +266,7 @@ Use [the stage adapter](references/stage-adapter.md) for all batch questions,
 report choices, priority/scope decisions, product conclusions and changed-rule
 feedback. Shared dialogue belongs to test-grill-me; the API field mapping belongs
 to [clarification](references/clarification-contract.md) and
-[the sole Q&A adapter](references/qa-record-contract.md).
+[the stage Q&A adapter](references/qa-record-contract.md).
 
 TCA first supplies source-traced candidate fields, question targets and professional
 prerequisites. Preserve formal, explicitly provisional (expectation plus product
@@ -297,7 +299,7 @@ alone neither merges nor executes; P1/P2 always needs an explicit start.
 When the user requests P1/P2, read [the P0 evidence contract](references/p0-evidence-contract.md).
 First follow [report reconciliation](references/report-reconciliation.md): read the
 authorized reports and necessary attachments before asking, reuse a still-valid
-target version, and save only remaining choices in the same task Q&A Markdown.
+target version, and save only remaining choices in the P0 report stage Markdown.
 Show business objects, versions, scope, results and specific gaps; choosing a
 report or a nearby/latest date never proves complete P0 success.
 Bind the complete approved P0 validation scope independently of review selection

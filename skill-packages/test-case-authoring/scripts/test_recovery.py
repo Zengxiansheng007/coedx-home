@@ -131,3 +131,26 @@ class RecoveryTests(unittest.TestCase):  # Verify observable persistence and rec
         self.assertEqual(caught.exception.pending_payload, payload)  # Recovery retains exact unsaved content.
         self.assertEqual(caught.exception.record_path, str(self.qa.resolve()))  # Concrete recovery location.
         self.assertEqual(self.qa.read_bytes(), before)  # Old source was never overwritten.
+
+    def test_split_compatibility_record_can_finish_interrupted_publication(self):
+        from unittest.mock import patch
+        import os
+        import qa_record
+        replace = os.replace
+        def interrupt(src, dest):
+            if Path(dest) == self.qa.resolve():
+                raise PermissionError('模拟正文暂不可写')
+            replace(src, dest)
+        reply = dict(actual_reply='模拟保留原话', source_ref='模拟第2轮')
+        with patch('os.replace', side_effect=interrupt), self.assertRaises(OSError):
+            advance_record(self.qa, 'record_note', reply)
+        original = self.qa.read_bytes()
+        self.qa.write_bytes(original + b'changed')
+        with self.assertRaises(ValueError):
+            qa_record.recover_record(self.qa)
+        self.assertEqual(self.qa.read_bytes(), original + b'changed')
+        self.qa.write_bytes(original)
+        for _ in range(2):
+            qa_record.recover_record(self.qa)
+            self.assertEqual(self.qa.read_text(encoding='utf8').count(reply['actual_reply']), 1)
+            self.assertEqual(qa_record.read_notes(self.qa)[-1]['payload'], reply)

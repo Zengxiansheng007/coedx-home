@@ -5,7 +5,7 @@
 | Status | applied |
 | Target Skill | test-grill-me |
 | Change Type | changed |
-| Scope | core-skill-md, references-and-assets, scripts-and-validation, downstream-and-handoff, safety-and-governance |
+| Scope | agent-metadata, core-skill-md, references-and-assets, scripts-and-validation, downstream-and-handoff, safety-and-governance |
 | Source | [分阶段问答 #283](https://github.com/Zengxiansheng007/coedx-home/issues/283) |
 | Baseline | efba0c277f6df9601e39cc84901d5d548d29aa2b |
 | Author | Codex |

@@ -353,3 +353,7 @@ Candidate-only whole-claim comparison and simple data display. Detail: [CR-20261
 安装者可核对本包版本、公开来源与各阶段交付依据。查看[文件变更及验证](entries/2026/2026-12/CR-20261207-235-installed-index.md)。
 
 - [CR-20261207-240](entries/2026/2026-12/CR-20261207-240-historic-pilot.md)　试点确认版索引及旧稿逐对比对。
+
+## 2026-12-20 · 批次问答与证据接续
+
+[CR-20261220-003](entries/2026/2026-12/CR-20261220-003-stage-records.md) · applied · [core-skill-md](categories/core-skill-md.md)、[references-and-assets](categories/references-and-assets.md)、[scripts-and-validation](categories/scripts-and-validation.md)、[downstream-and-handoff](categories/downstream-and-handoff.md)、[safety-and-governance](categories/safety-and-governance.md)
