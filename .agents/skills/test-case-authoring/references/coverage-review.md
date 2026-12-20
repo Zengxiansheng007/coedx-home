@@ -2,7 +2,7 @@
 
 首次提问、每轮答复后及汇总前核对本 TCA 专业契约。共同覆盖交互由
 test-grill-me 维护；本处只定义完整 P0 与当前批次的范围区别、用例语义
-核对及原唯一问答的机器映射，不增加独立业务需求审批。
+核对及原阶段问答的机器映射，不增加独立业务需求审批。
 
 ## 实际操作
 
@@ -14,7 +14,7 @@ test-grill-me 维护；本处只定义完整 P0 与当前批次的范围区别�
    位置、直接依赖、Q/实际决定依据、处置、下一步。新增来源或改口检查
    相关分支，保留无关决定；未检查、事实待查、待提问、等待前提分别保留。
    完成、延期、排除、不适用都写依据；延期仅决定处置，未知规则继续未知。
-3. 当前问题均已处置时，**重新打开并读取**原始输入、补充资料、同一 MD
+3. 当前问题均已处置时，**重新打开并读取**原始输入、补充资料、本阶段问答与上游引用
    全部相关答复历史和直接依赖。按原始条目核对去向，不能只遍历 Q/B 清单。
    对照对象、必要条件、异常/边界及终点；找回未登记主题后先查可查事实，
    再用 append_questions 登记新 Q，保存回读后实际完整提问。新问题使用
@@ -35,7 +35,7 @@ test-grill-me 维护；本处只定义完整 P0 与当前批次的范围区别�
    没有未处置事实/前提阻塞，才汇总；无新疑点沿用决定，不额外制造问卷。
    仅编写本批与直接依赖；范围外实际选择和延期影响完整保留在汇总。
 
-## 同一 MD 的公开适配
+## 本阶段问答与上游引用 的公开适配
 
 `advance_record(path, 'append_questions', questions)` 校验新题、依赖图和完整
 展示字段，保留旧题与答复，撤销旧汇总。它只追加问题，不写候选。
@@ -45,7 +45,7 @@ test-grill-me 维护；本处只定义完整 P0 与当前批次的范围区别�
 - scope：batch_cases（本批全部用例 ID）、direct_dependencies（来源定位及
   依赖结论，可空）、p0_scope_ref（原完整批准引用；未到 P0 核对时写明阶段）。
 - sources：实际回读的 ref 与 finding 列表；finding 写来源条目的具体去向。
-- history_basis：本次实际回读的同一 MD 事件/答复范围；conclusion：覆盖范围、
+- history_basis：本次实际回读的本阶段问答与上游引用 事件/答复范围；conclusion：覆盖范围、
   找回内容、处置和剩余限制。没有原始资料时明确当前输入来源与资料缺口。
 - branches：id、topic、source、dependencies、status、basis、next_step。
   已有对应具体用例的分支同时填写准确 case_ids；共享分支列全部归属，
@@ -53,7 +53,7 @@ test-grill-me 维护；本处只定义完整 P0 与当前批次的范围区别�
   无绑定保留，其后仅凭阶段结束不能关闭。例：`{"id": "B101", "case_ids":
   ["EXAMPLE-1"], "topic": "保存便签", ...}`；其余必填字段仍完整填写。
   status 为 unchecked/fact_pending/question_pending/waiting/resolved/deferred/
-  excluded/not_applicable。deferred/excluded 另需 question_id 引用同一 MD
+  excluded/not_applicable。deferred/excluded 另需 question_id 引用本阶段问答与上游引用
   实际 deferred/formal 答复；Agent 核对原话确实批准对应主题及范围。
 
 每轮更新同一组 B，旧项保留并更新状态。程序拒绝删除已识别 B、无实际答复

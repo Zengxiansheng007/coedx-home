@@ -64,6 +64,10 @@ class DualReviewTests(unittest.TestCase):
         self.assertTrue(result["can_extend"])
         self.assertEqual(result["cases"][0]["observations"],reports[0]["evidence"])
         self.assertIn("missing_direct_p0:P1-A:EDIT",check_extension(full,baseline,[],req,mode="simulation")["blockers"])
+        req["manual_start"]["actual_reply"] = "启动 P2 扩写"
+        self.assertFalse(check_extension(full,baseline,reports[:1],req,mode="simulation")["can_extend"])
+        req["manual_start"]["actual_reply"] = "启动 P1 扩写"
+        self.assertTrue(check_extension(full,baseline,reports[:1],req,mode="simulation")["can_extend"])
         req.pop("p1_dependencies")
         self.assertFalse(check_extension(full,baseline,reports[:1],req,mode="simulation")["can_extend"])
 

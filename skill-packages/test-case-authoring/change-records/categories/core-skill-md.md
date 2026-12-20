@@ -410,3 +410,21 @@ final-inspection.json under the local task evidence root, outside this repositor
 - Impact: 既有证据按来源版本解释。
 - Validation: 独立首遍及第二遍回报已匹配，实跑与稳定性不继承书面结论。
 - Detail record: [CR-20261212-246](../entries/2026/2026-12/CR-20261212-246-executor-review.md)
+
+## Outline · 2026-12-20
+
+| Date | Change ID | Section | Change Type | Summary | Status |
+|---|---|---|---|---|---|
+| 2026-12-20 | CR-20261220-003 | core-skill-md | changed | 批次问答与证据接续 | applied |
+
+## Detailed Records
+
+### CR-20261220-003 - 批次问答与证据接续
+
+- Section changed: core-skill-md
+- Before: 同一 Markdown 承载完整事件与跨阶段问答，手工答复会干扰回放。
+- After: 按七个实际工作分支接续批次。分离事件与人工内容，保留旧记录核对，复用当前 P0 证据和启动意图。
+- Why: 按实际阶段恢复并核对答复来源。
+- Impact: 不更改执行报告、合并权限或业务执行职责。
+- Validation: 见详情中的隔离验收与回归。
+- Detail record: [CR-20261220-003](../entries/2026/2026-12/CR-20261220-003-stage-records.md)

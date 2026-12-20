@@ -135,6 +135,164 @@
           ]
         }
       ]
+    },
+    {
+      "topic_id": "test-grill-stage-records",
+      "version": "v0.1",
+      "source": {
+        "visibility": "restricted",
+        "id": "test-grill-stage-records-v0.1",
+        "sha256": "ad3ec2d0cc204134d3f18e6c32880a001e03fbe92fe07670dec7c9db5e4291f6"
+      },
+      "clauses": [
+        {
+          "id": "REQ-001",
+          "anchor": "REQ-001",
+          "status": "active"
+        },
+        {
+          "id": "AC-001",
+          "anchor": "AC-001",
+          "status": "active"
+        },
+        {
+          "id": "REQ-002",
+          "anchor": "REQ-002",
+          "status": "active"
+        },
+        {
+          "id": "AC-002",
+          "anchor": "AC-002",
+          "status": "active"
+        },
+        {
+          "id": "REQ-003",
+          "anchor": "REQ-003",
+          "status": "active"
+        },
+        {
+          "id": "AC-003",
+          "anchor": "AC-003",
+          "status": "active"
+        },
+        {
+          "id": "REQ-004",
+          "anchor": "REQ-004",
+          "status": "active"
+        },
+        {
+          "id": "AC-004",
+          "anchor": "AC-004",
+          "status": "active"
+        },
+        {
+          "id": "REQ-005",
+          "anchor": "REQ-005",
+          "status": "active"
+        },
+        {
+          "id": "AC-005",
+          "anchor": "AC-005",
+          "status": "active"
+        },
+        {
+          "id": "REQ-006",
+          "anchor": "REQ-006",
+          "status": "active"
+        },
+        {
+          "id": "AC-006",
+          "anchor": "AC-006",
+          "status": "active"
+        },
+        {
+          "id": "REQ-007",
+          "anchor": "REQ-007",
+          "status": "active"
+        },
+        {
+          "id": "AC-007",
+          "anchor": "AC-007",
+          "status": "active"
+        },
+        {
+          "id": "REQ-008",
+          "anchor": "REQ-008",
+          "status": "active"
+        },
+        {
+          "id": "AC-008",
+          "anchor": "AC-008",
+          "status": "active"
+        },
+        {
+          "id": "REQ-009",
+          "anchor": "REQ-009",
+          "status": "active"
+        },
+        {
+          "id": "AC-009",
+          "anchor": "AC-009",
+          "status": "active"
+        },
+        {
+          "id": "REQ-010",
+          "anchor": "REQ-010",
+          "status": "active"
+        },
+        {
+          "id": "AC-010",
+          "anchor": "AC-010",
+          "status": "active"
+        },
+        {
+          "id": "REQ-011",
+          "anchor": "REQ-011",
+          "status": "active"
+        },
+        {
+          "id": "AC-011",
+          "anchor": "AC-011",
+          "status": "active"
+        }
+      ],
+      "change_records": [],
+      "deliveries": [
+        {
+          "service": "github",
+          "repository": "zengxiansheng007/coedx-home",
+          "kind": "issue",
+          "number": 283,
+          "id": 7134852201,
+          "url": "https://github.com/Zengxiansheng007/coedx-home/issues/283",
+          "title": "[Spec] 测试点与功能用例的分阶段问答（test-grill-stage-records v0.1）",
+          "state": "open",
+          "clauses": [
+            "AC-001",
+            "AC-002",
+            "AC-003",
+            "AC-004",
+            "AC-005",
+            "AC-006",
+            "AC-007",
+            "AC-008",
+            "AC-009",
+            "AC-010",
+            "AC-011",
+            "REQ-001",
+            "REQ-002",
+            "REQ-003",
+            "REQ-004",
+            "REQ-005",
+            "REQ-006",
+            "REQ-007",
+            "REQ-008",
+            "REQ-009",
+            "REQ-010",
+            "REQ-011"
+          ]
+        }
+      ]
     }
   ]
 }

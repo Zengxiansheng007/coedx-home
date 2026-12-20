@@ -55,6 +55,15 @@ def _presentation(session):
     return session
 
 
+def render_question(question):
+    single = copy.deepcopy(question)
+    single['depends_on'] = []
+    single['stale'] = True
+    if isinstance(single.get('evidence'), list):
+        single['evidence'] = '、'.join(str(value) for value in single['evidence'])
+    return _presentation(dict(questions=[single]))['chat'].replace(single['id'] + '：', '', 1)
+
+
 def start_grill(batch, questions):
     """Enrich all candidate doubts, plus dependent questions, before asking."""
     _credential_guard([batch, questions])

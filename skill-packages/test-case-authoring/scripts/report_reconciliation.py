@@ -4,7 +4,7 @@ import hashlib  # Bind observations to actually read bytes.
 import json  # Only parse data, never execute supplied sources.
 from pathlib import Path  # Resolve exact authorized files, including symlinks.
 from authoring import _credential_guard  # Existing privacy boundary.
-from p0_evidence import check_extension  # One owner of full P0 evidence requirements.
+from p0_evidence import check_extension
 
 
 def reconcile_reports(catalog, baseline, report_paths, request, *, authorized_paths, mode='production', selected_paths=None):  # Public read-only intake.
@@ -74,3 +74,74 @@ def reconcile_reports(catalog, baseline, report_paths, request, *, authorized_pa
         label = case.get('title') or case.get('name') or row['case_id']  # Fallback identity never invents a title.
         lines.append(f"核对：{label}（{row['case_id']}）；状态：{statuses[row['execution_status']]}；依据：{reasons.get(row['reason'], row['reason'])}")  # Checker results separate from report assertions.
     return {'check': checked, 'reports': reports, 'read_sources': sources, 'gaps': gaps, 'summaries': summaries, 'needs_selection': needs_selection, 'chat': '\n'.join(lines)}  # No execution or case mutation.
+
+
+def reconcile_stage(location, catalog, baseline, report_paths, request, *, authorized_paths,
+                    mode='production', selected_paths=None):
+    """Read the full round and persist its finding at the current report stage."""
+    import qa_record as qa
+    from case_stages import digest
+    if location['candidate']['stage'] != 4:
+        raise ValueError('请返回 P0 报告核对与漏项裁决')
+    # The separate selected-P1 route cannot narrow this whole-round check.
+    whole = {k: v for k, v in request.items() if k != 'p1_dependencies'}
+    result = reconcile_reports(catalog, baseline, report_paths, whole,
+                               authorized_paths=authorized_paths, mode=mode, selected_paths=selected_paths)
+    checked = result['check']
+    lines = [result['chat']]
+    reasons = {
+        'manual_start_required': '尚未明确启动本轮 P1/P2 扩写',
+        'whole_p0_not_passed': '请补齐上列未通过项的同版通过证据',
+        'provisional_continue_required': '暂定规则仍需明确是否按原条件继续',
+        'unconfirmed_or_deferred_rules': '仍有规则未确认或已延期',
+        'p0_final_review_required': '需要同版 P0 具体稿评审通过',
+        'gap_review_required': '需按原资料完成 P0 漏项复核',
+        'gap_decision_required': '需裁决漏项归属',
+        'supplement_p0_required': '需先补写 P0 并按原流程重新验证',
+    }
+    for gap in checked['gaps']:
+        decision = gap.get('decision', {}).get('actual_reply') or '待裁决'
+        lines.append(f"漏项 {gap['id']}　{gap['proposal']}　{decision}")
+    for case in checked['cases']:
+        for condition in case['provisional_conditions']:
+            lines.append(f"{case['case_id']} 暂定条件　{condition['reply'].get('product_check', '待核对')}")
+    if checked['can_extend']:
+        lines.append('可进入本轮 P1/P2 编写。合并与执行仍须分别授权。')
+    else:
+        for blocker in checked['blockers']:
+            key, _, case = blocker.partition(':')
+            lines.append((reasons[key] + ' ' + case).strip())
+        lines.append('暂停扩写。返回本批次第 4 阶段「P0 报告核对与漏项裁决」接续。')
+    result['chat'] = '\n'.join(lines)
+    binding = digest([catalog, baseline, result['reports'], request, mode])
+    qa.advance_record(location, 'record_context', dict(
+        display=result['chat'], basis=baseline['id'], read_sources=result['read_sources'],
+        admission=dict(binding=binding, qualified=checked['can_extend'], source=location['path'])))
+    return result
+
+
+def verify_admission(events, upstream, payload):
+    """Verify stage provenance and fresh source bytes before a live expansion."""
+    from case_stages import digest
+    message = '请返回本批次 P0 报告核对与漏项裁决，核实当前原件、资格和启动范围'
+    context = next((e['payload'] for e in reversed(events)
+                    if e['action'] == 'record_context' and 'admission' in e['payload']), None)
+    if not context or not upstream or upstream['candidate']['stage'] != 4:
+        raise ValueError(message)
+    receipt = context['admission']
+    data = payload['envelope']
+    binding = digest([data['catalog'], data['baseline'], data['reports'], data['entry_request'],
+                      payload.get('mode', 'production')])
+    if (not receipt['qualified'] or receipt['binding'] != binding
+            or receipt['source'] != upstream['path'] or payload['source_ref'] != upstream['path']):
+        raise ValueError(message)
+    for source in context['read_sources']:
+        path = Path(source['path'])
+        try:
+            if path.resolve() != path:
+                raise ValueError(message)
+            content = path.read_text(encoding='utf-8-sig')
+        except (OSError, UnicodeError) as exc:
+            raise ValueError(message) from exc
+        if hashlib.sha256(content.encode()).hexdigest() != source['sha256']:
+            raise ValueError(message)

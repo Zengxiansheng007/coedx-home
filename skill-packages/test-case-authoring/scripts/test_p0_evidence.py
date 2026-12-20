@@ -44,6 +44,42 @@ def fixture():
 
 
 class P0EvidenceTests(unittest.TestCase):
+    def test_only_an_explicit_writing_request_starts_extension(self):
+        full, baseline, reports, request = fixture()
+        for words, allowed in [('不要启动 P1/P2', False), ('开始复核 P1/P2 报告', False),
+                               ('开始讨论 P1/P2 规则', False), ('启动 P1/P2 扩写，不合并、不执行', True),
+                               ('开始前先聊聊 P1/P2 扩写', False), ('开始评估 P1/P2 扩写', False),
+                               ('启动 P1/P2 扩写，先不执行', True), ('开始编写前先评估 P1/P2', False),
+                               ('启动 P1/P2 扩写，先不扩写', False),
+                               ('开始 P1/P2 扩写，暂停', False), ('请开始编写', False),
+                               ('请开始编写本轮 P1/P2 用例', True), ('启动 P1/P2 扩写后复核', False), ('启动 P1/P2 执行', False)]:
+            with self.subTest(words=words):
+                request['manual_start']['actual_reply'] = words
+                result = check_extension(full, baseline, reports, request, mode='simulation')
+                self.assertEqual(result['can_extend'], allowed)
+                self.assertEqual('manual_start_required' in result['blockers'], not allowed)
+
+    def test_only_exact_shared_module_can_name_the_whole_extension_scope(self):
+        for name in ('公告管理', 'APP 通知', '消息.公告', '公告【管理】'):
+            full, _, reports, request = fixture()
+            for label, report in zip(('创建', '编辑'), reports):
+                case = next(c for c in full['cases'] if c['id'] == report['case_id'])
+                path = [*case['module_path'][:-2], name, label]
+                case['module_path'] = report['module_path'] = path
+            baseline = approve_p0_scope(full, 'synthetic-round', ['EDIT', 'LINK'], 'SIMULATED: both P0')
+            for mentioned in (name, '创建', '编辑', '消息X公告', 'APP通知', '消息公告'):
+                with self.subTest(name=name, mentioned=mentioned):
+                    request['manual_start'].update(baseline_id=baseline['id'],
+                        actual_reply=f'启动{mentioned} P1/P2 扩写，先不执行')
+                    entry = check_extension(full, baseline, reports, request, mode='simulation')
+                    self.assertEqual(entry['can_extend'], name == mentioned)
+
+    def test_manual_priority_cannot_be_added_to_a_narrower_reply(self):
+        full, baseline, reports, request = fixture()
+        request['manual_start'].update(actual_reply='请启动 P1 扩写', priorities={'LOW': 'P1', 'HIGH': 'P2'})
+        result = check_extension(full, baseline, reports, request, mode='simulation')
+        self.assertIn('manual_start_required', result['blockers'])
+
     def test_matching_full_scope_and_manual_request_allow_only_simulated_extension(self):
         full, baseline, reports, request = fixture()
         before = copy.deepcopy((full, baseline, reports, request))

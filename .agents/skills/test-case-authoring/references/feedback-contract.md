@@ -13,7 +13,7 @@ records; they must never replace the displayed diff baseline.
 
 ## Returned reader Markdown and submitted JSON
 
-Use the same Q&A record with the actual returned file and the **original delivery’s** `agent.json`.
+Use the feedback stage Q&A and its upstream references with the actual returned file and the **original delivery’s** `agent.json`.
 
 ```python
 from input_feedback import start_reader_feedback, describe_proposal
