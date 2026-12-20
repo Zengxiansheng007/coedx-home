@@ -1,5 +1,6 @@
 """Synthetic announcement dialogues via the point and shared Skill entries."""
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -47,6 +48,15 @@ class Stages(unittest.TestCase):
 
     def test_scoped_continue(self):
         shown = self.show(3, "创建")
+        base = self.root
+        self.root = base / "独立对照"
+        shutil.copytree(base, self.root, ignore=shutil.ignore_patterns("独立对照"))
+        counterpart = self.enter(3, "创建")
+        self.assertEqual(counterpart["record"], shown["record"])
+        go = self.log(point.decide(counterpart, "确认并继续", missing=[]))
+        self.assertTrue(go["advance"])
+        self.assertIn("派写一次", authorize(point.draft_request(go), self.root))
+        self.root = base
         wait = self.log(point.decide(shown, "确认", missing=[]))
         self.assertFalse(wait["advance"])
         self.assertIn("阶段 4", wait["dialogue"])
@@ -108,4 +118,3 @@ class Stages(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-
