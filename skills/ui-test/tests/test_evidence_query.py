@@ -194,6 +194,30 @@ class HistoryTest(unittest.TestCase):
         self.assertTrue(any(g["code"] == "digest_mismatch" and g["path"].endswith("report.html")
                             for g in hit["gaps"]))
 
+    @unittest.skipUnless(sys.platform == "win32", "Windows short path alias")
+    def test_action_count_from_short_directory_keeps_original_reference(self):
+        from ctypes import create_unicode_buffer, windll
+
+        folder = self.root / "Evidence directory with long name"
+        folder.mkdir()
+        buf = create_unicode_buffer(32768)
+        self.assertGreater(windll.kernel32.GetShortPathNameW(str(folder), buf, len(buf)), 0)
+        if Path(buf.value) == folder.resolve():
+            self.skipTest("8.3 aliases disabled on this volume")
+        log = folder / "actions.json"
+        write(log, {"counts": {"confirm": 1}})
+        counter = dict(path=str(Path(buf.value) / log.name), sha256=digest(log), key="confirm")
+        binding = dict(run_id="r1", attempt_id="1", case_id="C1", source_branch_id="main",
+                       step_id="A", branch_id="rules", result_id="R", clause_ref="§1",
+                       version="v2", action_ref=counter)
+        hit, = query_history([self.first], {"step_id": "A"}, bindings=[binding])["hits"]
+        self.assertEqual(hit["action_count"], 1)
+        self.assertEqual(hit["action_ref"], counter)
+        write(log, {"counts": {"confirm": 2}})
+        result = query_history([self.first], {"step_id": "A"}, bindings=[binding])
+        self.assertIsNone(result["hits"][0]["action_count"])
+        self.assertIn("digest_mismatch", [g["code"] for g in result["gaps"]])
+
     def test_result_mapping_keeps_individual_readings_and_original_action_count(self):
         original = self.root / "cases.md"
         original.write_text("§1 ready\n§2 name", encoding="utf-8")

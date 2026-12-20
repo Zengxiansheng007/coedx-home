@@ -261,7 +261,18 @@ def _local_ref(ref, gaps):
     if not path.is_absolute() or str(path).startswith(("//", "\\\\")):
         gaps.append(_gap("unsafe_path", path))
         return None
-    record, data = _read(path.parent, path.name, gaps, ref.get("sha256", ""))
+    root = path.parent
+    # Path.resolve() expands Windows 8.3 names on the file side of _read's
+    # containment check. Expand directory names without following junctions
+    # or symlinks, and preserve the caller's original reference in the result.
+    if root.drive and "~" in str(root):
+        from ctypes import create_unicode_buffer, windll
+
+        buffer = create_unicode_buffer(32768)
+        size = windll.kernel32.GetLongPathNameW(str(root), buffer, len(buffer))
+        if 0 < size < len(buffer):
+            root = Path(buffer.value)
+    record, data = _read(root, path.name, gaps, ref.get("sha256", ""))
     return data if record["verified"] else None
 
 
