@@ -1,5 +1,10 @@
 # 按任务与阶段接续用例问答
 
+兼容调用仅给出路径且保存中断时，保留异常中的原话、正文和相邻事件文件。
+有同名 `.md.pending` 时先用 `qa_record.recover_record(path)` 核对并补齐已记录的正文，
+再读原话，不能重复追加。若正文另有改动或事件不一致，先核对双方，禁止覆盖。
+没有落盘依据时以原聊天重新核对待保存内容。分阶段入口由共用问答处理恢复。
+
 在宿主已解析的 test-grill-me 和 test-case-authoring 脚本目录中，使用
 `stage_records.locate(root, candidates, request, pending)`。候选提供任务、用例入口、
 批次、实际来源、输入稿、版本、停点和返回目标。先确定业务归属，歧义时原样保留

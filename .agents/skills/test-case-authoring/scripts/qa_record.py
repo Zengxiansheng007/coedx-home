@@ -71,6 +71,42 @@ def _sidecar(path):
     return path.with_suffix(path.suffix + '.events.json')
 
 
+def _pending(path):
+    return path.with_suffix(path.suffix + '.pending')
+
+
+def recover_record(path):
+    """Finish a path-only publication after checking both halves. Never infer a reply."""
+    path = Path(path).resolve()
+    pending = _pending(path)
+    if not pending.exists():
+        return read_record(path)
+    packet = json.loads(pending.read_bytes())
+    raw = path.read_bytes()
+    meta = _sidecar(path).read_bytes()
+    events = json.loads(meta)['events']
+    target = packet['document'].encode('utf8')
+    if (events[0]['path'] != str(path) or meta != _event_bytes(events)
+            or hashlib.sha256(meta).hexdigest() != packet['events']
+            or _document(path, snapshot=target)[0] != _plain(events)
+            or hashlib.sha256(target).hexdigest() != packet['after']):
+        raise ValueError('请核对事件、正文及待保存内容，保留原件')
+    if raw != target:
+        if hashlib.sha256(raw).hexdigest() != packet['before']:
+            raise ValueError('正文已另行修改，请先核对答复')
+        with tempfile.NamedTemporaryFile(dir=path.parent, delete=False) as stream:
+            stream.write(target)
+        try:
+            if path.read_bytes() != raw or _sidecar(path).read_bytes() != meta:
+                raise ValueError('恢复时原记录变化，请重新核对')
+            os.replace(stream.name, path)
+        finally:
+            Path(stream.name).unlink(missing_ok=True)
+    result = read_record(path)
+    pending.unlink()
+    return result
+
+
 def _plain(events):
     # Old path callers without a stage descriptor still get a clean business document.
     lines = ['# 任务问答记录', '']
@@ -393,14 +429,28 @@ def advance_record(path, action, payload=None, *, _expected_record=None, _expect
         if _sidecar(path).exists():
             if _sidecar(path).read_bytes() != _event_bytes(events):
                 raise ValueError('Q&A events changed during update')
+            target = Path(temporary).read_bytes()
+            pending = _pending(path)
+            packet = dict(before=hashlib.sha256(original_bytes).hexdigest(),
+                          after=hashlib.sha256(target).hexdigest(),
+                          events=hashlib.sha256(_event_bytes(new_events)).hexdigest(),
+                          document=target.decode('utf8'))
             descriptor, staged = tempfile.mkstemp(dir=path.parent, suffix='.tmp')
             try:
                 with os.fdopen(descriptor, 'wb') as data:
                     data.write(_event_bytes(new_events))
-                os.replace(staged, _sidecar(path))
+                with pending.open('x', encoding='utf8') as journal:
+                    json.dump(packet, journal, ensure_ascii=False)
+                try:
+                    os.replace(staged, _sidecar(path))
+                except OSError:
+                    pending.unlink()
+                    raise
             finally:
                 Path(staged).unlink(missing_ok=True)
         os.replace(temporary, path)  # Incomplete publication fails the next read-back.
+        if _sidecar(path).exists():
+            pending.unlink()
     except OSError as error:  # Preserve the failed action for truthful recovery reporting.
         error.pending_payload = copy.deepcopy(payload)  # Exact attempted content, not an invented saved answer.
         error.record_path = str(path)  # Stable resume location.
