@@ -4,6 +4,7 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 |---|---|---|---|---|---|
+| 2026-12-12 | CR-20261212-246 | 权限与证据边界 | changed | 用例独立分遍评审、分级与执行回流 | applied |
 | 2026-11-18 | CR-20261118-002 | 当前来源及保存一致性 | fixed | 确认实际来源，发现保存冲突时保留临时行并重新读取 | applied |
 
 候选与问答快照在原有原子替换前核对。已生效的合法写入和原审批证据继续保留，重试由当前原问答决定。详见 [CR-20261118-002](../entries/2026/2026-11/CR-20261118-002-scope-closure-current-sources.md)。
@@ -72,9 +73,22 @@ Track source semantics and technical handoff changes in this category.
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 |---|---|---|---|---|---|
+| 2026-12-13 | [CR-20261213-002](../entries/2026/2026-12/CR-20261213-002-authoring-negative-fixtures.md) | 合成敏感输入与可用引用 | fixed | 保留凭据拒绝测试的原始输入语义 | validated |
 | 2026-11-11 | CR-20261111-201 | Source semantics | fixed | Goal-bounded authoring and retained constraints | applied |
 
 ## Detailed Records
+
+### CR-20261213-002 - 保留凭据拒绝测试的原始输入语义
+
+| Field | Value |
+|---|---|
+| Section changed | 合成敏感输入与可用引用 |
+| Before | 三个测试模块把拒绝用的示例值连同字段赋值或认证方案直接写在源码中。静态扫描按文件报告，每个文件只报告最先命中的行。 |
+| After | 嵌套字段按普通映射构造，标题和澄清答复共用仅供测试的认证格式，手写稿从字段名和值生成原始文本。 |
+| Why | 拒绝测试仍须让产品收到原来的不合规输入。以合成字段和具体格式构造样本，保留原始调用、异常类型、异常信息和引用正例。 |
+| Impact | 变更仅触及测试及对应维护记录。生产检查、引用渲染、编写流程和接口不变。 |
+| Validation | 17 项通过，拒绝和仅保留引用的断言均保留。在原测试函数调用处对比 5 组合成负例的序列化摘要与长度。 |
+| Detail record | [CR-20261213-002](../entries/2026/2026-12/CR-20261213-002-authoring-negative-fixtures.md) |
 
 ### CR-20261111-201 - Source semantics
 
@@ -152,3 +166,13 @@ Track source semantics and technical handoff changes in this category.
 ### CR-20261207-235 - 单个安装包的需求索引
 
 安装者可核对本包版本、公开来源与各阶段交付依据。查看[文件变更及验证](../entries/2026/2026-12/CR-20261207-235-installed-index.md)。
+
+### CR-20261212-246 - 用例独立分遍评审、分级与执行回流
+
+- Section changed: 权限与证据边界
+- Before: 先看评审答案会掩盖用例本身的执行信息缺口。
+- After: 先封存执行者读稿，再交业务材料。分别标明业务覆盖、可执行性和实跑。按四种请求、原件与完整大纲管理修订和启动。
+- Why: 让当前范围及实际结果可核对。
+- Impact: 既有证据按来源版本解释。
+- Validation: 独立首遍及第二遍回报已匹配，实跑与稳定性不继承书面结论。
+- Detail record: [CR-20261212-246](../entries/2026/2026-12/CR-20261212-246-executor-review.md)

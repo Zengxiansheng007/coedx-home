@@ -20,6 +20,10 @@
 
 ## Latest Changes
 
+- 2026-12-13 [CR-20261213-002 · 保留凭据拒绝测试的原始输入语义](entries/2026/2026-12/CR-20261213-002-authoring-negative-fixtures.md) · validated
+
+- [CR-20261212-246 用例独立分遍评审、分级与执行回流](entries/2026/2026-12/CR-20261212-246-executor-review.md) · applied
+
 - [CR-20261117-115](entries/2026/2026-11/CR-20261117-115-typed-feedback-source-roles.md)：准确控制行 owner、实际输入/产出字面职责及混合来源漂移保护；applied candidate，独立复核与全仓验证由 Root 后续执行。
 
 - [CR-20261117-113](entries/2026/2026-11/CR-20261117-113-qa-projection-lifecycle.md)：唯一 QA 显示/公共及特殊归属回放、typed 业务投影、可见空格与真实回传恢复；applied candidate，继承及独立审查限制保留。

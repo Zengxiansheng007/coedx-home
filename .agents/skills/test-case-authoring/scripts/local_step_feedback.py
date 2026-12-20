@@ -12,8 +12,8 @@ def materialize(batch, case, path):
 def materialize_data(batch, data_id):
     owners = [case for case in batch['cases'] if any(data_id in step.get('step_reference', step).get('data_refs', [])
         for group in GROUPS for step in case.get(group, []))]  # Inspect the entire shared binding before copying or writing.
-    if any(case.get('priority') == 'P0' for case in owners) and any(case.get('priority') in ('P1', 'P2') for case in owners):
-        raise ValueError('Explicit P0 shared change required for data bound to P0 and P1/P2')  # Route mixed owners through reviewed shared impact.
+    if any(case.get('priority') == 'P0' for case in owners) and any(case.get('priority') in ('P1', 'P2', 'P3') for case in owners):
+        raise ValueError('Explicit P0 shared change required for data bound to P0 and P1/P2/P3')  # Route mixed owners through reviewed shared impact.
     consumers = []  # Only actual current bindings own this edit, never frozen definitions.
     for case in batch['cases']:
         touched = False

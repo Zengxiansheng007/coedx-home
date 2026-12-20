@@ -1,4 +1,4 @@
-"""Deterministic P1/P2 design completeness; business interpretation is the skill's job."""
+"""Deterministic P1/P2/P3 design completeness; business interpretation is the skill's job."""
 import argparse
 import copy
 import json
@@ -110,9 +110,25 @@ def render_extension(batch, case_id=None, *, case_ids=None, source_catalog=None)
 
 
 def build_extension(catalog, baseline, reports, entry_request, design, mode='production'):
-    """Recheck P0 entry, then build one shared P1/P2 candidate/review batch."""
+    """Recheck P0 entry, then build one shared P1/P2/P3 candidate/review batch."""
+    from priority_history import query_priorities
+    selected = [c["id"] for c in design["candidates"] if c["priority"] == "P1"]
+    if selected and (mode == "production" or "p1_return" in entry_request):
+        if "p1_return" not in entry_request:
+            raise ValueError("P1 requires the point return and manual start")
+        from p1_return import check_entry
+        check_entry(entry_request, selected)
+    history = query_priorities(design['candidates'], entry_request)
+    return _build_extension(catalog, baseline, reports, entry_request, design, mode=mode, history=history)
+
+
+def _build_extension(catalog, baseline, reports, entry_request, design, *, mode, history):
+    """Keep live intake separate from deterministic reconstruction of the Q&A journal."""
     _credential_guard(design)
+    _credential_guard(history)
     entry = check_extension(catalog, baseline, reports, entry_request, mode=mode)
+    if history:
+        entry['history'] = history
     if not entry['can_extend']:
         raise ValueError('P0 entry blocked; resolve report, manual-start or gap decisions first')
     design = copy.deepcopy(design)
@@ -145,7 +161,7 @@ def build_extension(catalog, baseline, reports, entry_request, design, mode='pro
         if decision['route'] != 'include' and suggestion.get('case_ids'):
             raise ValueError('Unselected suggestions cannot become candidate cases')
     for case in candidates:
-        if case.get('priority') not in ('P1', 'P2') or not case.get('priority_basis') or not all(case.get('priority_factors', {}).get(k) for k in ('importance', 'risk', 'frequency')):
+        if case.get('priority') not in ('P1', 'P2', 'P3') or not case.get('priority_basis') or not all(case.get('priority_factors', {}).get(k) for k in ('importance', 'risk', 'frequency')):
             raise ValueError('Priority proposal needs importance, risk and frequency')
         if not all(case.get('context', {}).get(k) for k in ('role', 'initial_state')) or not case.get('data_preparation') or not case.get('steps'):
             raise ValueError('Role, initial state, preparation and operations required')
@@ -159,7 +175,8 @@ def build_extension(catalog, baseline, reports, entry_request, design, mode='pro
         case.update(rule_status='unconfirmed', review_status='pending', merge_status='not_merged', execution_status='not_run')
         for field in ('final_review', 'supplied_content_confirmation', 'rule_decisions'):
             case.pop(field, None)
-    selections = design.get('selection') or [{'case_id': c['id'], 'action': 'add', 'reason': 'P1/P2 design expansion'} for c in candidates]
+    grades = 'P1/P2/P3' if any(case['priority'] == 'P3' for case in candidates) else 'P1/P2'
+    selections = design.get('selection') or [{'case_id': c['id'], 'action': 'add', 'reason': grades + ' design expansion'} for c in candidates]
     result = build_scoped_review(catalog, design['batch_id'], selections, candidates=candidates,
                                  candidate_data=design['candidate_data'],
                                  review_layout=design.get('review_layout'))  # 保存的旧阶段继续使用其原始布局。
@@ -192,9 +209,9 @@ def build_extension(catalog, baseline, reports, entry_request, design, mode='pro
             bind_case(case, case['review_segment'], catalog, batch['data'])
         case['data_version'] = batch['data_version']
         case['semantic_version'] = _digest({k: v for k, v in case.items() if k not in ('semantic_version', 'data_version')})
-        if dependencies is None:
+        if dependencies is None and case['id'] not in entry_request['manual_start'].get('priorities', {}):
             batch['questions'].append({'case_id': case['id'], 'field': 'priority',
-                'reason': 'Confirm P1/P2 priority proposal using importance, risk and frequency',
+                'reason': f'Confirm {grades} priority proposal using importance, risk and frequency',
                 'suggested_target_paths': [['cases', index, 'priority'], ['cases', index, 'priority_basis']]})
     batch['initial_copy_baseline']['cases'] = copy.deepcopy(batch['cases'])
     batch['initial_copy_baseline']['copy_version'] = _digest({
@@ -226,7 +243,7 @@ def main():
     except (ValueError, KeyError, TypeError, AttributeError, OSError):
         print('Expansion rejected: inspect P0 gate, human coverage, decisions and business completeness.', file=sys.stderr)
         return 1
-    print('P1/P2 scope and design coverage written; pending grill and final review, not executed or merged.')
+    print('P1/P2/P3 scope and design coverage written; pending grill and final review, not executed or merged.')
     return 0
 
 

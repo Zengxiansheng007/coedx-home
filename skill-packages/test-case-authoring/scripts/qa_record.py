@@ -17,7 +17,7 @@ def _replay(events):  # Technical projection has no independently editable answe
         if event['action'] in ('record_note', 'record_context'):  # Report facts/questions and raw replies do not edit candidates.
             continue  # A note grants no business decision.
         if event['action'] == 'start_extension':  # Reuse the same public P0-gated phase transition during replay.
-            state = _extension_stage(state, event['payload'])  # Historical questions remain in this MD.
+            state = _extension_stage(state, event['payload'], replay=True)  # Historical questions remain in this MD.
             continue  # New stage already supplied its live projection.
         if event['action'] not in ('record_coverage', 'append_questions', 'respond', 'summarize', 'apply_summary', 'review', 'record_actions', 'start_feedback', 'apply_feedback', 'review_feedback', 'assess_review_projection', 'review_preparation_scope'):  # 显示与公共适用评估沿同一事件回放。
             raise ValueError('Unknown recorded action')  # Never dispatch arbitrary names from disk.
@@ -30,11 +30,20 @@ def _replay(events):  # Technical projection has no independently editable answe
     return state  # Callers receive a disposable projection.
 
 
-def _extension_stage(state, payload):  # Thin adapter around the existing full-scope P0 gate.
-    from extension import build_extension  # No second P1/P2 builder or evidence rule.
+def _extension_stage(state, payload, *, replay=False):  # Thin adapter around the existing full-scope P0 gate.
+    from extension import build_extension, _build_extension
     if state.get('feedback_pending') or not payload.get('source_ref'):  # Preserve unfinished feedback and actual provenance.
         raise ValueError('Finish feedback and supply extension source provenance')  # Never silently abandon a proposal.
-    batch = build_extension(**payload['envelope'], mode=payload.get('mode', 'production'))['batch']  # Recheck the established evidence gate.
+    mode = payload.get('mode', 'production')
+    if replay:
+        batch = _build_extension(**payload['envelope'], mode=mode,
+                                 history=payload.get('recorded_history', {}))['batch']
+    else:
+        if 'recorded_history' in payload:
+            raise ValueError('History must come from the live module query')
+        batch = build_extension(**payload['envelope'], mode=mode)['batch']
+        if 'history' in batch['extension_entry']:
+            payload['recorded_history'] = copy.deepcopy(batch['extension_entry']['history'])
     previous = state.get('prior_stages', []) + [{k: copy.deepcopy(v) for k, v in state.items() if k not in ('prior_stages', 'qa_record')}]  # Derived history stays recoverable.
     used = {q['id'] for stage in previous for q in stage['questions']}  # Permanent question anchors cannot be reused.
     for question in payload['questions']:  # New candidate doubts still require complete presentation.

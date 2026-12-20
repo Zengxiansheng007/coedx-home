@@ -112,7 +112,10 @@ def get_agent_case(path, version, case_id):
     case = _one(batch['cases'], case_id, 'Case')
     if case.get('feedback_disposition') == 'excluded_this_round':
         raise ValueError('Case excluded from this review: ' + case_id)
-    if bindings[case_id] != case_references(case):
+    references = case_references(case)
+    if case.get('priority') == 'P2' and 'priority' not in bindings[case_id]:
+        references.pop('priority', None)  # Pre-P3 v1 indices rely on the version-bound candidate.
+    if bindings[case_id] != references:
         raise ValueError('Agent step or data identities differ from the candidate: ' + case_id)
     parent = None
     if 'source_catalog' in index or 'source_catalog_version' in index:

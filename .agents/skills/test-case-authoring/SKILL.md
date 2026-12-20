@@ -5,6 +5,14 @@ description: Use when turning a supplied Playwright recording or complete handwr
 
 # P0 authoring and batch clarification
 
+首稿交回或用户只评现稿时，主持人固定版次和有序选区，另派两位全新上下文只读评审员分别进入[格式分支](references/format-axis.md)与[需求分支](references/requirements-axis.md)。回报后按实际缺口决定局部复评与人工展示。设计覆盖时读[规则与落点](references/rule-design.md)。 需求评审同一人先读执行材料，主持人用[分遍记录](scripts/executor_review.py)封存首遍后才开放业务原件。
+
+从[执行原件](references/evidence-intake.md)逐项回查历史，缺事实时按[P1 回流](references/p1-return.md)复核整个大纲。保留显式 P0～P3 分级。分开交付书面可执行性、业务覆盖、实跑范围和稳定性。只在明确批准的安全起点请求 UI-Test 抽样，缺复跑条件标待证。
+
+收到全量、仅变更、只评审或增量维护请求时，先按[本轮范围](references/task-scope.md)查询现场并核定原话、版次、完整选区和授权。只评现稿直接进入只读评审。
+
+选区确定即按[评审交接](references/review-transfer.md)展示临时 HTML。跟踪未决项，逐项确认并取得写回授权后，合入当版总稿并回读。
+
 查阅本技能已确认的需求、适用条款、历史版本及其交付依据，请打开[需求索引](references/requirements-index.md)。
 
 从本批确认到首次交付，按[独立编写与双轴评审](references/independent-draft.md)交接给新编写者，主持两位独立评审员核对同版完整用例，再展示具体稿。P0 在聊天直接展示本版已选中的完整用例四列表文。

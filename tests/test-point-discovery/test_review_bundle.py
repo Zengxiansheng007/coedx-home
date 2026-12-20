@@ -47,6 +47,19 @@ class ReviewBundleTest(unittest.TestCase):
         self.dump("input.json", self.request)
         return self.cli("build", self.root / "input.json", self.out)
 
+    def test_trigger_module_and_related_action_survive_handoff(self):
+        self.rule["relations"] = [dict(action="登记第四本", module="读者清单", relation="核对已借数量")]
+        result = self.build()
+        self.assertEqual(result.returncode, 0, result.stderr)
+        packet = json.loads((self.out / "review.json").read_text(encoding="utf-8"))
+        read = self.cli("select", self.out, packet["version"], "limit")
+        self.assertEqual(read.returncode, 0, read.stderr)
+        selected = json.loads(read.stdout)
+        self.assertEqual(selected["owner"]["module"], "借阅")
+        self.assertEqual(selected["branches"][0]["relations"], self.rule["relations"])
+        agent = (self.out / "Agent入口.md").read_text(encoding="utf-8")
+        self.assertIn("登记第四本 → 读者清单（核对已借数量）", agent)
+
     def test_first_review_exposes_same_version_and_local_source(self):
         result = self.build()
         self.assertEqual(result.returncode, 0, result.stderr)

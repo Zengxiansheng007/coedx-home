@@ -269,18 +269,24 @@ def _build_batch(text, interpretation, prd, input_kind):
     case['semantic_version'] = _digest(case)
     case['data_version'] = batch['data_version']
     if draft.get('initial_variants'):
+        from priority_history import query_priorities
+        history = query_priorities(draft['initial_variants'], draft)
+        if history:
+            batch['initial_history'] = history
         from review_segments import bind_segments
         assessments = {}
         data = {item['id']: item for item in batch['data']}
         for variant in draft['initial_variants']:
-            if variant.get('priority') not in ('P1', 'P2') or not variant.get('priority_basis') or variant.get('initial_variants'):
-                raise ValueError('Initial variants require a separately sourced P1/P2 and priority basis')
+            if variant.get('priority') not in ('P1', 'P2', 'P3') or not variant.get('priority_basis') or variant.get('initial_variants'):
+                raise ValueError('Initial variants require a separately sourced P1/P2/P3 and priority basis')
             variant_batch = _build_batch(text, variant, prd, input_kind)['batch']
             child = variant_batch['cases'][0]
             child.update(priority=variant['priority'], priority_basis=variant['priority_basis'])
             child['semantic_version'] = _digest({k: v for k, v in child.items() if k not in ('semantic_version', 'data_version')})
             batch['cases'].append(child)
             batch['selection'].append(dict(case_id=child['id'], reason='首次混合交稿'))
+            if child['id'] in history:
+                batch['selection'][-1]['priority'] = child['priority']
             batch['questions'].extend(variant_batch['questions'])
             for item in variant_batch['data']:
                 if item['id'] in data and item != data[item['id']]:

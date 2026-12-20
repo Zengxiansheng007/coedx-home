@@ -1,2 +1,5 @@
 PyYAML==6.0.3
 markdown-it-py==4.2.0
+# Import the UI-Test evidence readers in the authoring checks.
+jsonschema==4.26.0
+rfc8785==0.1.4

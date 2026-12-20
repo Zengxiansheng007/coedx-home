@@ -2,6 +2,10 @@
 
 ## Latest Changes
 
+- 2026-12-13 [CR-20261213-001 · 补齐人工稿 v0.2 的历史依据与入口说明](entries/2026/2026-12/CR-20261213-001-point-trace-format.md) · validated
+
+- [CR-20261212-242 范围核定、按结果评审和证据回查](entries/2026/2026-12/CR-20261212-242-scope-evidence.md) · applied
+
 | Date | Change ID | Summary | Status |
 | --- | --- | --- | --- |
 | 2026-12-06 | [CR-20261206-229](entries/2026/2026-12/CR-20261206-229-point-format.md) | 人工稿 v0.2 的逐结果出稿、双轴评审和选区回查 | validated |

@@ -113,6 +113,11 @@ def prepare(request_file):
         rule["path"] = [line(item, "path") for item in raw["path"]]
         if raw.get("unknown"):
             rule["unknown"] = line(raw["unknown"], "unknown")
+        if "relations" in raw:
+            if not isinstance(raw["relations"], list):
+                raise ValueError("relations 需要列出关联动作、目标模块和关系")
+            rule["relations"] = [{key: line(item[key], key) for key in ("action", "module", "relation")}
+                                 for item in raw["relations"]]
         for key in NOTES:
             items = raw.get(key, [])
             if not isinstance(items, list):
@@ -178,6 +183,8 @@ def views(packet):
                       f'- 规则 {rule["id"]} · {rule["condition"]} → {rule["expected"]}'])
         if "unknown" in rule:
             agent.append("- 待确认：" + rule["unknown"])
+        for related in rule.get("relations", []):
+            agent.append(f'- 关联 {related["action"]} → {related["module"]}（{related["relation"]}）')
         for source in rule["sources"]:
             agent.append(f'- 依据 [{source["locator"]}](<{Path(source["path"]).as_uri()}>) · SHA-256 `{source["sha256"]}`')
         for index, outcome in enumerate(rule.get("outcomes", []), 1):
@@ -272,12 +279,14 @@ def selection(directory, version, ids):
         raise ValueError("需要选择本版内不重复的完整分支或缺失项")
     selected_rules = [key for key in ids if key in rules]
     result = {"version": version, "format_version": packet.get("format_version", "历史送审格式"),
-              "scope": ids, "points": len(selected_rules), "branches": []}
+              "owner": packet["owner"], "scope": ids, "points": len(selected_rules), "branches": []}
     if packet.get("format_version") == "v0.2":
         result["missing"] = [m for m in missing if m["id"] in ids or m["anchor"] in ids]
     for key in selected_rules:
         rule = rules[key]
         branch = {"id": key, "path": rule["path"], "condition": rule["condition"]}
+        if "relations" in rule:
+            branch["relations"] = rule["relations"]
         result["branches"].append(branch)
         if "outcomes" not in rule:
             branch["original_expected"] = rule["expected"]

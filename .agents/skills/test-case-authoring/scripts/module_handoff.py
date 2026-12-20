@@ -210,6 +210,8 @@ def write_artifacts(result, output, *, source_catalog=None, review_ids=None, rea
                 from urllib.parse import quote
                 candidate_ref = quote(Path(os.path.relpath(candidate_path, target.parent)).as_posix(), safe='/')
             binding = '候选来源：[' + case['id'] + '](' + candidate_ref + '#/cases/' + str(position) + ')；内容版本（content_version）：' + str(original.get('content_version', '未指定'))  # Bind the displayed section to its complete original candidate position.
+            if case.get('priority') in ('P2', 'P3'):
+                binding += '；等级：' + case['priority']
             lines = [binding, '版本映射：语义 ' + str(case.get('semantic_version', '未指定')) + '；数据 ' + str(case.get('data_version', '未指定')), *lines]  # Retain per-case semantic and data versions beside the source.
             section = begin + '\n## ' + heading + '\n' + '\n'.join('- ' + line for line in lines) + '\n' + end
             content = re.sub(pattern, lambda _: section, content, flags=re.S) if begin in content else content.rstrip() + '\n\n' + section + '\n'

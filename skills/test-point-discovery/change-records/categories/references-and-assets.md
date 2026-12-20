@@ -12,6 +12,7 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-12 | CR-20261212-242 | references/task-scope.md、references/evidence-intake.md、references/p1-return.md、references/review-transfer.md | changed | 范围核定、按结果评审和证据回查 | applied |
 | 2026-12-02 | CR-20261202-220 | 预规划与模块写作路线 | fixed | 现行入口与专业成果的一次确认 | validated |
 | 2026-12-02 | [CR-20261202-219](../entries/2026/2026-12/CR-20261202-219-legacy-resumption.md) | 旧阶段恢复 | fixed | 对照全部旧阶段，按实际产物和答复定位同一范围的停点。 | validated |
 | 2026-12-02 | CR-20261202-216 | 出稿、反馈、回流及模块收尾 | changed | 按同版待评资料直接评审，局部恢复后新版重审 | validated |
@@ -319,3 +320,13 @@ CR004/005当前validated只登记上述原冻结的独立技术结论，整体�
 ### CR-20261207-240 - 历史试点登记
 
 登记受限原版的位置标识和回查过的实施规格。逐项关系及两个技能入口由回归检查覆盖。[变更详情](../entries/2026/2026-12/CR-20261207-240-historic-pilot.md)。
+
+### CR-20261212-242 - 范围核定、按结果评审和证据回查
+
+- Section changed: references/task-scope.md、references/evidence-intake.md、references/p1-return.md、references/review-transfer.md
+- Before: 范围、历史版本和补探依据容易混用。
+- After: 按四种请求核定选区，保留原句和历史缺口。按分支和独立结果核大纲，核对临时评审稿及选定变更。
+- Why: 让当前范围及实际结果可核对。
+- Impact: 既有证据按来源版本解释。
+- Validation: 隔离四模式与大纲回流已验证，业务决定用模拟材料。
+- Detail record: [CR-20261212-242](../entries/2026/2026-12/CR-20261212-242-scope-evidence.md)

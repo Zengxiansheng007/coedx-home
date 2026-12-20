@@ -4,6 +4,7 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 | --- | --- | --- | --- | --- | --- |
+| 2026-12-12 | CR-20261212-246 | 关联接口与回交 | changed | 用例独立分遍评审、分级与执行回流 | applied |
 | 2026-11-19 | CR-20261119-145 | 原生回传 | changed | 基于版本的文件定位和问答记录恢复 | applied |
 
 [变更详情](../entries/2026/2026-11/CR-20261119-145-native-feedback.md)
@@ -327,3 +328,13 @@ Track source semantics and technical handoff changes in this category.
 ### CR-20261207-234 - 需求索引
 
 技能入口、来源版本、确认交接与可复现的回归见[变更详情](../entries/2026/2026-12/CR-20261207-234-requirements-index.md)。
+
+### CR-20261212-246 - 用例独立分遍评审、分级与执行回流
+
+- Section changed: 关联接口与回交
+- Before: 先看评审答案会掩盖用例本身的执行信息缺口。
+- After: 先封存执行者读稿，再交业务材料。分别标明业务覆盖、可执行性和实跑。按四种请求、原件与完整大纲管理修订和启动。
+- Why: 让当前范围及实际结果可核对。
+- Impact: 既有证据按来源版本解释。
+- Validation: 独立首遍及第二遍回报已匹配，实跑与稳定性不继承书面结论。
+- Detail record: [CR-20261212-246](../entries/2026/2026-12/CR-20261212-246-executor-review.md)
