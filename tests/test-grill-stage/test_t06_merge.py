@@ -127,6 +127,30 @@ class SimulatedReplies(unittest.TestCase):
         self.assertEqual(path.read_text(encoding='utf8').count('变更见另一个阶段'), 1)
         self.assertEqual(len(merge(a())['review']['questions'][0]['history']), 1)
 
+    def test_postpone_transitive_recheck_in_both_chat_and_markdown(self):
+        from reply_merge import merge
+        topics = self.topics()
+        topics.append(dict(topics[-1], id='角标', prompt='角标何时显示？', requires=['摘要']))
+        turn = merge(guided.start(self.locate(), topics), bulk='全部采用')
+        turn = guided.answer(turn, '摘要', 'A')
+        turn = guided.answer(turn, '角标', 'B')
+        self.assertTrue(turn['review']['complete'])
+        path = Path(turn['path'])
+        before = path.read_text(encoding='utf8').count('角标何时显示？')
+        turn = merge(turn, [dict(id='标题', raw='B', source='对话', correct=True)])
+        self.capture(turn, '改标题，摘要需复核，角标尚无前提')
+        self.assertEqual(turn['shown'], ['摘要'])
+        self.assertNotIn('角标何时显示？', turn['dialogue'])
+        self.assertEqual(path.read_text(encoding='utf8').count('角标何时显示？'), before)
+        turn = guided.answer(guided.resume(self.locate()), '摘要', 'B')
+        self.capture(turn, '核对摘要后再问角标')
+        self.assertEqual(turn['shown'], ['角标'])
+        self.assertIn('角标何时显示？', turn['dialogue'])
+        again = guided.resume(self.locate())
+        self.assertEqual(path.read_text(encoding='utf8').count('角标何时显示？'), before + 1)
+        self.assertEqual(again['revision'], turn['revision'])
+        self.assertTrue(guided.answer(again, '角标', 'A')['review']['complete'])
+
     def test_corrected_premise_reopens_only_answered_dependents(self):
         from reply_merge import merge
         turn = merge(guided.start(self.locate(), self.topics()), bulk='全部采用')

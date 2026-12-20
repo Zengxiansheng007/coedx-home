@@ -117,9 +117,7 @@ def _reopen_dependents(questions, requires, premise):
         q = questions.get(key)
         if q and q.get('decisions'):
             q['decisions'].clear()
-            q['active_recommendation'] = q['recommendation']
-            q['recheck'] = f'前提「{premise}」已变更，原答复保留，需重新核对。'
-            q['body'] += '\n\n**原题追问**　' + guided.render(q)
+            q['waiting_for_recheck'] = f'前提「{premise}」已变更，原答复保留，需重新核对。'
 
 
 def _check(location, current, shown):
@@ -171,6 +169,15 @@ def merge(location, replies=(), *, bulk=''):
         _record(questions[key], item)
         if previous and previous != questions[key]['decisions']:
             _reopen_dependents(questions, requires, key)
+    # Invalidate the whole chain, but record a follow-up only once its
+    # prerequisites allow the same question to be shown in this turn.
+    if entries:
+        for key in guided.audit(current)['pending']:
+            q = questions.get(key)
+            if q and q.get('waiting_for_recheck'):
+                q['recheck'] = q.pop('waiting_for_recheck')
+                q['active_recommendation'] = q['recommendation']
+                q['body'] += '\n\n**原题追问**　' + guided.render(q)
     result = guided.resume(save(current) if entries else current, _checked=True)
     if 'approved' in location:
         result['approved'] = location['approved']
