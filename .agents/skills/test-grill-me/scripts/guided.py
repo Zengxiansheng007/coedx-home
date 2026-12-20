@@ -134,10 +134,18 @@ def resume(location, *, _checked=False):
     questions = _local(location, 'questions')
     topics = _local(location, 'topics')
     new = [dict(topics[k], body=render(topics[k]), active_recommendation=topics[k]['recommendation']) for k in audit(location)['pending'] if k not in questions]
-    return _present(ask(location, new) if new else location)
+    if new:
+        location = ask(location, new)
+    if location['record'].get('changes'):
+        from stage_records import locate
+        refreshed = locate(location['root'], [location['candidate']])
+        if refreshed.get('revision') != location['revision']:
+            raise ValueError('变更记录已更新，请重新接续')
+        location = dict(location, intro=refreshed['dialogue'])
+    return _present(location)
 
 
-def start(location, topics):
+def start(location, topics, *, _changed=False):
     if location['status'] != 'ready':
         return location
     updated = deepcopy(location)
@@ -168,7 +176,7 @@ def start(location, topics):
                 raise ValueError('原编号已占用')
             updated['record'].setdefault('topics', []).append(item)
     audit(updated)
-    return resume(save(updated) if updated != location else location)
+    return resume(save(updated) if _changed or updated != location else location)
 
 
 def answer(location, qid, raw, **kwargs):

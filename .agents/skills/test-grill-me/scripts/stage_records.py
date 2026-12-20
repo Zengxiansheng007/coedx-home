@@ -61,6 +61,9 @@ def _render(record, *, edited=None):
         text.append(event["message"])
     for row in record.get("point_coverage", []):
         text.append(f"临时覆盖 · {row['scope']} · {row['version']} · {row['item']}")
+    if record.get("changes") or record.get("change_refs"):
+        from impact import summary
+        text.append(summary(record))
     return "\n\n".join(text) + "\n"
 
 
@@ -131,6 +134,10 @@ def locate(root, candidates, request=None, pending=""):
     dialogue = (f"当前为{c.get('title', c['task'])}的{label}，范围为{c['scope']}。"
                 f"请求与{basis}（{c['version']}）相符，从{c['resume']}接续。"
                 f"[阶段问答](<{path.as_posix()}>)")
+    if record.get("changes") or record.get("change_refs"):
+        from impact import summary
+        if message := summary(record, c):
+            dialogue += "\n\n" + message
     return dict(status="ready", path=path.as_posix(), candidate=c, record=record,
                 root=root.as_posix(), materials=materials, pending=pending,
                 revision=revision, dialogue=dialogue)
