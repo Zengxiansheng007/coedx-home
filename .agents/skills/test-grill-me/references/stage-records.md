@@ -22,3 +22,12 @@ task 用既有任务身份，title 为展示名。source 和可选的 draft 分�
 ready 时从 record 读取原题和手填答复，按 scope、version、原题身份核对适用范围。实际提问时使用 ask(here, questions)，每题带稳定 id 和用于展示的 body。补答、追问及其他更新留在原题，使用 save(here) 保存。两种操作均用返回值替换 here，先回读再在对话展示 dialogue 和本轮问题。首次记录前无需创建文件。只有“我的答复”留给使用者填写，其他区域有变更先核实。问答旁的同名 JSON 供程序核对版本及恢复，不能由用户手工同步。
 
 同一任务的测试点阶段 1 与阶段 2 各从第 1 题开始。回到阶段 1 时沿原路径和编号补答。阶段 3 的创建和编辑各占一节，跨节连续编号。上游问题按任务、所属 Skill、阶段、范围、版本及原题引用。已有混合问答先按旧入口读取并核对，保留原件，不能把历史未答当作新建空白任务。
+
+## 手动接续与独立复核
+
+在本包 scripts 中使用 manual_entry.enter(workspace, candidates, intent, request, pending)。先根据用户目标和实际资料核对候选。intent 由 Skill 判断，不能要求用户提供内部参数。来源、报告或引用链接只提供依据，不能代替工作目标。按以下模拟公告顺序区分。
+
+1. “继续核对本轮 P0 报告能否支持扩写”用 p0-report，接回用例阶段 4 的原批次。读取返回的 case 中的冲突及恢复位置，继续通过 qa_record.advance_record 登记。没有该阶段时返回用例入口核对上游并建档。定位未授予扩写权。
+2. “单独复核 P1/P2 现场证据”用 execution-review，候选为 owner=MANUAL、stage=1，source 绑定可读报告。用 topics 传入本轮主题，核对 dialogue 后按 guided.answer 回答。引用上游结论时保留出处。复核意见只进入《执行结果复核》，不修改原报告、执行判定或准入结果。
+3. “梳理 APP 接收规则”用 business-rules，进入测试点阶段 1，由 point_stages.enter 处理 topics。即使已复核 9 题，空白的业务澄清仍从第 1 题开始。
+4. “回到刚才的 P0 核对”用 continue 和已明确的用例阶段 4 请求，回到第 1 步的路径。一般编写接续使用 continue 和原父阶段，不能自动切到独立复核。多个可选工作先核对归属；只有状态 ready 才消费答复。
