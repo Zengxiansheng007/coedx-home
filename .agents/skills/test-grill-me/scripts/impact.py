@@ -33,7 +33,9 @@ def _old_answer(old, key):
             if latest["decision"] == "formal" and not latest.get("conflict"):
                 return q["number"], latest["interpretation"]
     elif q and key in guided.audit(old)["formal"]:
-        return q["number"], "，".join(f"{p}为{d['value']}" for p, d in q["decisions"].items())
+        values = q["decisions"]
+        return q["number"], "，".join(d["value"] if p == "结论" else f"{p}为{d['value']}"
+                                    for p, d in values.items())
     raise ValueError("请先定位原题及正式决定")
 
 
@@ -45,7 +47,7 @@ def change(location, *, old, old_id, raw, replaces, effects):
     if not raw.strip() or not replaces.strip() or not effects:
         raise ValueError("请明确新决定、替代范围和直接影响")
     basis = (f"[原决定 · {_label(old)} · 第 {number} 题](<{old['path']}>)为{answer}。"
-             f"本轮原话「{raw}」。仅替代{replaces}。")
+             f"本轮原话「{raw}」。替代范围为{replaces}。")
     updated = deepcopy(location)
     record = updated["record"]
     local = dict(scope=c["scope"], version=c["version"])

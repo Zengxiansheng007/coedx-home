@@ -26,9 +26,12 @@ def topic(key, field, requires=()):
 
 class Impact(unittest.TestCase):
     def setUp(self):
-        folder = tempfile.TemporaryDirectory(dir=Path.cwd())
-        self.addCleanup(folder.cleanup)
-        self.root = Path(folder.name)
+        if os.getenv("T09_CAPTURE") and self._testMethodName == "test_change":
+            self.root = Path(tempfile.mkdtemp(dir=os.environ["T09_CAPTURE"], prefix="模拟公告-"))
+        else:
+            folder = tempfile.TemporaryDirectory(dir=Path.cwd())
+            self.addCleanup(folder.cleanup)
+            self.root = Path(folder.name)
         (self.root / "资料.md").write_text("模拟公告", encoding="utf8")
         self.base = dict(task="公告", owner=stages.POINT, stage=3, scope="后台", version="v1",
                          source="资料.md", resume="编辑规则", draft="测试点.md")
@@ -63,9 +66,9 @@ class Impact(unittest.TestCase):
         effects = [dict(target=self.old, state="已同步", excerpt="编辑后显示首次发布时间"),
                    dict(target=case, state="需另行修订", excerpt="编辑预期为最新时间")]
         for item in [topic("sort", "列表排序"), topic("date", "日期筛选"), topic("zone", "跨时区筛选", ["date"])]:
-            effects.append(dict(target=case, state="待裁决", excerpt=item["prompt"][:4], topic=item))
+            effects.append(dict(target=case, state="待裁决", excerpt=item["prompt"].split("也")[0], topic=item))
         result = impact.change(current, old=self.old, old_id="edit",
-                               raw="编辑后保留首次发布时间", replaces="仅后台编辑", effects=effects)
+                               raw="编辑后保留首次发布时间", replaces="后台编辑", effects=effects)
         self.assertEqual(set(result["shown"]), {"sort", "date"})
         for text in ("编辑后刷新发布时间", "编辑后保留首次发布时间", "仅后台编辑", "已同步",
                      "需另行修订", "列表排序也采用", "日期筛选也采用", "等待前提", "用例.json"):
