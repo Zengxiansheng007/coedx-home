@@ -68,10 +68,67 @@ def _write(path, data):
     path.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(dir=path.parent, delete=False) as tmp:
         tmp.write(data)
+        tmp.flush()
+        os.fsync(tmp.fileno())
     try:
         os.replace(tmp.name, path)
     finally:
         Path(tmp.name).unlink(missing_ok=True)
+
+
+def _digest(data):
+    return sha256(data).hexdigest() if data is not None else None
+
+
+def _encode(value):
+    return json.dumps(value, ensure_ascii=False, indent=2).encode()
+
+
+def _bytes(path):
+    try:
+        return path.read_bytes()
+    except FileNotFoundError:
+        return None
+
+
+def _revision(raw, state):
+    return None if raw is None and state is None else _digest(_encode([_digest(raw), _digest(state)]))
+
+
+def _journal(path):
+    return path.with_suffix(".pending")
+
+
+def _recover(path, root):
+    marker = _journal(path)
+    raw = _bytes(marker)
+    if raw is None:
+        return ""
+    packet = json.loads(raw)
+    digest = packet.pop("digest")
+    if _digest(_encode(packet)) != digest or packet["path"] != path.as_posix():
+        raise ValueError(f"恢复材料不一致，保留双方，请核对 {marker}")
+    c = packet["candidate"]
+    if _path(root, c) != path or _materials(root, c) != packet["materials"]:
+        raise ValueError(f"请补回{c['scope']} {c['version']}的原依据或准确稿，从{c['resume']}恢复")
+    files = (path, path.with_suffix(".json"))
+    targets = [value.encode() for value in packet["after"]]
+    current = [_bytes(f) for f in files]
+    for f, data, expected, target in zip(files, current, packet["before"], targets, strict=True):
+        if data != target and _digest(data) != expected:
+            raise ValueError(f"{f} 已变化，保留双方，决定未决。核对{marker}及原话后再接续")
+    for f, data, target in zip(files, current, targets):
+        if data != target:
+            if _bytes(f) != data:
+                raise ValueError(f"{f} 在恢复时变化，请核对双方")
+            _write(f, target)
+    if [f.read_bytes() for f in files] != targets or _materials(root, c) != packet["materials"]:
+        raise ValueError("回读不一致，保留原话待核实")
+    checked, _ = _read(path, c)
+    if _render(checked).encode() != targets[0]:
+        raise ValueError("人工问答与程序记录不一致")
+    marker.unlink()
+    return f"已核实{c['scope']} {c['version']}的正文、程序记录和来源。{packet['summary']}已保存。"
 
 
 def _read(path, c):
@@ -82,12 +139,15 @@ def _read(path, c):
     raw = path.read_bytes()
     state = meta.read_bytes()
     record = json.loads(state)
+    binding = record.pop("record_digest", None)
+    if binding is not None and binding != _digest(_encode(record)):
+        raise ValueError(f"程序状态变更，保留原答复，决定未决。请核对 {meta}")
     if any(c[k] != record[k] for k in ("task", "stage", "owner")):
         raise ValueError("原记录与当前归属不符")
     edited = raw.decode("utf-8-sig").replace("\r\n", "\n")
     if edited != _render(record) and edited != _render(record, edited=edited):
         raise ValueError("先核对原问答变更")
-    return record, sha256(raw + state).hexdigest()
+    return record, _revision(raw, state)
 
 
 def _materials(root, c):
@@ -120,20 +180,21 @@ def locate(root, candidates, request=None, pending=""):
     path = _path(root, c)
     try:
         materials = _materials(root, c)
+        restored = _recover(path, root)
         record, revision = _read(path, c)
         for q in record["questions"]:
             if q["scope"] == c["scope"] and q["version"] == c["version"] and q.get("materials", materials) != materials:
                 raise ValueError(f"第 {q['number']} 题的来源或稿件发生变化，请核对后另定适用版本")
-    except (OSError, ValueError, KeyError) as error:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
         return dict(status="blocked", pending=pending, path=path.as_posix(),
-                    dialogue=f"暂停{c['scope']}的{label}。请从{c['resume']}核对资料或记录。{error}")
+                    dialogue=f"暂停{c['scope']}的{label}。暂不可核实。请从{c['resume']}核对资料或记录 {path}。{error}")
     basis = "、".join(str(c[k]) for k in materials)
     dialogue = (f"当前为{c.get('title', c['task'])}的{label}，范围为{c['scope']}。"
                 f"请求与{basis}（{c['version']}）相符，从{c['resume']}接续。"
                 f"[阶段问答](<{path.as_posix()}>)")
     return dict(status="ready", path=path.as_posix(), candidate=c, record=record,
                 root=root.as_posix(), materials=materials, pending=pending,
-                revision=revision, dialogue=dialogue)
+                revision=revision, dialogue=dialogue + restored)
 
 
 def save(location):
@@ -147,8 +208,29 @@ def save(location):
     if revision != location["revision"]:
         raise ValueError("问答已变化，请重新接续")
     record = location["record"]
-    _write(path, _render(record).encode())
-    _write(path.with_suffix(".json"), json.dumps(record, ensure_ascii=False, indent=2).encode())
+    files = (path, path.with_suffix(".json"))
+    previous = [_bytes(f) for f in files]
+    if _revision(*previous) != revision:
+        raise ValueError("问答已变化，请重新接续")
+    original = json.loads(previous[1]) if previous[1] else {"questions": []}
+    changed = [f"第{q['number']}题「{q['reply']}」" for q in record["questions"]
+               if q["reply"] and q not in original["questions"]]
+    summary = "、".join(changed) or "本轮记录"
+    marker = _journal(path)
+    packet = dict(candidate=c, materials=location["materials"], path=path.as_posix(),
+                  before=list(map(_digest, previous)), summary=summary,
+                  after=[_render(record), _encode(dict(record, record_digest=_digest(_encode(record)))).decode()])
+    packet["digest"] = _digest(_encode(packet))
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with marker.open("xb") as stream:
+            stream.write(_encode(packet))
+            stream.flush()
+            os.fsync(stream.fileno())
+        _recover(path, location["root"])
+    except OSError as error:
+        raise OSError(f"已核实{c['scope']} {c['version']}的保存前记录和来源。待保存或待回读核实"
+                      f"{summary}。请从{c['resume']}核对 {path} 和 {marker}。{error}") from error
     checked, revision = _read(path, c)
     if checked != record:
         raise ValueError("回读不一致")
