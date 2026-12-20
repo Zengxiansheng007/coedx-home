@@ -58,7 +58,7 @@ def render(question):
             f'\n\n**推荐答案**　{_verification(question)}'
             '\n\n**理由与取舍**　避免预设业务规则，但相关预期需要等待。'
             f'\n\n**假设例子**　可答“{pending}后续问产品”，独立部分继续。'
-            f'\n\n**依据**　{question["basis"]}，原题仍有未决条件。')
+            f'\n\n**依据**　{question["basis"].rstrip("。，")}，原题仍有未决条件。')
     options = '，'.join(f'{k} {v}' for k, v in question['options'].items())
     return (f"{question['prompt']}\n\n选项 {options}，也可自定义。"
             f"\n\n**推荐答案**　{question['recommendation']}"
@@ -109,8 +109,8 @@ def audit(location, required=(), dependencies=None):
 def _present(location):
     base = location.get('intro', location['dialogue'])
     report = audit(location)
-    shown = list(report['pending'])
     questions = _local(location, 'questions')
+    shown = sorted(report['pending'], key=lambda key: questions[key]['number'])
     messages = [base]
     for key in shown:
         q = questions[key]

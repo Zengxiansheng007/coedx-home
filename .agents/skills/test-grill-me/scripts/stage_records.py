@@ -34,8 +34,13 @@ def _render(record, *, edited=None):
     """Only reply slots are editable. Reject structural edits before any save."""
 
     text = [f"# {record['title']} · {_stage(record)}"]
-    for scope in dict.fromkeys(q["scope"] for q in record["questions"]):
+    sections = record["questions"] + record.get("case_sessions", [])
+    for scope in dict.fromkeys(q["scope"] for q in sections):
         text.append(f"## {scope}")
+        for session in record.get("case_sessions", []):
+            if session["scope"] == scope:
+                text.append(f"**{session['version']}** · 依据 {session['source']}")
+                text.extend(session['notes'])
         for q in record["questions"]:
             if q["scope"] == scope:
                 header = f"### 第 {q['number']} 题 · {q['version']}"
