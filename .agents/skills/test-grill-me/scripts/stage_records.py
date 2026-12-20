@@ -30,6 +30,13 @@ def _path(root, c):
     return Path(root).resolve() / "docs/interviews" / task / f"{c['owner']}-{c['stage']}.md"
 
 
+def question_label(q):
+    label = f"第 {q['number']} 题"
+    if q.get("legacy") and any(part not in q.get("decisions", {}) for part in q.get("parts", ["结论"])):
+        label += f"（原第 {q['legacy']['number']} 题）"
+    return label
+
+
 def _render(record, *, edited=None):
     """Only reply slots are editable. Reject structural edits before any save."""
 
@@ -43,7 +50,7 @@ def _render(record, *, edited=None):
                 text.extend(session['notes'])
         for q in record["questions"]:
             if q["scope"] == scope:
-                header = f"### 第 {q['number']} 题 · {q['version']}"
+                header = f"### {question_label(q)} · {q['version']}"
                 text.extend([header, q["body"], "**我的答复**"])
                 if edited is not None:
                     prefix = "\n\n".join(text)

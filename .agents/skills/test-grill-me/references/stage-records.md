@@ -29,6 +29,19 @@ ready 时从 record 读取原题和手填答复，按 scope、version、原题�
 
 例如模拟公告第 1 题手填“次日展示”、第 2 题聊天选 B，写入后回读中断。先告知两项已收到，尚待核实，给出原记录链接。补回原资料后，测试点用 point_stages.enter 接回，用例用 reply_merge.merge 接回 locate 返回的记录，核对两项各保存一次，只询问剩余问题。
 
+## 接回历史混合问答
+
+先保留原件。按原任务、当前稿件、来源、版本、当时实际展示的问题和停点判断适用范围。逐轮查明后续答复、补问和明确替代的范围。旧文件写着“未回复”时也要查后续材料。只整理本次所需的阶段。没有当时快照的演练标明模拟。
+
+在下方手动入口使用 `manual_entry.enter(workspace, candidates, intent, legacy=rows)`，测试点各阶段用 continue，整体澄清也可用 business-rules，独立复核用 execution-review。候选须有 draft 与停点 stop（file 和从 1 起算的 line，该行能核对 resume 原文）。由 Skill 根据已核实的历史组织 rows，使用者无需填写参数。每行提供下列内容。
+
+- file、line、number 对应旧 Markdown 中含“第 N 题”或“QN”和原问题的一行。topic 沿用 guided 的完整主题，保留原问题 prompt、当时的选项、建议和稳定身份。先核实跨文件的原题对应关系，不能按行序猜测。
+- answers 按已核实的先后列各次真实答复，未答留空列表。每项包含 file、line、raw，原话必须能在该行独立定位。按原题局部答复传 parts，只有明确替代的部分才传 correct=True。无法准确取证的部分暂停核对，其他独立范围照常接续。换快照时补充新证据后用同一入口重入。
+
+模拟公告中，执行复核原第 49～55 题分别从另一份复核记录的第 1～7 题查证，追加的第 8、9 题也在复核范围。恢复 APP 时只接回业务澄清。空白阶段从旧第 10 题起，接回第 14 题的两次答复和其余已答题。若当前等待第 22 题，对话和文件显示“第 13 题（原第 22 题）”。
+
+按原号补答用 `legacy_questions.reply([turn], 22, "A", system="old")`，明确新号用 current。没有说明编号体系时省略 system。传入所有可能的阶段、任务、版本和范围，可用已明确的原题 prompt 缩小范围。多解时保持原话 pending，展示候选，只追问所指。手填使用原题的“我的答复”。处理后标题只显示新号，程序记录保留旧号、原题出处和历次答复来源，按题目可双向核对。
+
 ## 手动接续与独立复核
 
 在本包 scripts 中使用 manual_entry.enter(workspace, candidates, intent, request, pending)。先根据用户目标和实际资料核对候选。intent 由 Skill 判断，不能要求用户提供内部参数。来源、报告或引用链接只提供依据，不能代替工作目标。按以下模拟公告顺序区分。
