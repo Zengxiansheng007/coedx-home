@@ -44,6 +44,12 @@ def expansion():
 
 
 class ExtensionTests(unittest.TestCase):
+    def test_declared_grade_must_include_actual_candidates(self):
+        args = expansion()
+        args[3]['manual_start']['actual_reply'] = '启动 P2 扩写'
+        with self.assertRaisesRegex(ValueError, 'manual-start'):
+            build_extension(*args, mode='simulation')
+
     def test_explicit_incremental_layout_survives_the_extension_entry(self):
         arguments = list(expansion())
         arguments[-1]['review_layout'] = 'incremental-v1'

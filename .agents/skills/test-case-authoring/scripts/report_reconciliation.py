@@ -4,7 +4,7 @@ import hashlib  # Bind observations to actually read bytes.
 import json  # Only parse data, never execute supplied sources.
 from pathlib import Path  # Resolve exact authorized files, including symlinks.
 from authoring import _credential_guard  # Existing privacy boundary.
-from p0_evidence import check_extension, explicit_start
+from p0_evidence import check_extension
 
 
 def reconcile_reports(catalog, baseline, report_paths, request, *, authorized_paths, mode='production', selected_paths=None):  # Public read-only intake.
@@ -85,8 +85,6 @@ def reconcile_stage(location, catalog, baseline, report_paths, request, *, autho
         raise ValueError('请返回 P0 报告核对与漏项裁决')
     # The separate selected-P1 route cannot narrow this whole-round check.
     whole = {k: v for k, v in request.items() if k != 'p1_dependencies'}
-    if not explicit_start(whole.get('manual_start', {}).get('actual_reply', '')):
-        whole.pop('manual_start', None)
     result = reconcile_reports(catalog, baseline, report_paths, whole,
                                authorized_paths=authorized_paths, mode=mode, selected_paths=selected_paths)
     checked = result['check']

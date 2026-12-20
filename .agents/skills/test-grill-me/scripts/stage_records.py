@@ -218,7 +218,7 @@ def save(location):
     c = location["candidate"]
     if path != _path(location["root"], c) or _materials(location["root"], c) != location["materials"]:
         raise ValueError("原资料或阶段已变化，请先核对")
-    _, revision = _read(path, c)
+    visible, revision = _read(path, c)
     if revision != location["revision"]:
         raise ValueError("问答已变化，请重新接续")
     record = location["record"]
@@ -227,13 +227,21 @@ def save(location):
     if _revision(*previous) != revision:
         raise ValueError("问答已变化，请重新接续")
     original = json.loads(previous[1]) if previous[1] else {"questions": []}
-    changed = [f"第{q['number']}题「{q['reply']}」" for q in record["questions"]
+    # The Markdown view includes every batch's unprocessed handwritten replies.
+    # A metadata or different-batch save must leave those edits pending for merge.
+    snapshot = deepcopy(record)
+    seen = {q["number"]: q for q in visible["questions"]}
+    stored = {q["number"]: q for q in original["questions"]}
+    for q in snapshot["questions"]:
+        if q == seen.get(q["number"]):
+            q["reply"] = stored[q["number"]]["reply"]
+    changed = [f"第{q['number']}题「{q['reply']}」" for q in snapshot["questions"]
                if q["reply"] and q not in original["questions"]]
     summary = "、".join(changed) or "本轮记录"
     marker = _journal(path)
     packet = dict(candidate=c, materials=location["materials"], path=path.as_posix(),
                   before=list(map(_digest, previous)), summary=summary,
-                  after=[_render(record), _encode(dict(record, record_digest=_digest(_encode(record)))).decode()])
+                  after=[_render(record), _encode(dict(snapshot, record_digest=_digest(_encode(snapshot)))).decode()])
     packet["digest"] = _digest(_encode(packet))
     try:
         path.parent.mkdir(parents=True, exist_ok=True)

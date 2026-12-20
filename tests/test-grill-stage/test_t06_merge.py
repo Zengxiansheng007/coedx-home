@@ -96,6 +96,79 @@ class SimulatedReplies(unittest.TestCase):
         with self.assertRaises(ValueError):
             merge(turn, [dict(id='作者', raw='A')])
 
+    def test_handfill_survives_another_batch_and_reference_save(self):
+        import qa_record as qa
+        from test_clarification import fixture
+        from reply_merge import merge
+        batch, questions = fixture()
+        questions = [dict(q, evidence=['模拟 §1'], boundary='本批次', example_kind='hypothetical')
+                     for q in questions]
+        first = self.locate(stages.CASE, 2)['candidate']
+        a = lambda: stages.locate(self.root, [first])
+        b = lambda: stages.locate(self.root, [dict(first, scope='另一个批次')])
+        qa.start_record(a(), '模拟公告', batch, questions)
+        current = a()
+        path = Path(current['path'])
+        self.fill(current, '模拟公告次日展示')
+        qa.start_record(b(), '模拟公告', batch, questions)
+        merge(b(), [dict(id='Q1', raw='立即展示', source='对话')])
+        other = a()
+        other['record']['change_refs'] = [dict(scope='发布', version='初稿', text='变更见另一个阶段')]
+        stages.save(other)
+        state = json.loads(path.with_suffix('.json').read_bytes())
+        self.assertEqual(state['case_sessions'][0], current['record']['case_sessions'][0])
+        self.assertEqual(state['questions'][0]['reply'], '')
+        self.assertIn('模拟公告次日展示', path.read_text(encoding='utf8'))
+        turn = merge(a())
+        self.capture(turn, '切回首批次自动接回手填')
+        self.assertEqual(turn['shown'], ['Q2'])
+        self.assertEqual(qa.read_record(a())['questions'][0]['history'][0]['source_ref'], '手填')
+        self.assertEqual(qa.read_record(b())['questions'][0]['history'][0]['actual_reply'], '立即展示')
+        self.assertEqual(path.read_text(encoding='utf8').count('变更见另一个阶段'), 1)
+        self.assertEqual(len(merge(a())['review']['questions'][0]['history']), 1)
+
+    def test_corrected_premise_reopens_only_answered_dependents(self):
+        from reply_merge import merge
+        turn = merge(guided.start(self.locate(), self.topics()), bulk='全部采用')
+        turn = guided.answer(turn, '摘要', 'A')
+        self.assertTrue(turn['review']['complete'])
+        turn = merge(turn, [dict(id='标题', raw='B', source='对话', correct=True)])
+        self.capture(turn, '改为延时展示，重新核对摘要')
+        self.assertEqual(turn['review']['formal'], ['标题', '作者', '正文'])
+        self.assertFalse(turn['review']['complete'])
+        self.assertEqual(turn['shown'], ['摘要'])
+        self.assertIn('标题', turn['dialogue'])
+        self.assertIn('摘要', turn['dialogue'])
+        turn = guided.resume(self.locate())
+        self.assertEqual(turn['shown'], ['摘要'])
+        self.assertEqual(turn['record']['questions'][-1]['reply'], 'A')
+        turn = guided.answer(turn, '摘要', 'B')
+        self.assertTrue(turn['review']['complete'])
+        self.assertEqual([h['raw'] for h in turn['record']['questions'][-1]['history']], ['A', 'B'])
+        self.assertEqual(turn['record']['questions'][-1]['decisions']['结论']['value'], '延时显示')
+
+    def test_uncertain_replies_keep_case_rules_unconfirmed(self):
+        import qa_record as qa
+        from test_clarification import fixture
+        from reply_merge import merge
+        for words, decision in [('待确认', 'deferred'), ('待产品确认', 'deferred'), ('不确定', 'unknown')]:
+            with self.subTest(words=words):
+                enter = lambda: self.locate(stages.CASE, 2, version=words)
+                batch, questions = fixture()
+                questions = [dict(q, evidence=['模拟 §1'], boundary='本批次', example_kind='hypothetical')
+                             for q in questions]
+                qa.start_record(enter(), '模拟公告', batch, questions)
+                turn = merge(enter())
+                path = Path(turn['path'])
+                head, marker, tail = path.read_text(encoding='utf8').rpartition('**我的答复**')
+                path.write_text(head + marker + '\n\n' + words + tail, encoding='utf8')
+                turn = merge(turn, [dict(id='Q1', raw=words, source='对话')])
+                self.capture(turn, '对话和手填' + words)
+                rows = qa.read_record(enter())['questions'][:2]
+                self.assertEqual([q['history'][-1]['decision'] for q in rows], [decision, decision])
+                self.assertEqual([q['history'][-1]['source_ref'] for q in rows], ['对话', '手填'])
+                self.assertNotIn('FOLLOW', turn['shown'])
+
     def test_case_session_handfill_round_and_conflict(self):
         import qa_record as qa
         from test_clarification import fixture

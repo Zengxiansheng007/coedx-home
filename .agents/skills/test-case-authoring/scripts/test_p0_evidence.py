@@ -44,6 +44,24 @@ def fixture():
 
 
 class P0EvidenceTests(unittest.TestCase):
+    def test_only_an_explicit_writing_request_starts_extension(self):
+        full, baseline, reports, request = fixture()
+        for words, allowed in [('不要启动 P1/P2', False), ('开始复核 P1/P2 报告', False),
+                               ('开始讨论 P1/P2 规则', False), ('启动 P1/P2 扩写，不合并、不执行', True),
+                               ('开始 P1/P2 扩写，暂停', False), ('请开始编写', False),
+                               ('请开始编写本轮 P1/P2 用例', True), ('启动 P1/P2 扩写后复核', False), ('启动 P1/P2 执行', False)]:
+            with self.subTest(words=words):
+                request['manual_start']['actual_reply'] = words
+                result = check_extension(full, baseline, reports, request, mode='simulation')
+                self.assertEqual(result['can_extend'], allowed)
+                self.assertEqual('manual_start_required' in result['blockers'], not allowed)
+
+    def test_manual_priority_cannot_be_added_to_a_narrower_reply(self):
+        full, baseline, reports, request = fixture()
+        request['manual_start'].update(actual_reply='请启动 P1 扩写', priorities={'LOW': 'P1', 'HIGH': 'P2'})
+        result = check_extension(full, baseline, reports, request, mode='simulation')
+        self.assertIn('manual_start_required', result['blockers'])
+
     def test_matching_full_scope_and_manual_request_allow_only_simulated_extension(self):
         full, baseline, reports, request = fixture()
         before = copy.deepcopy((full, baseline, reports, request))
