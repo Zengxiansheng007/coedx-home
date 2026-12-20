@@ -101,6 +101,41 @@ class StageCases(unittest.TestCase):
         evidence.write_text('{}', encoding='utf-8')
         self.assertTrue(qa.resume_record(target)['conflicts'])
 
+    def test_review_version_and_close(self):
+        first = self.locate('创建', 2)
+        qa.start_record(first, '模拟公告', self.batch, self.questions)
+        qa.advance_record(first, 'respond', [dict(question_id=q['id'], decision='formal',
+            actual_reply='模拟确认' + q['id'], source_ref='模拟用户', interpretation='仅本批次')
+            for q in self.questions])
+        case_id = self.batch['cases'][0]['id']
+        branch = dict(id='B1', topic='保存', source='模拟需求', dependencies=[], status='resolved',
+                      basis='模拟确认', next_step='单独评审', case_ids=[case_id])
+        qa.advance_record(first, 'record_coverage', dict(scope=dict(batch_cases=[case_id], direct_dependencies=[],
+            p0_scope_ref='模拟P0'), sources=[dict(ref='模拟需求', finding='本批次保存')],
+            history_basis='模拟已答', branches=[branch], conclusion='已覆盖'))
+        state = qa.advance_record(first, 'summarize')
+        state = qa.advance_record(first, 'apply_summary', dict(summary_id=state['summary']['id'],
+                                  confirmed=True, actual_reply='模拟确认并继续'))
+        self.assertEqual(state['batch']['cases'][0]['review_status'], 'pending')
+        draft = self.root / '更新稿.json'
+        draft.write_text(json.dumps(state['batch']), encoding='utf-8')
+        sources = [dict(path=self.root / '创建.md')]
+        qa.checkpoint_record(first, 'p0', draft, sources, '模拟等评审')
+        review = stages.locate(self.root, [dict(first['candidate'], stage=3, draft=draft.name)])
+        qa.enter_stage(review, first)
+        with self.assertRaises(ValueError):
+            qa.advance_record(review, 'review', dict(approved=True, content_version='旧版本',
+                              actual_reply='模拟旧稿确认', case_ids=[case_id]))
+        approval = dict(approved=True, content_version=state['batch']['content_version'],
+                        actual_reply='模拟同版确认', case_ids=[case_id])
+        final = qa.advance_record(review, 'review', approval)
+        self.assertEqual(final['batch']['cases'][0]['review_status'], 'approved')
+        saved = self.root / '评审稿.json'
+        saved.write_text(json.dumps(final['batch']), encoding='utf-8')
+        closed = qa.close_record_scope(review, saved, [case_id], ['B1'])
+        self.assertEqual(closed['batch'], final['batch'])
+        self.assertIn('模拟同版确认', Path(review['path']).read_text(encoding='utf-8'))
+
     def test_manual_and_drift(self):
         loc = self.locate('创建', 2)
         qa.start_record(loc, '模拟公告', self.batch, self.questions)

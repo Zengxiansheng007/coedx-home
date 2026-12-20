@@ -50,6 +50,8 @@ def _verification(question):
 
 def render(question):
     """A follow-up can never silently reuse a recommendation for an answered aspect."""
+    if question.get('conflict'):
+        return question['conflict'] + '。请明确采用哪项及替代范围。'
     pending = '、'.join(remaining(question))
     if question.get('history'):
         unknown = question['history'][-1]['disposition'] == '待处置'
@@ -111,17 +113,22 @@ def _present(location):
     report = audit(location)
     questions = _local(location, 'questions')
     shown = sorted(report['pending'], key=lambda key: questions[key]['number'])
+    conflicts = [key for key in shown if questions[key].get('conflict')]
+    shown = conflicts or shown
     messages = [base]
     for key in shown:
         q = questions[key]
         messages.append(f"第 {q['number']} 题　{render(q)}")
-    return dict(location, intro=base, dialogue='\n\n'.join(messages), shown=shown, review=report)
+    return dict(location, intro=base, dialogue='\n\n'.join(messages), shown=shown, review=report, conflicts=conflicts)
 
 
-def resume(location):
+def resume(location, *, _checked=False):
     """Use a fresh locate result after re-entry. Never display before a checked save."""
     if location['status'] != 'ready':
         return location
+    if not _checked and any(q.get('reply') and not q.get('case_question') for q in _local(location, 'questions').values()):
+        from reply_merge import merge
+        return merge(location)
     questions = _local(location, 'questions')
     topics = _local(location, 'topics')
     new = [dict(topics[k], body=render(topics[k]), active_recommendation=topics[k]['recommendation']) for k in audit(location)['pending'] if k not in questions]
