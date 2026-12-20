@@ -48,6 +48,9 @@ class P0EvidenceTests(unittest.TestCase):
         full, baseline, reports, request = fixture()
         for words, allowed in [('不要启动 P1/P2', False), ('开始复核 P1/P2 报告', False),
                                ('开始讨论 P1/P2 规则', False), ('启动 P1/P2 扩写，不合并、不执行', True),
+                               ('开始前先聊聊 P1/P2 扩写', False), ('开始评估 P1/P2 扩写', False),
+                               ('启动 P1/P2 扩写，先不执行', True), ('开始编写前先评估 P1/P2', False),
+                               ('启动 P1/P2 扩写，先不扩写', False),
                                ('开始 P1/P2 扩写，暂停', False), ('请开始编写', False),
                                ('请开始编写本轮 P1/P2 用例', True), ('启动 P1/P2 扩写后复核', False), ('启动 P1/P2 执行', False)]:
             with self.subTest(words=words):

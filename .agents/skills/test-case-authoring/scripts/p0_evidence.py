@@ -55,12 +55,12 @@ def approve_result_scope(catalog, round_id, case_ids, actual_reply):
     return approve_p0_scope(catalog, round_id, case_ids, actual_reply, _result_scope=True)
 
 
-def explicit_start(text, *, priorities=(), candidates=()):
+def explicit_start(text, *, priorities=(), candidates=(), modules=()):
     """Require a positive writing instruction. Scope and dependencies remain separate checks."""
     words = re.sub(r'[\s。！.!：:【】\[\]]', '', text).lower()
     words = re.sub(r'^(?:模拟(?:用户|答复)?|simulated)', '', words)
     # Independent limits on later actions do not negate a writing instruction.
-    words = re.sub(r'(?:[，,、；;](?:暂不|不|勿)(?:合并|执行|发布))+$', '', words)
+    words = re.sub(r'(?:[，,、；;](?:先不|暂不|不|勿)(?:合并|执行|发布))+$', '', words)
     if re.search(r'不|未|别|勿|禁止|取消|撤回|暂停|延后|暂缓|停止|是否|吗|？|\?|never|not|cancel'
                  r'|讨论|梳理|分析|规则|方案|复核|核对|评审|审核|执行|复跑|合并|发布|报告|review|execute|run|merge|publish', words):
         return False
@@ -70,12 +70,16 @@ def explicit_start(text, *, priorities=(), candidates=()):
     if not required <= levels <= allowed or (not levels and '扩写' not in words):
         return False
     words = re.sub(r'^(?:请|确认|同意|授权|现在|立即|正式|可以|并|please)+', '', words)
-    grades = r'p[123](?:[/、和及与,，]?p[123])*'
+    # Allow an exact module shared by the approved scope, never arbitrary intervening prose.
+    names = '|'.join(sorted(re.escape(name.lower()) for name in modules if name))
+    scope = r'(?:本轮|本批次|当前)?' + (rf'(?:{names})?' if names else '')
+    grades = rf'{scope}p[123](?:[/、和及与,，]?p[123])*'
     action = r'(?:启动|开始|进入|start|begin)'
     write = r'(?:扩写|编写|撰写|writing|write|expand)'
+    cases = r'(?:功能|测试)?(?:用例)?'
     return bool(re.fullmatch(
-        rf'{action}{grades}|{action}?{write}(?:[^，,；;]*{grades})?(?:功能|测试)?(?:用例)?'
-        rf'|{action}[^，,；;]*{grades}(?:功能|测试)?(?:用例)?{write}(?:阶段)?', words))
+        rf'{action}{grades}|{action}?{write}(?:{grades})?{cases}'
+        rf'|{action}{grades}{cases}{write}(?:阶段)?', words))
 
 
 def check_extension(catalog, baseline, reports, request, *, mode='production', _result_scope=False, candidate_priorities=()):
@@ -178,8 +182,9 @@ def check_extension(catalog, baseline, reports, request, *, mode='production', _
     required = set(candidate_priorities)
     if dependencies is not None:
         required.add('P1')
+    modules = set.intersection(*(set(row['module_path']) for row in rows)) if rows else set()
     if (manual.get('baseline_id') != baseline['id']
-            or not explicit_start(manual.get('actual_reply', ''), candidates=required,
+            or not explicit_start(manual.get('actual_reply', ''), candidates=required, modules=modules,
                                   priorities=manual.get('priorities', {}).values())):
         blockers.append('manual_start_required')
     if not rows or any(r['execution_status'] != 'passed' for r in rows):
