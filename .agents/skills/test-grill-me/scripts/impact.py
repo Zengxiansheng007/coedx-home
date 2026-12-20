@@ -118,4 +118,3 @@ def summary(record, candidate=None):
             lines.append(f"- {status} · {row['text']}")
     lines.extend(f"{r['scope']} · {r['version']} · {r['text']}" for r in record.get("change_refs", []) if matches(r))
     return "\n".join(lines)
-

@@ -111,4 +111,3 @@ class Impact(unittest.TestCase):
                               raw="改为首次时间", replaces="后台", effects=effects)
             self.assertFalse(Path(current["path"]).exists())
             self.assertEqual(self.loc(self.base)["revision"], self.old["revision"])
-
