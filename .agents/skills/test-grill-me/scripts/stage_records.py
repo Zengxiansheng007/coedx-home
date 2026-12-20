@@ -52,6 +52,10 @@ def _render(record, *, edited=None):
                 else:
                     text.append(q["reply"])
                 text.append("---")
+    for event in record.get("point_events", []):
+        text.append(event["message"])
+    for row in record.get("point_coverage", []):
+        text.append(f"临时覆盖 · {row['scope']} · {row['version']} · {row['item']}")
     return "\n\n".join(text) + "\n"
 
 
