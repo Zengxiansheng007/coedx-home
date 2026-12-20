@@ -89,8 +89,8 @@ class SimulatedReplies(unittest.TestCase):
         turn = guided.start(self.locate(), topics)
         old = dict(turn, shown=['标题'])
         turn = merge(old, bulk='全部采用')
-        self.assertEqual(turn['review']['product'], ['标题'])
-        self.assertEqual(turn['shown'], ['作者', '正文'])
+        self.assertEqual(turn['review']['product'], [])
+        self.assertEqual(turn['shown'], ['标题', '作者', '正文'])
         with self.assertRaises(ValueError):
             merge(old, bulk='全部采用')
         with self.assertRaises(ValueError):
@@ -103,7 +103,8 @@ class SimulatedReplies(unittest.TestCase):
         batch, questions = fixture()
         questions.insert(2, dict(questions[0], id='Q3', field='正文'))
         questions = [dict(q, reason='公告何时显示？', evidence=['模拟 §1'], boundary='本批次',
-            example_kind='hypothetical', options=['立即显示', '延时显示'], recommendation='发布后显示')
+            example_kind='hypothetical', rationale='公告条款仅说明发布后展示',
+            example='草稿不展示', options=['立即显示', '延时显示'], recommendation='发布后显示')
                      for q in questions]
         enter = lambda: self.locate(stages.CASE, 2)
         qa.start_record(enter(), '模拟公告', batch, questions)
@@ -127,3 +128,95 @@ class SimulatedReplies(unittest.TestCase):
         self.assertEqual([h['actual_reply'] for h in history], ['次日展示', 'A', 'B'])
         self.assertEqual(history[-1]['replaces'], ['Q1'])
 
+    def test_point_entry_preserves_handfill_and_rejects_old_display(self):
+        sys.path.insert(0, str(SKILLS.parents[1] / 'skills/test-point-discovery/scripts'))
+        import point_stages
+        from reply_merge import merge
+        topics = self.topics()
+        c = self.locate()['candidate']
+        turn = point_stages.enter(self.root, [c], topics=topics)
+        self.fill(turn, '选B')
+        turn = point_stages.enter(self.root, [c])
+        self.assertEqual(turn['record']['questions'][0]['decisions']['结论']['value'], '延时显示')
+        self.capture(turn, '手填选B，另开对话')
+        newer = dict(c, version='修订稿')
+        topics[1]['recommendation'] = '次日显示'
+        point_stages.enter(self.root, [newer], topics=topics)
+        with self.assertRaises(ValueError):
+            merge(turn, bulk='采用剩余')
+        fresh = point_stages.enter(self.root, [newer])
+        fresh = merge(fresh, [dict(id='标题', raw='B', source='对话')], bulk='全部采用')
+        self.assertEqual(fresh['shown'], ['摘要'])
+        self.capture(fresh, '修订稿重新展示后采用')
+
+    def test_unresolved_choice_is_not_authority(self):
+        from reply_merge import merge
+        turn = guided.start(self.locate(), self.topics())
+        turn = merge(turn, [dict(id='标题', raw='不知道', source='对话')])
+        turn = merge(turn, [dict(id='标题', raw='B', source='对话')])
+        self.assertEqual(turn['review']['product'], ['标题'])
+        self.assertNotIn('标题', turn['review']['formal'])
+
+    def test_explicit_correct_cannot_adopt_unshown_followup(self):
+        from reply_merge import merge
+        turn = guided.start(self.locate(), self.topics())
+        self.fill(turn, '选B')
+        turn = merge(turn, [dict(id='标题', raw='A', source='对话')])
+        self.assertEqual(turn['conflicts'], ['标题'])
+        with self.assertRaises(ValueError):
+            merge(turn, bulk='全部采用')
+        with self.assertRaises(ValueError):
+            guided.answer(turn, '标题', 'A')
+
+    def test_premise_change_excludes_old_dependent_recommendation(self):
+        from reply_merge import merge
+        turn = guided.start(self.locate(), self.topics())
+        turn = guided.answer(turn, '标题', 'A')
+        turn = merge(turn, [dict(id='标题', raw='B', source='聊天', correct=True)], bulk='采用剩余')
+        self.assertEqual(turn['shown'], ['摘要'])
+        self.assertEqual(turn['review']['formal'], ['标题', '作者', '正文'])
+        self.capture(turn, '修正前提并采用其他建议，摘要需重新核对')
+
+    def test_case_same_turn_conflict_and_verify(self):
+        import qa_record as qa
+        from test_clarification import fixture
+        from reply_merge import merge
+        batch, questions = fixture()
+        questions = [dict(q, reason='公告何时显示？', evidence=['模拟 §1'], boundary='本批次',
+            example_kind='hypothetical', rationale='公告条款仅说明发布后展示',
+            example='草稿不展示', options=['立即显示', '延时显示'], recommendation='发布后显示')
+                     for q in questions]
+        questions[1]['recommendation'] = '先向产品核实作者规则'
+        enter = lambda: self.locate(stages.CASE, 2)
+        qa.start_record(enter(), '模拟公告', batch, questions)
+        turn = merge(enter())
+        self.assertIn('第 1 题', turn['dialogue'])
+        self.fill(turn, '采用')
+        turn = merge(turn, [dict(id='Q1', raw='B', source='对话')], bulk='采用剩余')
+        self.capture(turn, '手填采用，聊天选B，采用剩余核实办法')
+        self.assertEqual(turn['conflicts'], ['Q1'])
+        qs = qa.resume_record(enter())['state']['questions']
+        self.assertEqual([r['raw'] for r in qs[0]['history'][-1]['alternatives']], ['采用', 'B'])
+        self.assertEqual(qs[1]['history'][-1]['decision'], 'unknown')
+        turn = merge(turn, [dict(id='Q1', raw='A', source='聊天', correct=True)])
+        self.assertEqual(turn['shown'], ['Q2'])
+        self.capture(turn, '明确改口 A')
+    def test_previous_display_reused_across_conversations_before_new_presentation(self):
+        sys.path.insert(0, str(SKILLS.parents[1] / 'skills/test-point-discovery/scripts'))
+        import point_stages
+        from reply_merge import merge
+        original = point_stages.enter(self.root, [self.locate()['candidate']], topics=self.topics())
+        self.capture(original, '模拟第1轮实际展示前三题')
+        receipt = self.root / '模拟原轮展示回执.json'
+        receipt.write_text(json.dumps(original, ensure_ascii=False), encoding='utf8')
+        self.fill(original, '次日显示')
+        del original
+        with self.assertRaises(ValueError):
+            merge(self.locate(), bulk='全部采用')
+        turn = merge(json.loads(receipt.read_text(encoding='utf8')),
+                     [dict(id='作者', raw='B', source='新对话')], bulk='采用剩余')
+        self.capture(turn, '新对话直接回复第2题 B 并采用剩余，未再次展示')
+        self.assertEqual(turn['shown'], ['摘要'])
+        self.assertEqual(turn['record']['questions'][-1]['reply'], '')
+        self.assertEqual([q['decisions']['结论']['value'] for q in turn['record']['questions'][:3]],
+                         ['次日显示', '延时显示', '发布后显示'])
