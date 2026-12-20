@@ -47,8 +47,10 @@
 |---|---|---|---|
 | 首轮分阶段回归 | 隔离合成公告与故障注入 | 36 项阶段测试和 7 项引导测试通过 | 8a3ed3f，tests/test_stage_interviews.py、tests/test_stage_records.py、tests/test_guided.py |
 | 首轮程序回归 | python -B tools/checks.py 及根目录 unittest | 公共检查 12 项及根目录 74 项通过 | 8a3ed3f，仍有独立评审发现的问题，见详细变更 |
-| 评审后回归 | 三入口独立装载、授权与手填反例 | 阶段 40 项与引导 7 项通过，扩写范围另行复验 | tests/test-grill-stage/ 及用例包内 test_p0_evidence.py |
+| 评审后回归 | 三入口独立装载、授权与手填反例 | 465d9f6 阶段 40 项、引导 7 项、用例包 295 项、根目录 78 项及公共检查 12 项通过 | tests/test-grill-stage/ 及用例包内 test_p0_evidence.py |
 | 结构与记录 | validate_create_skill.py --require-change-records | 首轮三包均无发现 | 8a3ed3f，最终提交的复验结果单列在隔离验收记录 |
+
+复查后限制扩写启动表述，并在上游答复生效后才向对话和文件追加下级追问。聚焦回归中，授权 6 项及答复合并 14 项通过。最终集成结果与独立复审单列。
 
 ## Safety And Privacy
 

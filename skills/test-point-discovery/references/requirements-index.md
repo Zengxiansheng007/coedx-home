@@ -2,7 +2,7 @@
 
 本页由同目录 JSON 生成，随技能版本交付。需求确认与交付证据分别列示。
 
-技能包版本（内容 SHA-256）　`1147d75f5c89dafb7adce62c1d6a344ee70315b8bc2581073adaf0618f8a57cc`
+技能包版本（内容 SHA-256）　`8e47334db6a6b7322e3f0f6905bf526f72a2cdb55bc8cf60653557befde7c1ec`
 
 [公开源码入口](https://github.com/Zengxiansheng007/coedx-home/tree/main/skills/test-point-discovery)（主分支入口，内容可能随后更新）。
 
