@@ -69,9 +69,17 @@ class StageCases(unittest.TestCase):
         report = self.locate('创建', 4)
         qa.enter_stage(report, source)
         qa.advance_record(report, 'record_note', dict(actual_reply='模拟选择本轮完整报告', source_ref='模拟用户'))
+        from report_reconciliation import reconcile_stage
+        args = expansion()
+        paths = []
+        for i, entry in enumerate(args[2]):
+            path = self.root / f'P0-{i}.json'
+            path.write_text(json.dumps(entry), encoding='utf-8')
+            paths.append(path)
+        checked = reconcile_stage(report, args[0], args[1], paths, args[3], authorized_paths=paths, mode='simulation')
+        self.assertTrue(checked['check']['can_extend'])
         extension = self.locate('创建', 5)
         qa.enter_stage(extension, report)
-        args = expansion()
         batch = build_extension(*args, mode='simulation')['batch']
         questions = [dict(q, id='EXT' + str(i), depends_on=[], options=['P1', 'P2'],
                           recommendation='P1', rationale='模拟风险', example='模拟公告',
@@ -79,7 +87,7 @@ class StageCases(unittest.TestCase):
                           evidence=['模拟扩写设计'], boundary='仅当前扩写', example_kind='hypothetical')
                      for i, q in enumerate(batch['questions'])]
         envelope = dict(zip(('catalog', 'baseline', 'reports', 'entry_request', 'design'), args))
-        payload = dict(mode='simulation', questions=questions, source_ref='模拟扩写')
+        payload = dict(mode='simulation', questions=questions, source_ref=report['path'])
         before = Path(extension['path']).read_bytes()
         with self.assertRaises(ValueError):
             qa.advance_record(extension, 'start_extension', dict(payload, envelope=dict(envelope, reports=[])))

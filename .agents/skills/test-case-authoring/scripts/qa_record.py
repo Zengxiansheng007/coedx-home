@@ -381,6 +381,9 @@ def advance_record(path, action, payload=None, *, _expected_record=None, _expect
         payload['qa_ref'] = str(path) + '#' + prefix + 'tca-record-' + str(len(events) + 1)  # 只添加原话位置，不修改确认或权限。
     _credential_guard(payload)  # Protect actual replies and confirmation metadata.
     if action == 'start_extension':  # Keep new candidate and old questions in one task source.
+        if location is not None:
+            from report_reconciliation import verify_admission
+            verify_admission(events, session.get('upstream'), payload)
         updated = _extension_stage(state, payload)  # Reuse the production P0 gate and existing extension builder.
     elif action == 'record_context':  # Save report facts or complete questions without inventing a user reply.
         if not payload.get('display') or not payload.get('basis'):  # Context must cite its actual source or explicit gap.
