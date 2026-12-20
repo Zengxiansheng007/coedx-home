@@ -3,6 +3,7 @@ import argparse
 import copy
 import hashlib
 import json
+import re
 from pathlib import Path
 import sys
 
@@ -52,6 +53,17 @@ def approve_p0_scope(catalog, round_id, case_ids, actual_reply, *, _result_scope
 def approve_result_scope(catalog, round_id, case_ids, actual_reply):
     """Freeze P0/P1/P2 report applicability; grants no execution or stage transition."""
     return approve_p0_scope(catalog, round_id, case_ids, actual_reply, _result_scope=True)
+
+
+def explicit_start(text):
+    """Conservative cue for staged writing. The caller still checks actual intent and scope."""
+    words = re.sub(r'[\s，。！、,.!：:【】\[\]]', '', text).lower()
+    words = re.sub(r'^(?:模拟(?:用户|答复)?|simulated)', '', words)
+    if re.search(r'不|未|先别|勿|禁止|取消|撤回|暂停|延后|暂缓|停止|是否|吗|？|\?|never|not|cancel', words):
+        return False
+    return bool(re.match(r'^(?:请|确认|同意|授权|现在|立即|正式|可以|并|please)*'
+                         r'(?:启动|开始|进入|扩写|编写|start|begin|write|expand)', words)
+                and re.search(r'p[123](?!\d)|扩写', words))
 
 
 def check_extension(catalog, baseline, reports, request, *, mode='production', _result_scope=False):
@@ -151,7 +163,12 @@ def check_extension(catalog, baseline, reports, request, *, mode='production', _
     manual = request.get('manual_start', {})
     if dependencies is not None and manual.get('p1_dependencies') != dependencies:
         blockers.append('manual_start_for_selected_p1_required')
-    if manual.get('baseline_id') != baseline['id'] or not manual.get('actual_reply', '').strip():
+    # The caller must establish intent in context. A generic confirmation alone
+    # cannot authorize a new writing phase, even if copied into manual_start.
+    words = re.sub(r'[\s，。！？、,.!：:【】\[\]]', '', manual.get('actual_reply', ''))
+    words = re.sub(r'^(?:模拟(?:用户|答复)?|SIMULATED)', '', words)
+    if (manual.get('baseline_id') != baseline['id'] or not words
+            or words in {'确认', '继续', '确认继续', '确认并继续', '同意并继续', '通过', '通过并继续'}):
         blockers.append('manual_start_required')
     if not rows or any(r['execution_status'] != 'passed' for r in rows):
         blockers.append('direct_p0_not_passed' if dependencies is not None else 'whole_p0_not_passed')

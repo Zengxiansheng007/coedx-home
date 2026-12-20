@@ -118,6 +118,11 @@ def publish(current, session, event, state):
         if action in ('record_note', 'record_context', 'record_coverage', 'start_feedback'):
             if not (action == 'record_context' and 'recovery' in payload):
                 session['notes'].append(event['display'].split('\n' + state['chat'])[0] if action == 'start_feedback' and state['chat'] else event['display'])
+        elif action == 'record_actions':
+            for request in payload:
+                label = '合并' if request['kind'] == 'merge_instruction' else '执行'
+                scope = '、'.join(request['case_ids'])
+                session['notes'].append(f"{label}请求（仅记录）　{scope}　{request['content_version']}\n\n原话：{request['actual_reply']}")
         elif isinstance(payload, dict) and payload.get('actual_reply'):
             anchor = '<a id="' + event['record_anchor'] + '"></a>' if event.get('record_anchor') else ''
             session['notes'].append(anchor + '本轮意见：' + payload['actual_reply'])
