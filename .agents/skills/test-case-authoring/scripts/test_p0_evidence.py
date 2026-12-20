@@ -59,6 +59,21 @@ class P0EvidenceTests(unittest.TestCase):
                 self.assertEqual(result['can_extend'], allowed)
                 self.assertEqual('manual_start_required' in result['blockers'], not allowed)
 
+    def test_only_exact_shared_module_can_name_the_whole_extension_scope(self):
+        for name in ('公告管理', 'APP 通知', '消息.公告', '公告【管理】'):
+            full, _, reports, request = fixture()
+            for label, report in zip(('创建', '编辑'), reports):
+                case = next(c for c in full['cases'] if c['id'] == report['case_id'])
+                path = [*case['module_path'][:-2], name, label]
+                case['module_path'] = report['module_path'] = path
+            baseline = approve_p0_scope(full, 'synthetic-round', ['EDIT', 'LINK'], 'SIMULATED: both P0')
+            for mentioned in (name, '创建', '编辑', '消息X公告', 'APP通知', '消息公告'):
+                with self.subTest(name=name, mentioned=mentioned):
+                    request['manual_start'].update(baseline_id=baseline['id'],
+                        actual_reply=f'启动{mentioned} P1/P2 扩写，先不执行')
+                    entry = check_extension(full, baseline, reports, request, mode='simulation')
+                    self.assertEqual(entry['can_extend'], name == mentioned)
+
     def test_manual_priority_cannot_be_added_to_a_narrower_reply(self):
         full, baseline, reports, request = fixture()
         request['manual_start'].update(actual_reply='请启动 P1 扩写', priorities={'LOW': 'P1', 'HIGH': 'P2'})

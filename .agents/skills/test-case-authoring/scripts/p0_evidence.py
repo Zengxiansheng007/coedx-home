@@ -57,7 +57,10 @@ def approve_result_scope(catalog, round_id, case_ids, actual_reply):
 
 def explicit_start(text, *, priorities=(), candidates=(), modules=()):
     """Require a positive writing instruction. Scope and dependencies remain separate checks."""
-    words = re.sub(r'[\s。！.!：:【】\[\]]', '', text).lower()
+    def compact(value):
+        return re.sub(r'[\s。！.!：:【】\[\]]', '', value).lower()
+
+    words = compact(text)
     words = re.sub(r'^(?:模拟(?:用户|答复)?|simulated)', '', words)
     # Independent limits on later actions do not negate a writing instruction.
     words = re.sub(r'(?:[，,、；;](?:先不|暂不|不|勿)(?:合并|执行|发布))+$', '', words)
@@ -71,7 +74,9 @@ def explicit_start(text, *, priorities=(), candidates=(), modules=()):
         return False
     words = re.sub(r'^(?:请|确认|同意|授权|现在|立即|正式|可以|并|please)+', '', words)
     # Allow an exact module shared by the approved scope, never arbitrary intervening prose.
-    names = '|'.join(sorted(re.escape(name.lower()) for name in modules if name))
+    # Check the literal name before compacting it, so APP通知 cannot grant APP 通知.
+    exact = {compact(name) for name in modules if name and name.lower() in text.lower()}
+    names = '|'.join(sorted(re.escape(name) for name in exact if name))
     scope = r'(?:本轮|本批次|当前)?' + (rf'(?:{names})?' if names else '')
     grades = rf'{scope}p[123](?:[/、和及与,，]?p[123])*'
     action = r'(?:启动|开始|进入|start|begin)'
