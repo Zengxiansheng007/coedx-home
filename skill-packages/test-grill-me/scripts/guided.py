@@ -3,6 +3,12 @@ from copy import deepcopy
 from stage_records import ask, save, question_label
 
 
+BULK = frozenset({'全部采用', '采用剩余'})
+ADOPT = BULK | {'采用'}
+UNKNOWN = frozenset({'不知道', '不清楚', '不确定'})
+AWAIT_PRODUCT = frozenset({'待确认', '待产品确认', '后续问产品'})
+
+
 def remaining(question):
     return [p for p in question.get('parts', ['结论']) if p not in question.get('decisions', {})]
 
@@ -12,11 +18,11 @@ def apply_reply(question, raw, *, parts=None, disposition='正式', source='对�
     """Record only the explicit aspects of an attributed answer."""
     pending = remaining(question)
     words = raw.strip().rstrip('。')
-    if not words or not source.strip() or words == '未回复' or (not parts and words in ('采用', '采用剩余')):
+    if not words or not source.strip() or words == '未回复' or (not parts and words in ADOPT):
         raise ValueError('请提供真实答复及来源')
-    if words in ('不知道', '不清楚', '不确定'):
+    if words in UNKNOWN:
         disposition = '待处置'
-    elif words in ('待确认', '后续问产品', '待产品确认'):
+    elif words in AWAIT_PRODUCT:
         disposition = '待产品确认'
     elif words == '搁置':
         disposition = '搁置'
@@ -53,7 +59,7 @@ def render(question):
     if question.get('conflict'):
         return question['conflict'] + '。请明确采用哪项及替代范围。'
     pending = '、'.join(remaining(question))
-    if question.get('history'):
+    if question.get('history') and not question.get('recheck'):
         unknown = question['history'][-1]['disposition'] == '待处置'
         return (f'{pending}如何处置？' if unknown else f'请补充{pending}。') + (
             '\n\n选项 A 补充规则，B 后续问产品，也可自定义。'
@@ -62,7 +68,8 @@ def render(question):
             f'\n\n**假设例子**　可答“{pending}后续问产品”，独立部分继续。'
             f'\n\n**依据**　{question["basis"].rstrip("。，")}，原题仍有未决条件。')
     options = '，'.join(f'{k} {v}' for k, v in question['options'].items())
-    return (f"{question['prompt']}\n\n选项 {options}，也可自定义。"
+    reason = question.get('recheck', '')
+    return (f"{reason}{question['prompt']}\n\n选项 {options}，也可自定义。"
             f"\n\n**推荐答案**　{question['recommendation']}"
             f"\n\n**理由**　{question['reason']}\n\n**取舍**　{question['tradeoff']}"
             f"\n\n**假设例子**　{question['example']}\n\n**依据**　{question['basis']}")

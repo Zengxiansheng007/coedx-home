@@ -44,6 +44,8 @@ ready 时从 record 读取原题和手填答复，按 scope、version、原题�
 
 ## 手动接续与独立复核
 
+由宿主按名称解析本包和本次接续需要的父 Skill，在独立进程中将解析出的 scripts 目录置于模块搜索路径首部，再导入 manual_entry。测试点接续需 test-point-discovery，用例接续需 test-case-authoring。独立执行复核只需本包。若缺少所需入口，报告缺口并保留原任务，不能从相邻目录猜测版本。
+
 在本包 scripts 中使用 manual_entry.enter(workspace, candidates, intent, request, pending)。先根据用户目标和实际资料核对候选。intent 由 Skill 判断，不能要求用户提供内部参数。来源、报告或引用链接只提供依据，不能代替工作目标。按以下模拟公告顺序区分。
 
 1. “继续核对本轮 P0 报告能否支持扩写”用 p0-report，接回用例阶段 4 的原批次。读取返回的 case 中的冲突及恢复位置，继续通过 qa_record.advance_record 登记。没有该阶段时返回用例入口核对上游并建档。定位未授予扩写权。

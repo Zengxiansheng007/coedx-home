@@ -15,7 +15,7 @@ def _words(item):
 
 def _choice(item, options, recommendation):
     words = _words(item)
-    if words in ('采用', '全部采用', '采用剩余'):
+    if words in guided.ADOPT:
         return recommendation
     match = re.fullmatch(r'(?:选择?|选项)?\s*([A-Za-z])', words)
     if match:
@@ -39,18 +39,22 @@ def _handwritten(current, questions):
     return result
 
 
+def _affected(keys, requires):
+    affected = set(keys)
+    while True:
+        additional = {key for key, needs in requires.items() if affected.intersection(needs)} - affected
+        if not additional:
+            return affected
+        affected.update(additional)
+
+
 def _inputs(hand, replies, bulk, shown, requires):
     # A changed premise makes the old presentation of its descendants inapplicable.
     entries = [*hand, *replies]
     if bulk:
-        if bulk not in ('采用剩余', '全部采用'):
+        if bulk not in guided.BULK:
             raise ValueError('请明确本轮采用范围')
-        explicit = {e['id'] for e in entries}
-        while True:
-            affected = explicit | {key for key, needs in requires.items() if explicit.intersection(needs)}
-            if affected == explicit:
-                break
-            explicit = affected
+        explicit = _affected((e['id'] for e in entries), requires)
         entries.extend(dict(id=key, raw=bulk, source='对话') for key in shown if key not in explicit)
     return entries
 
@@ -67,14 +71,14 @@ def _choice_data(item, q):
         raise ValueError('请明确是否替代原答复')
     if correction or not pending:
         pending = list(item.get('parts') or q.get('parts', ['结论']))
-    followup = bool(previous and guided.remaining(q) and not correction)
+    followup = bool(previous and guided.remaining(q) and not correction and not q.get('recheck'))
     recommendation = q.get('active_recommendation') or q['recommendation']
     options = {'B': '后续问产品'} if followup else q['options']
     value = _choice(item, options, recommendation)
     if not value or (followup and _words(item) == 'A'):
         raise ValueError('请核对原题所示选项并补充具体规则')
     kwargs = {k: item[k] for k in ('parts', 'disposition', 'purpose', 'product_check') if k in item}
-    if _words(item) in ('采用', '全部采用', '采用剩余'):
+    if _words(item) in guided.ADOPT:
         kwargs['parts'] = dict.fromkeys(pending, value)
         if q.get('verify') or followup or _verification(value):
             kwargs['disposition'] = '待处置'
@@ -82,7 +86,7 @@ def _choice_data(item, q):
         kwargs.setdefault('parts', {pending[0]: value})
     if value in options.values() and _verification(value):
         kwargs['disposition'] = '待处置'
-    if value in ('后续问产品', '待产品确认'):
+    if value in guided.AWAIT_PRODUCT:
         kwargs['disposition'] = '待产品确认'
     if value.startswith('搁置'):
         kwargs['disposition'] = '搁置'
@@ -101,10 +105,21 @@ def _record(q, item):
     if correction:
         q.pop('conflict', None)
         q['body'] += '\n\n明确改口，仅替代' + '、'.join(kwargs.get('parts', {}))
+    q.pop('recheck', None)
     guided.apply_reply(q, item['raw'], source=item['source'], **kwargs)
     q['history'][-1].update(scope=q['scope'], version=q['version'], number=q['number'],
                              recommendation=recommendation,
                              replaces=list(kwargs.get('parts', {})) if correction else [])
+
+
+def _reopen_dependents(questions, requires, premise):
+    for key in _affected([premise], requires) - {premise}:
+        q = questions.get(key)
+        if q and q.get('decisions'):
+            q['decisions'].clear()
+            q['active_recommendation'] = q['recommendation']
+            q['recheck'] = f'前提「{premise}」已变更，原答复保留，需重新核对。'
+            q['body'] += '\n\n**原题追问**　' + guided.render(q)
 
 
 def _check(location, current, shown):
@@ -143,15 +158,19 @@ def merge(location, replies=(), *, bulk=''):
             raise ValueError('请分别核对用例答复与影响裁决，保留原话后分开接续')
         if not requested.intersection(topics):
             return _case(current, questions, hand, replies, bulk, shown)
-    entries = _inputs(hand, replies, bulk, shown, {k: q.get('requires', []) for k, q in topics.items()})
+    requires = {k: q.get('requires', []) for k, q in topics.items()}
+    entries = _inputs(hand, replies, bulk, shown, requires)
     for item in entries:
         key = item['id']
         report = guided.audit(current)
         if key not in questions or key not in topics or key in report['blocked']:
             raise ValueError('请先核对题号和前提')
-        if _words(item) in ('全部采用', '采用剩余') and key not in report['pending']:
+        if _words(item) in guided.BULK and key not in report['pending']:
             raise ValueError('请先核对本轮展示版本')
+        previous = questions[key].get('decisions', {}).copy()
         _record(questions[key], item)
+        if previous and previous != questions[key]['decisions']:
+            _reopen_dependents(questions, requires, key)
     result = guided.resume(save(current) if entries else current, _checked=True)
     if 'approved' in location:
         result['approved'] = location['approved']
@@ -160,11 +179,9 @@ def merge(location, replies=(), *, bulk=''):
 
 def _case(current, questions, hand, replies, bulk, shown):
     import qa_record as qa
-    import case_stages
     if hand:
-        _, _, events = case_stages.open_stage(current, replies=[
+        state = qa.read_before_replies(current, [
             dict(question_id=r['id'], actual_reply=r['raw']) for r in hand])
-        state = qa._replay(events)
     else:
         state = qa.read_record(current)
     active = {q['id']: q for q in state['questions']}
@@ -174,7 +191,7 @@ def _case(current, questions, hand, replies, bulk, shown):
         key = item['id']
         q = active[key]
         previous = payload.get(key) or (q['history'][-1] if q['history'] and not q.get('stale') else None)
-        adopt = _words(item) in ('采用', '全部采用', '采用剩余')
+        adopt = _words(item) in guided.ADOPT
         if previous and previous.get('conflict') and item.get('correct') is not True:
             raise ValueError('请明确冲突项的替代范围')
         if key not in state['round_ids'] and not previous:
@@ -192,9 +209,9 @@ def _case(current, questions, hand, replies, bulk, shown):
         if not value:
             raise ValueError('请核对本轮选项')
         decision = 'formal'
-        if (adopt and q.get('verify')) or _verification(value) or value in ('不知道', '不清楚', '不确定'):
+        if (adopt and q.get('verify')) or _verification(value) or value in guided.UNKNOWN:
             decision = 'unknown'
-        if value in ('搁置', '待产品确认', '后续问产品'):
+        if value == '搁置' or value in guided.AWAIT_PRODUCT:
             decision = 'deferred'
         answer = dict(question_id=key, actual_reply=item['raw'], source_ref=item['source'],
                       decision=decision, interpretation=value, scope=questions[key]['scope'],

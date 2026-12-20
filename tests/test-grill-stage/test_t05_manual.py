@@ -7,6 +7,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT / "skills/test-point-discovery/scripts"))
 sys.path.insert(0, str(ROOT / ".agents/skills/test-grill-me/scripts"))
 import stage_records as stages
 import guided

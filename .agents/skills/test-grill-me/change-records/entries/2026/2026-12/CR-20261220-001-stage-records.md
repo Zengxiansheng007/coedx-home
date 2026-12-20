@@ -35,6 +35,8 @@
 
 按实际阶段分档，按范围分节。核对展示版本、完整建议、独立复核、手填与聊天例外、旧号和恢复位置。 原条款与历史变更保留，新增规则覆盖跨阶段共用路径约定。
 
+手动接续只加载宿主解析的父入口。阶段记录分开处理已确认内容和其他批次尚未入账的手填，明确暂留的答复不作正式规则，前提改口后核对直接依赖。
+
 ## Impact Analysis
 
 两端共用问答，阶段归属不改变权限。
@@ -43,12 +45,14 @@
 
 | Check | Command or Method | Result | Evidence |
 |---|---|---|---|
-| 分阶段回归 | 隔离合成任务 | 待核对 | #284–#293 |
-| 结构与记录 | validate_create_skill.py --require-change-records | 待核对 | 独立验收目录 |
+| 首轮分阶段回归 | 隔离合成公告与故障注入 | 36 项阶段测试和 7 项引导测试通过 | 8a3ed3f，tests/test_stage_interviews.py、tests/test_stage_records.py、tests/test_guided.py |
+| 首轮程序回归 | python -B tools/checks.py 及根目录 unittest | 公共检查 12 项及根目录 74 项通过 | 8a3ed3f，仍有独立评审发现的问题，见详细变更 |
+| 评审后回归 | 三入口独立装载、授权与手填反例 | 阶段 40 项与引导 7 项通过，扩写范围另行复验 | tests/test-grill-stage/ 及用例包内 test_p0_evidence.py |
+| 结构与记录 | validate_create_skill.py --require-change-records | 首轮三包均无发现 | 8a3ed3f，最终提交的复验结果单列在隔离验收记录 |
 
 ## Safety And Privacy
 
-仅使用模拟输入。敏感内容扫描待核对。未迁移用户历史，未安装或发布。
+仅使用模拟输入。首轮对新增行执行敏感模式与本机路径扫描，未命中。未迁移用户历史，未安装或发布。
 
 ## Risks And Follow-up
 

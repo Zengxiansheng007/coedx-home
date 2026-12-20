@@ -1,15 +1,7 @@
 """Point-stage decisions. The caller checks the outline, review and dependencies."""
-import sys
 from copy import deepcopy
 from hashlib import sha256
 from pathlib import Path
-
-HERE = Path(__file__).resolve().parent
-for parent in (HERE.parents[1], HERE.parents[2] / ".agents/skills"):
-    shared = parent / "test-grill-me/scripts"
-    if (shared / "stage_records.py").is_file():
-        sys.path.insert(0, str(shared))
-        break
 
 import guided
 from stage_records import POINT, locate, save

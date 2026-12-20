@@ -1,5 +1,4 @@
 """Bridge TCA public transitions to the shared task/stage record."""
-from copy import deepcopy
 import hashlib
 import json
 from pathlib import Path
@@ -91,22 +90,13 @@ def enter_stage(location, previous):
     return publish(current, session, None, restored['state'])
 
 
-def _prompt(question):
-    single = deepcopy(question)
-    single['depends_on'] = []
-    single['stale'] = True
-    if isinstance(single.get('evidence'), list):
-        single['evidence'] = '、'.join(str(value) for value in single['evidence'])
-    return flow._presentation(dict(questions=[single]))['chat'].replace(single['id'] + '：', '', 1)
-
-
 def chat(location, state):
     # Only questions actually opened here have a file-local number.
     current, _, _ = open_stage(location)
     numbers = {q['id']: q['number'] for q in _selected(current['record'], current['candidate'])}
     from impact import summary
     links = summary(current['record'], current['candidate'])
-    return (links + '\n\n' if links else '') + '\n\n'.join(f"第 {numbers[q['id']]} 题　{_prompt(q)}"
+    return (links + '\n\n' if links else '') + '\n\n'.join(f"第 {numbers[q['id']]} 题　{flow.render_question(q)}"
                        for q in state['round_questions'] if q['id'] in numbers)
 
 
@@ -144,7 +134,7 @@ def publish(current, session, event, state):
                 continue
             item = local[qid]
             if qid in state['round_ids'] or not item['body']:
-                prompt = _prompt(q)
+                prompt = flow.render_question(q)
                 if prompt not in item['body']:
                     item['body'] = (item['body'] + '\n\n' + prompt).strip()
             if qid in replies:

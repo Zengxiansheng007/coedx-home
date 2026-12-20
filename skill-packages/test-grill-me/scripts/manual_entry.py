@@ -1,20 +1,18 @@
 """Manual entry after the Skill identifies the user's purpose and eligible work."""
-from pathlib import Path
-import sys
+from importlib import import_module
 
 import guided
 from stage_records import CASE, MANUAL, POINT, locate
 
 
 def _load_parent(owner, module):
-    skills = Path(__file__).resolve().parents[2]
-    for base in (skills, skills.parent.parent / "skills"):
-        directory = base / owner / "scripts"
-        if (directory / (module + ".py")).is_file():
-            if str(directory) not in sys.path:
-                sys.path.insert(0, str(directory))
-            return __import__(module)
-    raise ValueError(f"请先核对 {owner} 的可用入口")
+    """Use only the scripts path provided by the host for this invocation."""
+    try:
+        return import_module(module)
+    except ModuleNotFoundError as error:
+        if error.name != module:
+            raise
+        raise ValueError(f"请先核对 {owner} 的可用入口") from error
 
 
 def enter(root, candidates, intent, request=None, pending="", *, topics=(), approved=(), legacy=()):

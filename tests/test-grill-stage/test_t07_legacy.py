@@ -8,6 +8,7 @@ from hashlib import sha256
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / '.agents/skills/test-grill-me/scripts'))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'skills/test-point-discovery/scripts'))
 import manual_entry
 import stage_records as stages
 

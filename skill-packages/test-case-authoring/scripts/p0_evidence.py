@@ -55,21 +55,30 @@ def approve_result_scope(catalog, round_id, case_ids, actual_reply):
     return approve_p0_scope(catalog, round_id, case_ids, actual_reply, _result_scope=True)
 
 
-def explicit_start(text):
-    """Conservative cue for staged writing. The caller still checks actual intent and scope."""
-    words = re.sub(r'[\s，。！、,.!：:【】\[\]]', '', text).lower()
+def explicit_start(text, *, priorities=(), candidates=()):
+    """Require a positive writing instruction. Scope and dependencies remain separate checks."""
+    words = re.sub(r'[\s。！.!：:【】\[\]]', '', text).lower()
     words = re.sub(r'^(?:模拟(?:用户|答复)?|simulated)', '', words)
-    if re.search(r'不|未|先别|勿|禁止|取消|撤回|暂停|延后|暂缓|停止|是否|吗|？|\?|never|not|cancel', words):
+    # Independent limits on later actions do not negate a writing instruction.
+    words = re.sub(r'(?:[，,、；;](?:暂不|不|勿)(?:合并|执行|发布))+$', '', words)
+    if re.search(r'不|未|别|勿|禁止|取消|撤回|暂停|延后|暂缓|停止|是否|吗|？|\?|never|not|cancel'
+                 r'|讨论|梳理|分析|规则|方案|复核|核对|评审|审核|执行|复跑|合并|发布|报告|review|execute|run|merge|publish', words):
         return False
-    if re.search(r'复核|核对|评审|审核|执行|复跑|合并|发布|报告|review|execute|run|merge|publish', words):
+    levels = set(re.findall(r'p\d+', words))
+    allowed = {'p1', 'p2', 'p3'} if 'P3' in priorities else {'p1', 'p2'}
+    required = {grade.lower() for grade in (*priorities, *candidates)}
+    if not required <= levels <= allowed or (not levels and '扩写' not in words):
         return False
-    return bool(re.match(r'^(?:请|确认|同意|授权|现在|立即|正式|可以|并|please)*'
-                         r'(?:启动|开始|进入|扩写|编写|start|begin|write|expand)', words)
-                and not re.search(r'p(?![12](?!\d))\d', words)
-                and re.search(r'p[12](?!\d)|扩写', words))
+    words = re.sub(r'^(?:请|确认|同意|授权|现在|立即|正式|可以|并|please)+', '', words)
+    grades = r'p[123](?:[/、和及与,，]?p[123])*'
+    action = r'(?:启动|开始|进入|start|begin)'
+    write = r'(?:扩写|编写|撰写|writing|write|expand)'
+    return bool(re.fullmatch(
+        rf'{action}{grades}|{action}?{write}(?:[^，,；;]*{grades})?(?:功能|测试)?(?:用例)?'
+        rf'|{action}[^，,；;]*{grades}(?:功能|测试)?(?:用例)?{write}(?:阶段)?', words))
 
 
-def check_extension(catalog, baseline, reports, request, *, mode='production', _result_scope=False):
+def check_extension(catalog, baseline, reports, request, *, mode='production', _result_scope=False, candidate_priorities=()):
     """Reconcile supplied report contents and decisions, retaining every scoped P0."""
     _credential_guard([catalog, baseline, reports, request])
     _validate_catalog(catalog, baseline['round_id'])
@@ -166,12 +175,12 @@ def check_extension(catalog, baseline, reports, request, *, mode='production', _
     manual = request.get('manual_start', {})
     if dependencies is not None and manual.get('p1_dependencies') != dependencies:
         blockers.append('manual_start_for_selected_p1_required')
-    # The caller must establish intent in context. A generic confirmation alone
-    # cannot authorize a new writing phase, even if copied into manual_start.
-    words = re.sub(r'[\s，。！？、,.!：:【】\[\]]', '', manual.get('actual_reply', ''))
-    words = re.sub(r'^(?:模拟(?:用户|答复)?|SIMULATED)', '', words)
-    if (manual.get('baseline_id') != baseline['id'] or not words
-            or words in {'确认', '继续', '确认继续', '确认并继续', '同意并继续', '通过', '通过并继续'}):
+    required = set(candidate_priorities)
+    if dependencies is not None:
+        required.add('P1')
+    if (manual.get('baseline_id') != baseline['id']
+            or not explicit_start(manual.get('actual_reply', ''), candidates=required,
+                                  priorities=manual.get('priorities', {}).values())):
         blockers.append('manual_start_required')
     if not rows or any(r['execution_status'] != 'passed' for r in rows):
         blockers.append('direct_p0_not_passed' if dependencies is not None else 'whole_p0_not_passed')

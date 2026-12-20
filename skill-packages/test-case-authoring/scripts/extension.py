@@ -126,7 +126,8 @@ def _build_extension(catalog, baseline, reports, entry_request, design, *, mode,
     """Keep live intake separate from deterministic reconstruction of the Q&A journal."""
     _credential_guard(design)
     _credential_guard(history)
-    entry = check_extension(catalog, baseline, reports, entry_request, mode=mode)
+    entry = check_extension(catalog, baseline, reports, entry_request, mode=mode,
+                            candidate_priorities={case['priority'] for case in design['candidates']})
     if history:
         entry['history'] = history
     if not entry['can_extend']:

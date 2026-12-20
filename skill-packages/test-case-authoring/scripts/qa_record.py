@@ -180,6 +180,12 @@ def read_record(path):  # Public read-back boundary.
     return _project(path, _events(path))  # No separate session JSON required.
 
 
+def read_before_replies(location, replies):
+    """Verify pending handwritten additions and reconstruct the last accepted state."""
+    from case_stages import open_stage
+    return _replay(open_stage(location, replies=replies)[2])
+
+
 def read_notes(path):  # Report selection resumes from the same authoritative MD.
     return copy.deepcopy([event for event in _events(path) if event['action'] in ('record_note', 'record_context')])  # Disposable source projection, not a second answer file.
 

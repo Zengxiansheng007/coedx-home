@@ -25,7 +25,7 @@ def request(source, priorities):
     for case, grade in zip(design["candidates"], priorities):
         case["priority"] = grade
     chosen = {case["id"]: case["priority"] for case in design["candidates"]}
-    entry["manual_start"].update(priorities=chosen, actual_reply="SIMULATED: " + str(chosen))
+    entry["manual_start"].update(priorities=chosen, actual_reply="SIMULATED: start writing " + "/".join(priorities))
     entry["history_sources"] = [str(source)]
     design["review_layout"] = "incremental-v1"
     return full, baseline, reports, entry, design
@@ -143,8 +143,11 @@ class PriorityTests(unittest.TestCase):
             self.assertEqual(bind_inputs(source, decisions)["cases"][1]["priority"], "P3")
             args = reuse_design()
             args[3].update(history_sources=[root])
-            args[3]["manual_start"].update(priorities={"LOW": "P3"}, actual_reply="SIMULATED P3")
+            args[3]["manual_start"].update(priorities={"LOW": "P3"}, actual_reply="SIMULATED: start writing P3")
             args[4]["candidates"][0]["priority"] = "P3"
+            with self.assertRaisesRegex(ValueError, "manual-start"):
+                build_extension(*args, mode="simulation")  # HIGH is still P1.
+            args[3]["manual_start"]["actual_reply"] = "SIMULATED: start writing P1/P3"
             batch = build_extension(*args, mode="simulation")["batch"]
             self.assertTrue(batch["step_definitions"])
             restored = get_case(batch, batch["content_version"], "LOW", source_catalog=args[0])
