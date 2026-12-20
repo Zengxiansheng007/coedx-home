@@ -1,6 +1,6 @@
 ---
 name: test-grill-me
-description: "Clarify test-point modules and test-case batches through source-grounded questions, partial-answer follow-up and a single interview record. Use for manual test-grill-me invocation, parent authoring Skill calls, and task recovery; return confirmed scope to the parent for authoring."
+description: "Clarify test-point modules and test-case batches through source-grounded questions, partial-answer follow-up and one interview record per task, parent Skill and work stage. Use for manual test-grill-me invocation, parent authoring Skill calls, and task recovery; return confirmed scope to the parent for authoring."
 ---
 
 # Test Grill Me
@@ -13,7 +13,7 @@ description: "Clarify test-point modules and test-case batches through source-gr
 
 手动进入时，按任务所属父 Skill 的导航和实际产物核对阶段前提。用户已指明可进入的阶段时直接接续；未指明时列出确实可进入的阶段、各自的目标、推荐及理由，请用户选择，也可提出自定义选项。指定阶段尚不可进入时，说明缺口和可继续的位置，等待用户决定。没有可识别任务时先问目标和可用来源，沿用找到的原记录。
 
-父调用带来已定位的任务和阶段时直接承接。恢复复用原路径、有效决定及编号，只重开依据改变的部分。
+父调用带来已定位的任务和阶段时直接承接。按[阶段定位与接续](references/stage-records.md)使用 scripts/stage_records.py。对话先给阶段、范围、理由与实际链接。恢复复用该阶段路径、有效决定及编号，只重开依据改变的部分。
 
 完成条件：任务、范围、原记录、来源版本及当前可做事项可定位。P0资格、报告、测试点粒度等前提由父 Skill 判断；缺失或失败则返回具体缺口和核对路径，阶段选择不替代前提通过。
 
