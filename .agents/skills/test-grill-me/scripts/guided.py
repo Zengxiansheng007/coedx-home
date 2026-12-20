@@ -126,7 +126,9 @@ def resume(location, *, _checked=False):
     """Use a fresh locate result after re-entry. Never display before a checked save."""
     if location['status'] != 'ready':
         return location
-    if not _checked and any(q.get('reply') and not q.get('case_question') for q in _local(location, 'questions').values()):
+    if not _checked and any(
+            q.get('reply') != '\n'.join(h['raw'] for h in q.get('history', []))
+            for q in _local(location, 'questions').values() if 'prompt' in q):
         from reply_merge import merge
         return merge(location)
     questions = _local(location, 'questions')
@@ -172,7 +174,5 @@ def start(location, topics):
 def answer(location, qid, raw, **kwargs):
     if qid not in location.get('shown', []) or qid not in audit(location)['pending']:
         raise ValueError('请核对本轮展示的题目和前提')
-    updated = deepcopy(location)
-    q = _local(updated, 'questions')[qid]
-    apply_reply(q, raw, **kwargs)
-    return resume(save(updated))
+    from reply_merge import merge
+    return merge(location, [dict(id=qid, raw=raw, source=kwargs.pop('source', '对话'), **kwargs)])
