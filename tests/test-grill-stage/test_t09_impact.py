@@ -70,7 +70,7 @@ class Impact(unittest.TestCase):
         result = impact.change(current, old=self.old, old_id="edit",
                                raw="编辑后保留首次发布时间", replaces="后台编辑", effects=effects)
         self.assertEqual(set(result["shown"]), {"sort", "date"})
-        for text in ("编辑后刷新发布时间", "编辑后保留首次发布时间", "仅后台编辑", "已同步",
+        for text in ("编辑后刷新发布时间", "编辑后保留首次发布时间", "替代范围为后台编辑", "已同步",
                      "需另行修订", "列表排序也采用", "日期筛选也采用", "等待前提", "用例.json"):
             self.assertIn(text, result["dialogue"])
         self.assertNotIn("跨时区筛选也采用", result["dialogue"])
