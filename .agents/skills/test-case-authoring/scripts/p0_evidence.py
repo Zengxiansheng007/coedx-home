@@ -61,9 +61,12 @@ def explicit_start(text):
     words = re.sub(r'^(?:模拟(?:用户|答复)?|simulated)', '', words)
     if re.search(r'不|未|先别|勿|禁止|取消|撤回|暂停|延后|暂缓|停止|是否|吗|？|\?|never|not|cancel', words):
         return False
+    if re.search(r'复核|核对|评审|审核|执行|复跑|合并|发布|报告|review|execute|run|merge|publish', words):
+        return False
     return bool(re.match(r'^(?:请|确认|同意|授权|现在|立即|正式|可以|并|please)*'
                          r'(?:启动|开始|进入|扩写|编写|start|begin|write|expand)', words)
-                and re.search(r'p[123](?!\d)|扩写', words))
+                and not re.search(r'p(?![12](?!\d))\d', words)
+                and re.search(r'p[12](?!\d)|扩写', words))
 
 
 def check_extension(catalog, baseline, reports, request, *, mode='production', _result_scope=False):

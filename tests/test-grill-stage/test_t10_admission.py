@@ -86,7 +86,8 @@ class Admission(unittest.TestCase):
         self.assertIn('启动', waiting['chat'])
         self.assertIn('返回', waiting['chat'])
         snapshot('03-待启动.md', report)
-        for words in ('不要启动 P1/P2', '暂不扩写', '讨论 P1/P2', '是否开始 P1/P2？'):
+        for words in ('不要启动 P1/P2', '暂不扩写', '讨论 P1/P2', '是否开始 P1/P2？',
+                      '启动 P3', '开始复核 P1/P2 报告', '启动 P1/P2 执行'):
             request['manual_start'] = dict(actual_reply=words, baseline_id=baseline['id'])
             with self.subTest(words=words):
                 self.assertEqual(check(allowed)['check']['blockers'], ['manual_start_required'])
