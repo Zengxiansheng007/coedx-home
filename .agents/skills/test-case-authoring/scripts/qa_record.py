@@ -375,6 +375,8 @@ def advance_record(path, action, payload=None, *, _expected_record=None, _expect
     elif action == 'record_coverage':  # Keep source review readable beside its authoritative event.
         event['display'] = '覆盖复核：' + payload['conclusion'] + '\n' + '\n'.join(f"{b['id']}：{b['topic']}；{b['status']}；来源：{b['source']}；依据：{b['basis']}；下一步：{b['next_step']}" for b in payload['branches'])  # Unknowns remain visible.
     if location is not None:
+        if _expected_artifact is not None and _expected_artifact[0].read_bytes() != _expected_artifact[1]:
+            raise ValueError('Saved candidate changed before closure evidence save; read it again')
         return publish(current, session, event, updated)
     new_events = events + [event]  # Preserve historical events unchanged.
     if action == 'record_coverage':  # Temporary display is derived from the permanent observation.
@@ -537,11 +539,16 @@ def _closure_review_reuse(events, candidate, selected, source_catalog, base_path
 
 
 def close_record_scope(path, candidate_path, case_ids, branch_ids, *, scope_bindings=None, source_catalog=None):  # 可选补准确范围，不重做澄清汇总。
-    path = Path(path).resolve()  # Preserve original task path.
+    location = path if isinstance(path, dict) else None
+    path = Path(location['path'] if location is not None else path).resolve()
     candidate_path = Path(candidate_path).resolve()  # Actual artifact, not a saved boolean.
     before = path.read_bytes()  # 校验绑定永久区和临时区的原始字节。
-    permanent, rows = _document(path, snapshot=before)
-    events = _load(path, permanent=permanent)  # Validate permanent source before trusting decisions.
+    if location is not None:
+        events = _events(location)
+        rows = []  # Staged interviews show permanent observations only.
+    else:
+        permanent, rows = _document(path, snapshot=before)
+        events = _load(path, permanent=permanent)
     state = _replay(events)  # Existing business rules remain sole authority.
     candidate_bytes = candidate_path.read_bytes()  # Read actual saved artifact before permanent closure.
     candidate = json.loads(candidate_bytes.decode('utf-8-sig'))  # Bind complete saved content.
@@ -590,6 +597,16 @@ def close_record_scope(path, candidate_path, case_ids, branch_ids, *, scope_bind
     if reused_reviews:
         closure['review_reuse'] = reused_reviews  # 永久原评审及证明位置同时可追溯。
     recorded = any(event['action'] == 'record_context' and event['payload'].get('scope_closure') == closure for event in events)  # Resume a previously saved preparation.
+    if location is not None:
+        if not recorded:
+            payload = dict(display='已保存具体评审与收尾依据：' + ', '.join(sorted(selected)),
+                           basis=[str(candidate_path)], scope_closure=closure)
+            advance_record(location, 'record_context', payload, _expected_record=before,
+                           _expected_artifact=(candidate_path, candidate_bytes))
+            events.append(dict(action='record_context', payload=payload, display=payload['display']))
+        if candidate_path.read_bytes() != candidate_bytes or _events(location) != events:
+            raise ValueError('Stage or candidate changed during closure')
+        return _project(location, events)
     if not recorded:  # Persist permanent evidence before touching any disposable row.
         payload = dict(display='已保存具体评审与收尾依据：' + ', '.join(sorted(selected)), basis=[str(candidate_path)], scope_closure=closure)
         advance_record(path, 'record_context', payload, _expected_record=before, _expected_artifact=(candidate_path, candidate_bytes))  # 沿用现有原子保存并核对快照。
