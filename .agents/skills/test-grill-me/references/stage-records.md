@@ -27,7 +27,7 @@ ready 时从 record 读取原题和手填答复，按 scope、version、原题�
 
 先保留原件。按原任务、当前稿件、来源、版本、当时实际展示的问题和停点判断适用范围。逐轮查明后续答复、补问和明确替代的范围。旧文件写着“未回复”时也要查后续材料。只整理本次所需的阶段。没有当时快照的演练标明模拟。
 
-在下方手动入口的 business-rules 或 execution-review 分支使用 `manual_entry.enter(workspace, candidates, intent, legacy=rows)`。候选须有 draft 与停点 stop（file 和从 1 起算的 line，该行能核对 resume 原文）。由 Skill 根据已核实的历史组织 rows，使用者无需填写参数。每行提供下列内容。
+在下方手动入口使用 `manual_entry.enter(workspace, candidates, intent, legacy=rows)`，测试点各阶段用 continue，整体澄清也可用 business-rules，独立复核用 execution-review。候选须有 draft 与停点 stop（file 和从 1 起算的 line，该行能核对 resume 原文）。由 Skill 根据已核实的历史组织 rows，使用者无需填写参数。每行提供下列内容。
 
 - file、line、number 对应旧 Markdown 中含“第 N 题”或“QN”和原问题的一行。topic 沿用 guided 的完整主题，保留原问题 prompt、当时的选项、建议和稳定身份。先核实跨文件的原题对应关系，不能按行序猜测。
 - answers 按已核实的先后列各次真实答复，未答留空列表。每项包含 file、line、raw，原话必须能在该行独立定位。按原题局部答复传 parts，只有明确替代的部分才传 correct=True。无法准确取证的部分暂停核对，其他独立范围照常接续。换快照时补充新证据后用同一入口重入。

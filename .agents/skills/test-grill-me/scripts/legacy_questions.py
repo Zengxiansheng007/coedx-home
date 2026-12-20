@@ -4,7 +4,7 @@ from pathlib import Path
 
 import manual_entry
 from reply_merge import merge
-from stage_records import MANUAL
+from stage_records import MANUAL, save
 
 
 def _excerpt(root, ref, quote):
@@ -18,13 +18,20 @@ def _excerpt(root, ref, quote):
 
 
 def _collect(loc, rows):
-    topics, replies = [], []
+    topics, replies, holds = [], [], []
     c = loc['candidate']
     _, stop = _excerpt(loc['root'], c['stop'], c['resume'])
     for row in rows:
         topic = row['topic']
         old = row['number']
-        line, source = _excerpt(loc['root'], row, topic['prompt'])
+        def pause(error):
+            holds.append(dict(id=topic['id'], scope=c['scope'], version=c['version'],
+                message=f"暂停「{topic['prompt']}」，请从{c['resume']}核对来源 {error.filename}。"))
+        try:
+            line, source = _excerpt(loc['root'], row, topic['prompt'])
+        except OSError as error:
+            pause(error)
+            continue
         if old < 1 or not re.search(rf'(?:第\s*{old}\s*题|Q\s*{old}(?!\d))',
                                     line.partition(topic['prompt'])[0], re.I):
             raise ValueError(f'{source} 请核对题号和原题')
@@ -32,7 +39,12 @@ def _collect(loc, rows):
         topics.append(dict(topic, legacy=legacy, basis=f"{topic['basis']}，原题见 {source}"))
         for item in row['answers']:
             raw = item['raw']
-            reply_line, ref = _excerpt(loc['root'], item, raw)
+            try:
+                reply_line, ref = _excerpt(loc['root'], item, raw)
+            except OSError as error:
+                pause(error)
+                replies = [r for r in replies if r['id'] != topic['id']]
+                break
             if not re.search(r'(?<!\w)' + re.escape(raw) + r'(?!\w)', reply_line):
                 raise ValueError(f'{ref} 请核对完整原话')
             if raw.strip() != '未回复':
@@ -40,19 +52,27 @@ def _collect(loc, rows):
                     **{k: item[k] for k in ('parts', 'correct', 'disposition', 'purpose', 'product_check') if k in item}))
     if len({q['id'] for q in topics}) != len(topics) or len({q['legacy']['source'] for q in topics}) != len(topics):
         raise ValueError('请核对重复的原题或归属')
-    return topics, replies
+    return topics, replies, holds
 
 
-def restore(loc, rows):
+def restore(loc, rows, approved):
     c = loc['candidate']
     try:
         if not c.get('draft') or not c['resume'].strip():
             raise ValueError('需要核实当前稿件及停点')
-        topics, replies = _collect(loc, rows)
-        intent = 'execution-review' if c['owner'] == MANUAL else 'business-rules'
-        turn = manual_entry.enter(loc['root'], [c], intent, pending=loc.get('pending', ''), topics=topics)
+        topics, replies, holds = _collect(loc, rows)
+        intent = 'execution-review' if c['owner'] == MANUAL else 'continue'
+        turn = manual_entry.enter(loc['root'], [c], intent, pending=loc.get('pending', ''),
+                                  topics=topics, approved=approved)
         if turn['status'] != 'ready':
             return turn
+        previous = turn['record'].get('legacy_holds', [])
+        checked = {row['topic']['id'] for row in rows}
+        updated = [h for h in previous if h['scope'] != c['scope'] or h['version'] != c['version']
+                   or h['id'] not in checked] + holds
+        if updated != previous:
+            turn['record']['legacy_holds'] = updated
+            turn = manual_entry.guided.resume(save(turn))
         prior = {(q['id'], h['source'], h['raw']) for q in turn['record']['questions']
                  if q['scope'] == c['scope'] and q['version'] == c['version']
                  for h in q.get('history', [])}

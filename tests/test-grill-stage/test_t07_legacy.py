@@ -134,7 +134,9 @@ class Legacy(unittest.TestCase):
         app = self.enter()
         self.rows[12]['answers'].append(dict(file='另轮.md', line=2, raw='隐藏分类'))
         missing = self.enter()
-        self.assertEqual(missing['status'], 'blocked')
+        self.assertEqual(missing['status'], 'ready')
+        self.assertEqual(missing['shown'], app['shown'][1:])
+        self.assertEqual(list(missing['review']['blocked']), ['分类'])
         self.assertIn('核实接收条件', missing['dialogue'])
         self.assertTrue(self.enter(self.review, self.audit)['review']['complete'])
         self.write('另轮.md', ['模拟后续快照', '> 第 22 题 隐藏分类'])
@@ -160,3 +162,19 @@ class Legacy(unittest.TestCase):
         history = self.enter()['record']['questions'][0]['history']
         self.assertEqual([h['raw'] for h in history], ['允许展示标题', 'B', 'B'])
         self.assertEqual(history[-1]['replaces'], ['结论'])
+
+    def test_missing_one_independent_source(self):
+        candidate = dict(self.app, stage=3)
+        self.rows[13]['answers'].append(dict(file='遗漏.md', line=1, raw='展示栏目'))
+        def resume():
+            return self.trace(manual_entry.enter(self.root, [candidate], 'continue', legacy=self.rows),
+                              '继续模块澄清，核对独立遗漏')
+        part = resume()
+        self.assertEqual(part['shown'], ['分类', '日期', '范围', '组织', '链接'])
+        self.assertEqual(list(part['review']['blocked']), ['栏目'])
+        self.assertIn('遗漏.md', part['dialogue'])
+        self.assertEqual(manual_entry.enter(self.root, [candidate], 'continue')['shown'], part['shown'])
+        self.write('遗漏.md', ['展示栏目'])
+        restored = resume()
+        self.assertEqual(restored['review']['blocked'], {})
+        self.assertIn('栏目', restored['review']['formal'])

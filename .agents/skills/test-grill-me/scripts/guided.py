@@ -79,6 +79,9 @@ def audit(location, required=(), dependencies=None):
     qs = _local(location, 'questions')
     topics = _local(location, 'topics')
     needs = {k: list(t.get('requires', [])) for k, t in topics.items()}
+    holds = _local(location, 'legacy_holds')
+    for key in holds:
+        needs.setdefault(key, [])
     for key, parents in (dependencies or {}).items():
         needs.setdefault(key, []).extend(parents)
     required = dict.fromkeys([*required, *needs, *(p for parents in needs.values() for p in parents)])
@@ -92,7 +95,9 @@ def audit(location, required=(), dependencies=None):
         for key in ready:
             unresolved.remove(key)
             blocked = [p for p in needs[key] if p not in report['formal']]
-            if blocked:
+            if key in holds:
+                report['blocked'][key] = [holds[key]['message']]
+            elif blocked:
                 report['blocked'][key] = blocked
             elif key in topics:
                 q = qs.get(key, topics[key])
@@ -116,6 +121,7 @@ def _present(location):
     conflicts = [key for key in shown if questions[key].get('conflict')]
     shown = conflicts or shown
     messages = [base]
+    messages.extend(h['message'] for h in _local(location, 'legacy_holds').values())
     for key in shown:
         q = questions[key]
         messages.append(f"{question_label(q)}　{render(q)}")

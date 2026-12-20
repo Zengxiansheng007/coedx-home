@@ -32,9 +32,9 @@ def enter(root, candidates, intent, request=None, pending="", *, topics=(), appr
     c = loc["candidate"]
     if legacy:
         from legacy_questions import restore
-        if topics or c["owner"] == CASE or c["stage"] != 1:
+        if topics or c["owner"] == CASE:
             raise ValueError("请先单独核对原澄清或独立复核记录")
-        return restore(loc, legacy)
+        return restore(loc, legacy, approved)
     if c["owner"] == MANUAL:
         return guided.start(loc, topics)
     if c["owner"] == POINT:
