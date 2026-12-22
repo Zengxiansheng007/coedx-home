@@ -2,6 +2,8 @@
 
 ## Latest Changes
 
+- [CR-20261222-251 核对项目报告和冻结执行计划](entries/2026/2026-12/CR-20261222-251-evidence-query.md) · applied
+
 - 2026-12-13 [CR-20261213-003 · 保持录制与失败引用的负例覆盖](entries/2026/2026-12/CR-20261213-003-recording-negative-fixtures.md) · validated
 
 - [CR-20261212-249 功能用例接收、恢复和执行证据](entries/2026/2026-12/CR-20261212-249-case-execution.md) · applied

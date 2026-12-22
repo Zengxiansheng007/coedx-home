@@ -8,6 +8,7 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 |---|---|---|---|---|---|
+| 2026-12-22 | [CR-20261222-251](../entries/2026/2026-12/CR-20261222-251-evidence-query.md) | EA-08 原件查询 | fixed | 核验项目报告及执行计划 | applied |
 | 2026-12-12 | CR-20261212-249 | references/case-session.md、scripts/ui_test_suite.py、scripts/ui_test_core | changed | 功能用例接收、恢复和执行证据 | applied |
 
 ## Detailed Records

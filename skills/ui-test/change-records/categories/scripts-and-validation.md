@@ -8,6 +8,7 @@
 
 | Date | Change ID | Section | Change Type | Summary | Status |
 |---|---|---|---|---|---|
+| 2026-12-22 | [CR-20261222-251](../entries/2026/2026-12/CR-20261222-251-evidence-query.md) | EA-08 原件查询 | fixed | 核验项目报告及执行计划 | applied |
 | 2026-12-13 | [CR-20261213-003](../entries/2026/2026-12/CR-20261213-003-recording-negative-fixtures.md) | 准备阶段录制与失败引用 | fixed | 保持录制与失败引用的负例覆盖 | validated |
 
 | 工单 | 实现提交 | 影响 |

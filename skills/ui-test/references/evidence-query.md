@@ -46,3 +46,9 @@ branch_id（编写侧分支）、result_id、clause_ref（原条款定位）和 
 按原样将 verify_step 返回的 results 放在 observations.json 的对应实际步骤下，按标准发布器封存。每项使用唯一 result_id、expected、status、reason 和可得的 actual、evidence。回查按编号匹配，result_pointer 精确定位原件。status 始终是步骤原判，result_status 单列各项判定。独立读值可为零或布尔值。
 
 旧记录缺少逐项结果时，result_source 为 legacy_step，result_status 为 pending，保留原观察 observation。单项旧引用仍可读取原步骤值，多项绑定不复制汇总值。重复、错配或缺少记录会定位缺口，不借用相邻结果。尚未执行的步骤保留 not-executed。
+
+## 报告与版本的证据边界
+
+- 阶段内的旧报告仍按 report.html 读取。项目发布的报告用 stage.json 的 report_ref 定位，只接受项目 report 子目录下的相对 HTML 路径，核对 report_owner.sha256 和运行标识。索引继续使用逻辑键 report.html。错误引用不回退到同名文件。旧索引若缺摘要，从原件另建索引，保留旧记录。
+- Chrome 阶段未声明版本时，须核对 observations.json 的来源摘要、plan_sha256、阶段内 chrome-plan.json 原始字节，以及对应运行、用例、分支、尝试和有序步骤。核对成功后 execution_version 和缺省 version 使用 sha256 前缀的执行计划标识，仅代表执行版本。不能据此认定业务稿版本。缺失或冲突保留 unknown_version。不会读取工作目录的 plan.json 补缺。
+- 单步有多个独立结果且原件无 results 时，逐项保留 pending 和 result_not_recorded。

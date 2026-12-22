@@ -284,3 +284,124 @@ class HistoryTest(unittest.TestCase):
             self.assertTrue(bad["gaps"])
         reused = query_history([sealed], {"result_id": "count"})["hits"][0]
         self.assertEqual(reused["result_status"], "pending")
+
+    def project_report(self):
+        report = self.root / "report" / "演练" / "catalogue.html"
+        report.parent.mkdir(parents=True)
+        report.write_text("<h1>目录 · r1</h1>", encoding="utf8")
+        stage = self.first / "stage.json"
+        write(stage, dict(json.loads(stage.read_bytes()), report_ref=report.relative_to(self.root).as_posix(),
+                          report_owner={"sha256": digest(report)}))
+        return report
+
+    def test_project_report_roundtrip_and_tampering(self):
+        from ui_test_core.evidence_query import index_stage
+        report = self.project_report()
+        (self.first / "report.html").unlink()
+        index = index_stage(self.first)
+        self.assertEqual(index["artifact_sha256"]["report.html"], digest(report))
+        history = query_history([index], {})
+        self.assertEqual(history["gaps"], [])
+        self.assertEqual(history["stages"][0]["report"],
+                         {"path": str(report), "verified": True, "sha256": digest(report)})
+        report.write_text("<h1>changed r1</h1>", encoding="utf8")
+        self.assertIn("digest_mismatch", {g["code"] for g in query_history([index], {})["gaps"]})
+        report.unlink()
+        self.assertIn("missing_artifact", {g["code"] for g in query_history([index], {})["gaps"]})
+
+    def test_report_requires_exact_run_and_owner_digest_even_after_reindex(self):
+        from ui_test_core.evidence_query import index_stage
+        report = self.project_report()
+        stage = self.first / "stage.json"
+        data = json.loads(stage.read_bytes())
+        for html, code in [("r10", "report_mismatch"), ("r1", "digest_absent"), ("r1", "digest_mismatch")]:
+            report.write_text(html, encoding="utf8")
+            expected = {"report_mismatch": digest(report), "digest_absent": None, "digest_mismatch": "wrong"}
+            write(stage, dict(data, report_owner={"sha256": expected[code]}))
+            history = query_history([index_stage(self.first)], {})
+            self.assertIn(code, {g["code"] for g in history["gaps"]})
+            self.assertFalse(history["stages"][0]["report"]["verified"])
+
+    def test_unsafe_references_never_fall_back_to_local_report(self):
+        report = self.project_report()
+        stage = self.first / "stage.json"
+        data = json.loads(stage.read_bytes())
+        for ref in ["../report/x.html", "report/../report/x.html", "report/x.json", str(report),
+                    "other/x.html", "report/a/b.html:stream.html", "https://example.invalid/a.html", None]:
+            with self.subTest(ref=ref):
+                write(stage, dict(data, report_ref=ref))
+                history = query_history([self.first], {})
+                self.assertIn("unsafe_path", {g["code"] for g in history["gaps"]})
+                self.assertIsNone(history["stages"][0]["report"]["sha256"])
+
+    def chrome(self, **override):
+        stage = self.first / "stage.json"
+        meta = json.loads(stage.read_bytes())
+        meta["cases"][0]["attempts"][0]["version"] = None
+        write(stage, dict(meta, stage_type="explore-chrome"))
+        plan = self.first / "chrome-plan.json"
+        row = dict(case_id="C1", branch_id="main", attempt_ref="1",
+                   steps=[dict(step_id="A"), dict(step_id="later")])
+        write(plan, {**row, "run_id": "r1", **override})
+        obs = self.first / "observations.json"
+        write(obs, dict(json.loads(obs.read_bytes()), stage="explore-chrome", plan_sha256=digest(plan)))
+        proof = self.first / "step-evidence.json"
+        write(proof, dict(json.loads(proof.read_bytes()), source_sha256=digest(obs)))
+        return plan
+
+    def test_chrome_execution_revision_requires_frozen_plan(self):
+        from ui_test_core.evidence_query import index_stage
+        plan = self.chrome()
+        version = "sha256:" + digest(plan)
+        index = index_stage(self.first)
+        hit, = query_history([index], {"step_id": "A", "version": version})["hits"]
+        self.assertEqual(hit["execution_version"], version)
+        self.assertTrue(hit["plan"]["verified"])
+        self.assertEqual(hit["gaps"], [])
+        (self.root / "plan.json").write_bytes(plan.read_bytes())
+        plan.write_bytes(b"{}")
+        for code in ("digest_mismatch", "missing_artifact"):
+            history = query_history([index], {})
+            self.assertTrue({code, "unknown_version"} <= {g["code"] for g in history["gaps"]})
+            self.assertIsNone(history["hits"][0]["version"])
+            plan.unlink(missing_ok=True)
+
+    def test_chrome_unproven_identity_never_yields_a_version(self):
+        for changes in [dict(case_id="B"), dict(attempt_ref="other"), dict(branch_id="other"),
+                        dict(run_id="wrong"), dict(steps=[dict(step_id="other")])]:
+            self.chrome(**changes)
+            result = query_history([self.first], {})
+            self.assertTrue({"identity_mismatch", "unknown_version"} <= {g["code"] for g in result["gaps"]})
+            self.assertIsNone(result["hits"][0]["version"])
+        self.chrome()
+        (self.first / "observations.json").write_bytes((self.first / "observations.json").read_bytes() + b" ")
+        self.assertIn("unknown_version", {g["code"] for g in query_history([self.first], {})["gaps"]})
+
+    def test_chrome_batch_identifies_one_attempt_even_if_report_is_lost(self):
+        plan = self.chrome()
+        source = json.loads(plan.read_bytes())
+        del source["run_id"]
+        plan = self.chrome(cases=[source, dict(source, case_id="other")])
+        data = json.loads(plan.read_bytes())
+        for key in ("case_id", "branch_id", "attempt_ref", "steps"):
+            del data[key]
+        (self.first / "report.html").unlink()
+        for duplicate in (False, True):
+            if duplicate:
+                data["cases"].append(source)
+            write(plan, data)
+            obs = self.first / "observations.json"
+            write(obs, dict(json.loads(obs.read_bytes()), plan_sha256=digest(plan)))
+            proof = self.first / "step-evidence.json"
+            write(proof, dict(json.loads(proof.read_bytes()), source_sha256=digest(obs)))
+            history = query_history([self.first], {})
+            self.assertIn("missing_artifact", {g["code"] for g in history["gaps"]})
+            self.assertEqual(history["hits"][0]["version"], None if duplicate else "sha256:" + digest(plan))
+
+    def test_legacy_stage_relative_report_still_checks_recorded_digest(self):
+        stage = self.first / "stage.json"
+        data = json.loads(stage.read_bytes())
+        write(stage, dict(data, report_ref="运行/r1/report.html"))
+        self.assertFalse(query_history([self.first], {})["gaps"])
+        write(stage, dict(data, report_ref="report.html", report_owner={"sha256": "wrong"}))
+        self.assertIn("digest_mismatch", {g["code"] for g in query_history([self.first], {})["gaps"]})

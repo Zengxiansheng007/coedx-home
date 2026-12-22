@@ -2,6 +2,7 @@
 from datetime import datetime, timezone
 import hashlib
 import json
+import re
 from pathlib import Path
 
 
@@ -69,14 +70,43 @@ def _verify(record, expected, gaps):
         gaps.append(_gap("digest_mismatch" if expected else "digest_absent", record["path"]))
 
 
+def _report(directory, stage, gaps):
+    ref = stage.get("report_ref", "report.html")
+    local = ("report.html", f"运行/{directory.name}/report.html")
+    if ref in local:
+        record, data = _read(directory, "report.html", gaps)
+        if "report_owner" in stage and data is not None:
+            owner = stage["report_owner"]
+            _verify(record, owner.get("sha256") if isinstance(owner, dict) else None, gaps)
+    else:
+        project = directory.parent.parent
+        path = Path(ref) if isinstance(ref, str) else Path()
+        # Host publishers store a POSIX project-relative reference. Never search
+        # adjacent projects, follow a redirect outside report/, or guess a name.
+        if (directory.parent.name != "运行" or path.parts[:1] != ("report",)
+                or path.suffix.lower() != ".html" or path.as_posix() != ref
+                or ".." in path.parts or any(c in ref for c in ("\\", ":", "\0"))
+                or not (project / path).resolve().is_relative_to(project / "report")):
+            gaps.append(_gap("unsafe_path", ref))
+            return {"path": str(ref), "sha256": None, "verified": False}
+        owner = stage.get("report_owner")
+        expected = owner.get("sha256") if isinstance(owner, dict) else None
+        record, data = _read(project, path, gaps, expected or "")
+    run = stage.get("stage_id")
+    if data is not None and (not run or not re.search(
+            rb"(?<![\w-])" + re.escape(run.encode("utf8")) + rb"(?![\w-])", data)):
+        gaps.append(_gap("report_mismatch", record["path"]))
+        record["verified"] = False
+    return record
+
+
 def _documents(directory, gaps):
     files, docs = {}, {}
     for name in _FILES:
+        if name == "report.html":
+            files[name] = _report(directory, docs["stage.json"], gaps)
+            continue
         files[name], data = _read(directory, name, gaps)
-        if name == "report.html" and data:
-            run = docs["stage.json"].get("stage_id")
-            if run and run.encode("utf-8") not in data:
-                gaps.append(_gap("report_mismatch", directory / name))
         if name.endswith(".json"):
             try:
                 value = json.loads(data) if data else {}
@@ -121,6 +151,29 @@ def _plan(directory, run, binding, issues):
     return {"plan": record, "version": plan.get("version"), "source_sha256": plan.get("source_sha256", {})}
 
 
+def _chrome_plan(directory, observed, case, key, issues):
+    """Only identify the executed plan, not an upstream authoring revision."""
+    record, raw = _read(directory, "chrome-plan.json", issues, observed["plan_sha256"])
+    if not record["verified"]:
+        return {}
+    try:
+        plan = json.loads(raw)
+        fields = ("case_id", "branch_id", "attempt_ref")
+        cases = plan.get("cases", [plan])
+        match, = [c for c in cases if tuple(c[k] for k in fields) == key]
+        ids = [s["step_id"] for s in match["steps"]]
+        if (plan["run_id"] != observed["run_id"] or not all(key)
+                or ("cases" in plan and any(k in plan for k in (*fields, "steps")))
+                or not ids or len(set(ids)) != len(ids)
+                or ids != [s["step_id"] for s in case["planned_steps"]]
+                or any(s["step_id"] not in ids for s in case["steps"])):
+            raise ValueError
+    except (ValueError, TypeError, KeyError, AttributeError):
+        issues.append(_gap("identity_mismatch", record["path"]))
+        return {}
+    return {"plan": record}
+
+
 def _correlate(directory, docs, key, run, case, attempt):
     issues = []
     for filename in ("execution-summary.json", "evidence-index.json"):
@@ -160,7 +213,11 @@ def _stage(directory, problems, context):
     files, docs = _documents(directory, stage_gaps)
     for name, digest in context.get("artifact_sha256", {}).items():
         if name in files:
+            # An index can detect later drift, never repair an invalid original.
+            failed = any(g["path"] == files[name]["path"] for g in stage_gaps)
             _verify(files[name], digest, stage_gaps)
+            if failed:
+                files[name]["verified"] = False
     stage = docs["stage.json"]
     observed = docs["observations.json"]
     evidence = docs["step-evidence.json"]
@@ -173,6 +230,12 @@ def _stage(directory, problems, context):
         issue = _gap("identity_mismatch", directory / "observations.json")
         stage_gaps.append(issue)
         problems.append(issue)
+    # A lost HTML report does not invalidate an independently sealed plan.
+    version_inputs = {files[name]["path"] for name in ("stage.json", "observations.json", "step-evidence.json")}
+    chrome_bound = (stage.get("stage_type") == observed.get("stage") == "explore-chrome"
+                    and stage.get("stage_id") == observed.get("run_id")
+                    and observed.get("plan_sha256") and files["observations.json"]["verified"]
+                    and not any(g["path"] in version_inputs for g in stage_gaps))
     attempts = {(c["case_id"], c["branch_id"], a["attempt_ref"]): a
                 for c in stage.get("cases", []) for a in c["attempts"]}
     by_pointer = {s["pointer"]: s for s in evidence.get("steps", [])}
@@ -182,6 +245,10 @@ def _stage(directory, problems, context):
         case_gaps = _correlate(directory, docs, key, run, case, attempt)
         bound = _plan(directory, run, attempt.get("binding") or {}, case_gaps)
         execution_version = attempt.get("version") or case.get("version")
+        if chrome_bound and not execution_version and not bound and not case_gaps and attempt:
+            bound = _chrome_plan(directory, observed, case, key, case_gaps)
+            if bound:
+                execution_version = "sha256:" + bound["plan"]["sha256"]
         version = bound.get("version") or execution_version
         completed = {step["step_id"] for step in case["steps"]}
         planned = {step["step_id"]: step for step in case.get("planned_steps", [])}
