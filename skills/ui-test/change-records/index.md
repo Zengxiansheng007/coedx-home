@@ -2,6 +2,10 @@
 
 ## Latest Changes
 
+- 2026-12-13 [CR-20261213-003 · 保持录制与失败引用的负例覆盖](entries/2026/2026-12/CR-20261213-003-recording-negative-fixtures.md) · validated
+
+- [CR-20261212-249 功能用例接收、恢复和执行证据](entries/2026/2026-12/CR-20261212-249-case-execution.md) · applied
+
 - [CR-20261130-210 用例总图写入前检查共享锁下的中断发布](entries/2026/2026-11/CR-20261130-210-publication-recovery.md)
 
 - [CR-20261130-207 撤回后保留模块入口](entries/2026/2026-11/CR-20261130-207-withdrawn-points.md)
