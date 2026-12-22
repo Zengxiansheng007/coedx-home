@@ -302,8 +302,11 @@ class HistoryTest(unittest.TestCase):
         self.assertEqual(index["artifact_sha256"]["report.html"], digest(report))
         history = query_history([index], {})
         self.assertEqual(history["gaps"], [])
-        self.assertEqual(history["stages"][0]["report"],
-                         {"path": str(report), "verified": True, "sha256": digest(report)})
+        archived = history["stages"][0]["report"]
+        # A Windows temporary directory may use the short alias of the same file.
+        self.assertTrue(report.samefile(archived["path"]))
+        self.assertIs(archived["verified"], True)
+        self.assertEqual(archived["sha256"], digest(report))
         report.write_text("<h1>changed r1</h1>", encoding="utf8")
         self.assertIn("digest_mismatch", {g["code"] for g in query_history([index], {})["gaps"]})
         report.unlink()
