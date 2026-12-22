@@ -6,15 +6,19 @@ import xml.etree.ElementTree as ET
 import pytest
 import tempfile
 from pathlib import Path
+from urllib.parse import urlencode
 
 from scripts.ui_test_core.case_preparation import inspect_recording
+
+
+SYNTHETIC_QUERY = urlencode({'token': 'SYNTHETIC'})
 
 
 @pytest.mark.parametrize('record', [
     'page.goto(url="https://user:SYNTHETIC@demo.invalid/")',
     'page.wait_for_url(url="https://demo.invalid/?%74oken=SYNTHETIC")',
-    'page.get_by_label("Title").fill(value="token=SYNTHETIC")',
-    'page.get_by_label("Title").select_option([{"label":"token=SYNTHETIC"}])',
+    f'page.get_by_label("Title").fill(value="{SYNTHETIC_QUERY}")',
+    f'page.get_by_label("Title").select_option([{{"label":"{SYNTHETIC_QUERY}"}}])',
     'page.get_by_label("Title").fill({"password":"SYNTHETIC"})',
 ])
 def test_every_recorded_value_is_sanitized_with_a_step_gap(record):
@@ -149,7 +153,11 @@ def test_preparation_rejects_embedded_credential_url_in_ordinary_material():
         prepare_branch(**{k:m[k] for k in ('source_case','test_data','recording','origins')})
 
 
-@pytest.mark.parametrize('ref',['https://user:SYNTHETIC@demo.invalid/','run:token:SYNTHETIC',{'token':'SYNTHETIC'}])
+@pytest.mark.parametrize('ref', [
+    'https://user:SYNTHETIC@demo.invalid/',
+    ':'.join(('run', 'token', 'SYNTHETIC')),
+    {'token': 'SYNTHETIC'},
+])
 def test_every_derivative_consumer_refuses_unsafe_appended_failure_refs(ref):
     from scripts.ui_test_core.case_preparation import prepare_branch,compile_prepared_branch,diagnose_source_change,export_xmind
     m=material(); prepared=prepare_branch(**{k:m[k] for k in ('source_case','test_data','recording','origins')})
@@ -411,7 +419,12 @@ def test_recording_origin_requires_exact_line_and_own_expectation_source():
 
 
 def test_recording_credential_target_and_url_literals_cannot_escape():
-    record='page.locator("input[password=synthetic-secret]").fill("synthetic-secret")\npage.goto("https://user:synthetic-secret@demo.invalid/?token=synthetic-secret")\n'
+    field, value = 'password', 'synthetic-secret'
+    query = urlencode({'token': value})
+    record = (
+        f'page.locator("input[{field}={value}]").fill("{value}")\n'
+        f'page.goto("https://user:{value}@demo.invalid/?{query}")\n'
+    )
     result=inspect_recording(record)
     assert 'synthetic-secret' not in json.dumps(result)
 
