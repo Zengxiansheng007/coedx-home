@@ -174,19 +174,32 @@ def _chrome_plan(directory, observed, case, key, issues):
     return {"plan": record}
 
 
+def _unstarted_chrome(case):
+    return (case.get("status") == "not_executed" and case.get("attempt_progress") == "not_started"
+            and case.get("steps") == [] and case.get("dispatch_count") == 0)
+
+
 def _correlate(directory, docs, key, run, case, attempt):
     issues = []
+    unstarted = _unstarted_chrome(case)
+    if unstarted:
+        owners = [c for c in docs["stage.json"]["cases"]
+                  if (c["case_id"], c["branch_id"]) == key[:2]]
+        if (len(owners) != 1 or owners[0].get("attempts") != []
+                or owners[0].get("status") != "not_executed"):
+            issues.append(_gap("identity_mismatch", directory / "stage.json"))
     for filename in ("execution-summary.json", "evidence-index.json"):
+        ref = "planned_attempt_ref" if unstarted and filename == "evidence-index.json" else "attempt_ref"
         doc = docs[filename]
         matches = [entry for entry in doc.get("cases", []) if
-                   (entry["case_id"], entry["branch_id"], entry.get("attempt_ref")) == key]
+                   (entry["case_id"], entry["branch_id"], entry.get(ref)) == key]
         if doc.get("run_id") != run or len(matches) != 1:
             issues.append(_gap("identity_mismatch", directory / filename))
         elif filename == "execution-summary.json" and matches[0].get("status") != case.get("status"):
             issues.append(_gap("status_mismatch", directory / filename))
     binding = attempt.get("binding") or {}
     if (case.get("run_id", run) != run or
-            (case.get("status") != "not-executed" and not attempt) or
+            (case.get("status") != "not-executed" and not attempt and not unstarted) or
             (case.get("version") and attempt.get("version") != case["version"]) or
             (case.get("binding") and case["binding"] != binding) or
             (binding.get("version") and binding["version"] != attempt.get("version"))):
@@ -208,9 +221,22 @@ def _step_identity(directory, entry, step, key, run, issues):
             issues.append(_gap("image_mismatch", directory / "observations.json"))
 
 
-def _stage(directory, problems, context):
+def _stage(directory, problems, context, indexed=None):
     stage_gaps = []
     files, docs = _documents(directory, stage_gaps)
+    approved = None
+    observed = docs["observations.json"]
+    if any("case_binding" in s for case in observed.get("cases", []) for s in case.get("planned_steps", [])):
+        from .case_delivery import project_bindings
+        from .case_intake import fingerprint
+        try:
+            meta, approved = project_bindings(directory / "observations.json", observed)
+            if any(context.get(k) != v for k, v in meta.items() if k != "path"):
+                raise ValueError("invalid plan context")
+            if indexed is not None and fingerprint(indexed) != fingerprint(approved):
+                stage_gaps.append(_gap("case_binding_mismatch", directory / "observations.json"))
+        except (OSError, KeyError, ValueError, TypeError, AttributeError):
+            stage_gaps.append(_gap("case_plan_mismatch", directory / "observations.json"))
     for name, digest in context.get("artifact_sha256", {}).items():
         if name in files:
             # An index can detect later drift, never repair an invalid original.
@@ -219,7 +245,6 @@ def _stage(directory, problems, context):
             if failed:
                 files[name]["verified"] = False
     stage = docs["stage.json"]
-    observed = docs["observations.json"]
     evidence = docs["step-evidence.json"]
     problems.extend(stage_gaps)
     run = stage.get("stage_id") or observed.get("run_id")
@@ -245,7 +270,7 @@ def _stage(directory, problems, context):
         case_gaps = _correlate(directory, docs, key, run, case, attempt)
         bound = _plan(directory, run, attempt.get("binding") or {}, case_gaps)
         execution_version = attempt.get("version") or case.get("version")
-        if chrome_bound and not execution_version and not bound and not case_gaps and attempt:
+        if chrome_bound and not execution_version and not bound and not case_gaps and (attempt or _unstarted_chrome(case)):
             bound = _chrome_plan(directory, observed, case, key, case_gaps)
             if bound:
                 execution_version = "sha256:" + bound["plan"]["sha256"]
@@ -272,7 +297,9 @@ def _stage(directory, problems, context):
             refs = {image["object_ref"] for image in step.get("images", []) if image.get("object_ref")}
             yield {**identity, **bound, "execution_version": execution_version, "object_id": step.get("object_id", context.get("object_id")),
                    "object_ref": step.get("object_ref") or (next(iter(refs)) if len(refs) == 1 else None),
+                   "case_version": context.get("case_version"), "case_plan_sha256": context.get("case_plan_sha256"),
                    "context_ref": context.get("context_ref"), "version": version, "time": stage.get("started_at"),
+                   "_approved": approved,
                    "_readings": step.get("results", []) if "results" in step else None,
                    "stage_status": stage.get("status"), "attempt_status": case.get("status"),
                    "source_branch_id": key[1], "result_id": None, "clause_ref": None,
@@ -343,6 +370,48 @@ def _local_ref(ref, gaps):
     return data if record["verified"] else None
 
 
+def _result_reference(item, reading, gaps):
+    """Recheck file-backed readings on every query, including from an older index."""
+    ref = reading.get("evidence")
+    if not isinstance(ref, dict) or "file" not in ref:
+        return  # Older producers used opaque references.
+    directory = Path(item["artifacts"]["observations.json"]["path"]).parent
+    filename = ref.get("file")
+    pointer = ref.get("pointer")
+    if (directory.parent.name != "运行" or not isinstance(filename, str)
+            or not filename.lower().endswith(".json") or ":" in filename
+            or not isinstance(pointer, str) or not pointer.startswith("/")):
+        gaps.append(_gap("invalid_result_evidence", directory, result_id=item["result_id"]))
+        return
+    record, data = _read(directory.parent.parent, filename, gaps, ref.get("sha256") or "",
+                         missing="missing_result_evidence")
+    if not record["verified"]:
+        return
+    try:
+        value = json.loads(data)
+        parts = pointer[1:].split("/")
+        if item.get("case_plan_sha256"):
+            if (not isinstance(value, list) or len(parts) != 2 or not parts[0].isascii()
+                    or not parts[0].isdecimal() or parts[1] != "value"):
+                raise ValueError("invalid fact pointer")
+            fact = value[int(parts[0])]
+            identity = ("run_id", "attempt_id", "case_id", "step_id", "case_plan_sha256")
+            if (not isinstance(fact, dict) or fact.get("id") != item["result_id"]
+                    or any(fact.get(k) != item[k] for k in identity)):
+                raise ValueError("wrong fact identity")
+        for part in parts:
+            key = part.replace("~1", "/").replace("~0", "~")
+            if isinstance(value, list):
+                if not key.isascii() or not key.isdecimal():
+                    raise ValueError("invalid array index")
+                key = int(key)
+            value = value[key]
+        if type(value) is not type(reading["actual"]) or value != reading["actual"]:
+            raise ValueError("readback mismatch")
+    except (ValueError, KeyError, IndexError, TypeError):
+        gaps.append(_gap("invalid_result_evidence", record["path"], result_id=item["result_id"]))
+
+
 def _reading(item, binding, readings, multiple, gaps):
     # The step status describes the whole action. A sibling result can have failed.
     item.update(result_status="pending", result_source="legacy_step", result_pointer=None)
@@ -375,6 +444,8 @@ def _reading(item, binding, readings, multiple, gaps):
             item.update(result_pointer=f'{item["pointer"]}/results/{index}',
                         expected=reading["expected"], reason=reading.get("reason"),
                         result_evidence=reading.get("evidence"))
+            if status in ("passed", "mismatch"):
+                _result_reference(item, reading, gaps)
             if not gaps and not item["gaps"]:
                 item.update(result_status=status, actual=reading.get("actual"))
             return
@@ -439,6 +510,19 @@ def _bind(rows, bindings, gaps):
             gaps.append({"code": issue, **identity, "result_id": binding.get("result_id")})
     for index, row in enumerate(rows):
         readings = row.pop("_readings")
+        approved = row.pop("_approved", None)
+        if approved is not None:
+            # The caller and other indexes can supply additional mappings. Check the
+            # effective set for this attempt before exposing any of its readings.
+            from .case_intake import fingerprint
+            expected = [b for b in approved if all(b[k] == row[k] for k in required)]
+            actual = mapped.get(index, [])
+            if sorted(map(fingerprint, actual)) != sorted(map(fingerprint, expected)):
+                issue = _gap("case_binding_mismatch", row["artifacts"]["observations.json"]["path"],
+                             pointer=row["pointer"])
+                gaps.append(issue)
+                row["gaps"] = [*row["gaps"], issue]
+                mapped.pop(index, None)
         if index not in mapped:
             yield row
         for binding in mapped.get(index, []):
@@ -471,8 +555,10 @@ def query_history(sources, scope, *, links=(), bindings=()):
     for source in sources:
         context = dict(source) if isinstance(source, dict) else {"path": source}
         path = Path(context.pop("path")).resolve()
+        indexed = None
         if context.pop("kind", None) == "ui-test.stage-index.v1":
-            mappings.extend(context.pop("bindings"))
+            indexed = context.pop("bindings", [])
+            mappings.extend(indexed)
             context.pop("items", None)
             context.pop("gaps", None)
         paths.append({"path": str(path), **context})
@@ -484,7 +570,7 @@ def query_history(sources, scope, *, links=(), bindings=()):
                 continue
             seen.add(directory)
             try:
-                rows.extend(list(_stage(directory, gaps, context)))
+                rows.extend(list(_stage(directory, gaps, context, indexed)))
             except (OSError, KeyError, TypeError, ValueError, AttributeError):
                 gaps.append(_gap("invalid_source", directory))
     rows.sort(key=lambda row: _timestamp(row["time"]) if row["time"] else datetime.max.replace(tzinfo=timezone.utc))
@@ -505,7 +591,7 @@ def index_stage(source, *, bindings=()):
     if not any((original / name).is_file() for name in _FILES):
         raise ValueError("A single stage directory or its original is required")
     result = query_history([{"path": original, **context}], {}, bindings=mappings)
-    keys = ("run_id", "attempt_id", "case_id", "source_branch_id", "step_id", "version",
+    keys = ("case_version", "case_plan_sha256", "context_ref", "run_id", "attempt_id", "case_id", "source_branch_id", "step_id", "version",
             "branch_id", "result_id", "clause_ref", "pointer", "status", "reason", "stopped_before",
             "result_pointer", "result_source", "result_evidence", "observation",
             "action", "action_count", "action_ref", "result_status", "object_ref", "object_id", "expected", "actual", "screenshots")

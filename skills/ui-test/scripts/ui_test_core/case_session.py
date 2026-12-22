@@ -21,16 +21,28 @@ def _results(route, step, facts):
     return verify_step(route, checks, facts)
 
 
-def _bound(value, values):
+def _bound(value, values, used=None):
     if isinstance(value, dict):
-        return {key:_bound(v,values) for key,v in value.items()}
+        return {key:_bound(v,values,used) for key,v in value.items()}
     if isinstance(value, list):
-        return [_bound(v,values) for v in value]
+        return [_bound(v,values,used) for v in value]
     if isinstance(value,str) and value.startswith("$"):
         if value[1:] not in values:
             raise ValueError("Missing dynamic value: "+value)
+        if used is not None:
+            used[value[1:]] = values[value[1:]]
         return values[value[1:]]
     return value
+
+
+def prepare_checks(plan, selection, values):
+    """Resolve the selected step before dispatch. Keep only values used by its checks."""
+    _validate(plan)
+    case, = [c for c in plan["cases"] if c["id"] == selection["case_id"]]
+    step, = [s for s in case["steps"] if s["id"] == selection["step_id"]]
+    _bound(step, values)
+    used = {}
+    return dict(checks=_bound(step["checks"], values, used), values=used)
 
 
 def run_observations(plan, rows, values=None):

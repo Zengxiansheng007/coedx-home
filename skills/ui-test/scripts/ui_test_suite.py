@@ -37,7 +37,9 @@ def case_command(name, req, folder, authoring):
         from ui_test_core.p1_probe import collect_facts
         return collect_facts(req)
     if name=="case-verify":
-        from ui_test_core.case_session import run_observations
+        from ui_test_core.case_session import prepare_checks, run_observations
+        if "prepare_step" in req:
+            return prepare_checks(req["plan"], req["prepare_step"], req.get("values", {}))
         return run_observations(req["plan"],req["rows"],req.get("values"))
     from ui_test_core.case_intake import plan_cases
     resolver = None
@@ -59,10 +61,20 @@ def main(argv=None):
     parser.add_argument("args", nargs=argparse.REMAINDER)
     options = parser.parse_args(argv)
     try:
+        if options.command == "case-delivery":
+            from ui_test_core.case_delivery import deliver
+            if len(options.args) != 1:
+                raise ValueError("Provide sealed observations")
+            print(json.dumps(deliver(options.args[0])))
+            return 0
         if options.command not in ("case-plan","case-history","case-index","case-verify","case-probe"):
             return legacy(suite_root(options.suite),options.command,*options.args).returncode
         if len(options.args)!=1:
             raise ValueError("Provide one request file")
+        if options.command=="case-verify" and options.args==["-"]:
+            result = case_command("case-verify", json.load(sys.stdin), Path.cwd(), None)
+            print(json.dumps(result, ensure_ascii=True))
+            return 0
         path = Path(options.args[0]).resolve(strict=True)
         request = json.loads(path.read_bytes())
         result = case_command(options.command,request,path.parent,options.authoring)

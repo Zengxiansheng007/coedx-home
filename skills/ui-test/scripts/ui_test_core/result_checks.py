@@ -27,6 +27,8 @@ def _judge(check, facts):
         return finish("unreadable", "目标标签不符")
     if fact.get("label") == target:
         result["ownership"] = "label"
+    elif fact.get("text_selector") == target and target.startswith((".", "#")):
+        result["ownership"] = "selector"
     elif (fact.get("field") == target and fact.get("row")
           and fact["row"] == fact.get("field_row")):
         result["ownership"] = "same-row"

@@ -1,7 +1,7 @@
 'use strict';
 
 // Runs in the already bound page. Read identity, location and value in one DOM snapshot.
-function inspect(targets, {areaSelector, area, target, read, readySelector, state}) {
+function inspect(targets, {areaSelector, area, target, read, readySelector, state, controlLabel}) {
   const visible = node => {
     if (!node?.getClientRects().length || getComputedStyle(node).visibility !== 'visible') return false;
     for (let p=node; p; p=p.parentElement) {
@@ -27,34 +27,57 @@ function inspect(targets, {areaSelector, area, target, read, readySelector, stat
     return native.filter(Boolean).join(' ') || null;
   };
   const regions = Array.from(document.querySelectorAll(areaSelector)).filter(visible);
-  const found = targets.filter(visible);
+  // A styled checkbox may paint its glyph on the label while retaining the click surface.
+  function exposed(node) {
+    if (visible(node)) return true;
+    if (read !== 'checked' || node.type !== 'checkbox' || node.getAttribute('aria-hidden') === 'true') return false;
+    const rect = node.getBoundingClientRect();
+    return rect.width > 0 && rect.height > 0 && visible(node.parentElement) &&
+      document.elementFromPoint(rect.x + rect.width/2, rect.y + rect.height/2) === node;
+  }
+  const found = targets.filter(exposed);
   if (regions.length !== 1 || found.length !== 1)
     return {controls:found.length,gap:'区域或目标不可见或不唯一'};
   const [region] = regions, [node] = found;
   const evidence = {region:path(region), node:path(node)};
-  const observedArea = label(region) || region.querySelector(':scope > legend')?.innerText?.trim();
+  const headings = Array.from(region.querySelectorAll('h1,h2,h3,[role=heading]')).filter(visible);
+  const observedArea = label(region) || region.querySelector(':scope > legend')?.innerText?.trim() ||
+    (headings.length === 1 ? headings[0].innerText.trim() : null);
   if (!region.contains(node) || observedArea !== area)
     return {controls:0,area:observedArea,evidence,gap:'区域不符'};
-  const rowSelector = 'tr,[role=row]';
+  const rowSelector = 'tr,[role=row],li,[role=listitem]';
   const row = node.closest(rowSelector);
   const fieldNodes = row && region.contains(row) ? Array.from(row.querySelectorAll(
     'th,td,[role=rowheader],[role=cell],label')).filter(n =>
       visible(n) && n.closest(rowSelector) === row && !n.contains(node) && n.innerText.trim() === target) : [];
   const field = fieldNodes.length === 1 && fieldNodes[0];
   const candidates = 'input,textarea,select,output,[contenteditable=true],[role=textbox],[role=combobox],[role=spinbutton]';
-  const name = label(node);
-  let matches = Array.from(region.querySelectorAll(candidates)).filter(n => visible(n) && label(n) === target);
-  if (!name && field) {
-    matches = Array.from(row.querySelectorAll(candidates)).filter(n => visible(n) && n.closest(rowSelector) === row);
+  // Only an explicit, unique class or id can identify a read-only text counter by selector.
+  const bySelector = read === 'text' && /^[.#][a-zA-Z_][a-zA-Z0-9_-]*$/.test(target) &&
+    node.matches(target) && region.querySelectorAll(target).length === 1;
+  const accessible = label(node);
+  if (controlLabel != null) {
+    evidence.controlLabel = accessible;
+    if (!field || !controlLabel || accessible !== controlLabel)
+      return {controls:0,area:observedArea,evidence,gap:'控件名称或所属行不符'};
+  }
+  const name = controlLabel == null ? accessible : null;
+  let matches = bySelector ? [node] : Array.from(region.querySelectorAll(candidates)).filter(n => exposed(n) && label(n) === target);
+  if (!name && field && !bySelector) {
+    const peers = Array.from(region.querySelectorAll('th,td,[role=rowheader],[role=cell],label'))
+      .filter(n => visible(n) && n.closest(rowSelector) && n.innerText.trim() === target);
+    matches = peers.length === 1 ? Array.from(row.querySelectorAll(candidates))
+      .filter(n => exposed(n) && n.closest(rowSelector) === row) : [];
   }
   const fact = {area:observedArea, controls:matches.length, label:name, evidence};
+  if (bySelector && !name) fact.text_selector = target;
   if (field) {
     fact.row = path(row);
     fact.field_row = path(field.closest(rowSelector));
     fact.field = field.innerText.trim();
     Object.assign(evidence,{row:fact.row, field:path(field)});
   }
-  if (matches.length !== 1 || matches[0] !== node || (name ? name !== target : !field))
+  if (matches.length !== 1 || matches[0] !== node || (name ? name !== target : !field && !bySelector))
     return {...fact, controls:matches.includes(node) ? matches.length : 0,gap:'字段归属或唯一性不足'};
   const readyNodes = readySelector ? Array.from(region.querySelectorAll(readySelector)).filter(visible) : [node];
   const enabled = !node.matches(':disabled,[aria-disabled=true]');
@@ -85,7 +108,7 @@ async function collect(page, field) {
   try {
     for (;;) {
       const fact = await page.locator(selector).evaluateAll(inspect,
-        {areaSelector,target,area,read,state,readySelector});
+        {areaSelector,target,area,read,state,readySelector,controlLabel:field.controlLabel});
       if (fact.ready !== false || Date.now() >= until)
         return {...fact,id,evidence:{...proof,...fact.evidence}};
       await new Promise(done => setTimeout(done,Math.min(50,until-Date.now())));
@@ -105,9 +128,9 @@ function compare(actual, expected, how='equal') {
 
 function withFieldReadback(observeStep, strategy, fieldsOf) {
   if (!['explore','explore-chrome'].includes(strategy)) throw new Error('Unknown strategy');
-  return async (page, spec, action) => {
+  return async (page, spec, action, options) => {
     const fields = fieldsOf(spec);
-    if (!fields?.length) return observeStep(page, spec, action);
+    if (!fields?.length) return observeStep(page, spec, action, options);
     if (!Array.isArray(fields) || new Set(fields.map(f => f.id)).size !== fields.length ||
         fields.some(f => ![f.id,f.area,f.target,f.areaSelector,f.selector,f.wait].every(k => typeof k==='string' && k.trim())
           || !Object.hasOwn(f,'expected') || !['equal','contains','at-least','at-most'].includes(f.compare ?? 'equal')
@@ -117,8 +140,8 @@ function withFieldReadback(observeStep, strategy, fieldsOf) {
       throw new Error('Invalid field readback');
     const chrome = strategy === 'explore-chrome';
     const initial = chrome && await tab(page);
-    const result = await observeStep(page, spec, action);
-    const facts = await Promise.all(fields.map(f => collect(page,f)));
+    const result = await observeStep(page, spec, action, options);
+    const facts = await Promise.all(fields.map(f => collect(options?.scope ?? page,f)));
     const current = chrome && await tab(page);
     if (chrome && (!current || current !== initial)) throw new Error('E_CHROME_PAGE_CHANGED');
     for (const fact of facts) {
